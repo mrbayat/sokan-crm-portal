@@ -44,7 +44,7 @@ def run_check(
             "status": "WARNING",
             "title": "`graphify` binary not found in PATH",
             "detail": "Install `graphifyy` to enable architecture knowledge-graph navigation.",
-            "fix": "uv tool install graphifyy && graphify install --project && graphify hook install",
+            "fix": "uv tool install graphifyy && graphify install --project --platform antigravity && graphify hook install",
         })
     else:
         checks.append({"id": "GRAPHIFY-BIN", "status": "PASS", "title": "graphify CLI", "detail": "Available in PATH.", "fix": ""})

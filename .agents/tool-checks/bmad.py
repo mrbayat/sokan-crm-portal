@@ -8,8 +8,25 @@ import subprocess
 from typing import Any, Dict, List
 
 TOOL_NAME = "bmad"
-ALLOWED_RULE_KEYS = {"id", "name", "description", "match", "append_instructions", "prepend_instructions", "enabled", "priority"}
+ALLOWED_RULE_KEYS = {
+    "id", "name", "description", "match", "surface", "agent", "workflow",
+    "append_instructions", "prepend_instructions", "enabled", "priority",
+}
 REQUIRED_ACTION_KEYS = {"append_instructions", "prepend_instructions"}
+SURFACE_KEYS = {"agent", "workflow"}
+
+
+def _find_customizable_skill(target_dir: Path) -> Path | None:
+    for root in (
+        target_dir / ".agents" / "skills",
+        target_dir / ".agent" / "skills",
+        target_dir / ".claude" / "skills",
+        target_dir / ".cline" / "skills",
+    ):
+        if root.is_dir():
+            for cfg in sorted(root.glob("*/customize.toml")):
+                return cfg.parent
+    return None
 
 
 def _has_skill(target_dir: Path, skill_id: str) -> bool:
@@ -27,8 +44,8 @@ def _has_skill(target_dir: Path, skill_id: str) -> bool:
 def _validate_rules_toml(rules_file: Path) -> List[str]:
     issues: List[str] = []
     txt = rules_file.read_text(encoding="utf-8", errors="ignore")
-    if re.search(r"(?m)^\s*\[rules\.[a-zA-Z0-9_-]+\]", txt):
-        issues.append("Deprecated `[rules.<name>]` table detected; BMAD v7.1.0 requires `[[rules]]` array-of-tables with `match = [...]`.")
+    if re.search(r"(?m)^\s*\[rules\.(?!agent\b|workflow\b)[a-zA-Z0-9_-]+\]", txt):
+        issues.append("Deprecated `[rules.<name>]` table detected; BMAD v7.1+ requires `[[rules]]` array-of-tables with `match = [...]`.")
     if not re.search(r"(?m)^\s*\[\[rules\]\]", txt):
         issues.append("Missing `[[rules]]` entry in `_bmad/custom/rules.toml`.")
         return issues
@@ -54,8 +71,9 @@ def _validate_rules_toml(rules_file: Path) -> List[str]:
                     isinstance(entry.get(k), list) and len(entry[k]) > 0 and all(isinstance(x, str) and x.strip() for x in entry[k])
                     for k in REQUIRED_ACTION_KEYS
                 )
-                if not has_instr:
-                    issues.append(f"Rule #{idx+1} must define non-empty `append_instructions` or `prepend_instructions`.")
+                has_surface = any(isinstance(entry.get(k), dict) and len(entry[k]) > 0 for k in SURFACE_KEYS)
+                if not has_instr and not has_surface:
+                    issues.append(f"Rule #{idx+1} must define `[rules.agent]`/`[rules.workflow]` or non-empty `append_instructions`/`prepend_instructions`.")
     except ModuleNotFoundError:
         blocks = re.split(r"(?m)^\s*\[\[rules\]\]\s*$", txt)[1:]
         for idx, blk in enumerate(blocks, 1):
@@ -131,7 +149,18 @@ def run_check(
     resolver = next(bmad_dir.rglob("resolve_customization.py"), None) if bmad_dir.is_dir() else None
     if resolver and resolver.is_file() and shutil.which("python3"):
         try:
-            r = subprocess.run(["python3", str(resolver), "--check"], cwd=str(target_dir), capture_output=True, text=True, timeout=8)
+            cmd = ["python3", str(resolver), "--check"]
+            r = subprocess.run(cmd, cwd=str(target_dir), capture_output=True, text=True, timeout=8)
+            if r.returncode != 0 and "--skill" in (r.stderr or ""):
+                skill_dir = _find_customizable_skill(target_dir)
+                if skill_dir is not None:
+                    r = subprocess.run(
+                        ["python3", str(resolver), "--skill", str(skill_dir), "--project-root", str(target_dir), "--check"],
+                        cwd=str(target_dir),
+                        capture_output=True,
+                        text=True,
+                        timeout=8,
+                    )
             if r.returncode == 0:
                 checks.append({"id": "BMAD-RESOLVE", "status": "PASS", "title": "resolve_customization.py --check", "detail": "BMAD customizations validated with zero errors.", "fix": ""})
             else:
