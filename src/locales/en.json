@@ -1,0 +1,55 @@
+{
+  "app": {
+    "name": "Sokan",
+    "loading": "Loading...",
+    "offlineBanner": "You are currently offline. Some features may be unavailable.",
+    "pwaUpdateTitle": "New version available",
+    "pwaUpdateDescription": "Reload to apply the latest updates.",
+    "pwaUpdateAction": "Reload"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "logout": "Sign out",
+    "switchLanguage": "Switch language",
+    "toggleTheme": "Toggle theme",
+    "menu": "Menu"
+  },
+  "errors": {
+    "unexpectedTitle": "Unexpected error",
+    "unexpectedDescription": "Something went wrong while rendering this view.",
+    "retry": "Try again",
+    "backHome": "Back to home",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The requested page does not exist or has been moved.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "network": "Unable to reach the server."
+  },
+  "empty": {
+    "defaultTitle": "No data found",
+    "defaultDescription": "There are no items to display yet."
+  },
+  "validation": {
+    "invalid": "The entered value is invalid.",
+    "emailInvalid": "Please enter a valid email address.",
+    "passwordMin": "Password must be at least 8 characters."
+  },
+  "auth": {
+    "title": "Sign in to your account",
+    "subtitle": "Enter your credentials to continue",
+    "emailLabel": "Email",
+    "emailPlaceholder": "name@example.com",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "••••••••",
+    "submit": "Sign in",
+    "loginSuccess": "Signed in successfully."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "System overview",
+    "welcome": "Welcome, {{name}}",
+    "serverStatus": "Server status",
+    "statusHealthy": "Healthy",
+    "currentDate": "Today",
+    "sampleDatePicker": "Select date"
+  }
+}

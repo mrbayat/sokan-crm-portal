@@ -1,0 +1,16 @@
+# Project-local RTK custom filters for React / Next.js / Vite repositories (md-files v4.0.0)
+# Deployed to `.rtk/filters.toml`. Activate once with: `rtk trust`
+
+schema_version = 1
+
+[filters.vite-or-next-build]
+match_command = '^(npx |pnpm |yarn |npm run )?(vite|next) build'
+strip_ansi = true
+strip_lines_matching = ['^\s*$', '^\s*transforming \(\d+\)']
+max_lines = 70
+
+[filters.vitest-run]
+match_command = '^(npx |pnpm |yarn )?vitest'
+strip_ansi = true
+strip_lines_matching = ['^\s*$']
+max_lines = 80

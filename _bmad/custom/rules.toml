@@ -1,0 +1,19 @@
+# BMAD Method v7.1.0 Cross-Skill Rules (`_bmad/custom/rules.toml`, md-files v4.0.0)
+# Valid BMAD v7.1.0 `[[rules]]` array-of-tables syntax.
+
+[[rules]]
+id = "md-files-minimal-diff-and-evidence"
+match = ["*"]
+append_instructions = [
+  "Follow root AGENTS.md Minimal-Diff Engineering: implement the smallest coherent change, touch only required files, and preserve existing conventions and dirty git edits.",
+  "Never claim Verified/PASS without executing real typecheck, lint, and targeted tests. Bypass RTK (RTK_DISABLED=1) on diffs, test failures, and audits.",
+  "End routine turns with a compact 5-6 line English summary (Done, Gates, Risk/Diff, Next). Never write redundant EPIC-XX-summary.md narrative files on disk."
+]
+
+[[rules]]
+id = "md-files-critical-review-guard"
+match = ["bmad-code-review", "bmad-retrospective"]
+append_instructions = [
+  "Operate strictly READ-ONLY ON CODEBASE during independent reviews. Load .agents/kernel/AUDIT.md for high-risk/critical changes (auth, security, schemas, migrations, billing, shared libs).",
+  "Every BLOCKER or SHOULD_FIX finding must include a reproducible proof reference (file:line, command output, or failing test)."
+]

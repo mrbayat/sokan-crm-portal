@@ -1,0 +1,9 @@
+# BMAD Dev Override — Pure React 19 + Vite SPA (Production-First, md-files v4.0.6)
+
+[agent]
+persistent_facts = [
+  "Pure React 19 + TypeScript Strict SPA (Vite). Never introduce Next.js App Router, RSC, or next/* imports.",
+  "Production-First Greenfield: Start every new project with complete, production-grade tooling and Feature-Based architecture (React Router v7 createBrowserRouter + route.lazy, TanStack Query v5, RFC 9457 fetch client, Vitest + RTL + MSW, and one exclusive chosen UI system). Never downgrade to toy/simple shortcuts.",
+  "Follow root AGENTS.md for Minimal-Diff edits, Evidence, Skeptical Diff Review, and Production-First BMAD (full BMAD on greenfield init & all real features; skip ceremony only for trivial isolated tweaks).",
+  "Load stack expertise on-demand from .agents/skills/ (hub: react-expert; specialized: react-server-state, react-forms-validation, react-testing, react-ui-architecture, react-best-practices, composition-patterns, web-design-guidelines, web-design-guidelines-offline; plus antd-react-expert when --with-antd is enabled)."
+]

@@ -1,0 +1,46 @@
+# AI governance, agents, backups & heavy evidence artifacts
+.agents/
+.agent/
+_bmad/
+_bmad-output/
+re-output/
+web-re-output/
+docs/figma/
+
+# Graphify output (also add graphify-out/ to .gitignore)
+graphify-out/
+
+# Dependencies & caches
+node_modules/
+vendor/
+.venv/
+venv/
+.dart_tool/
+.angular/
+.next/
+.gradle/
+Pods/
+
+# Build & test artifacts
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+
+# Generated & minified bundles
+**/*.min.js
+**/*.map
+# Uncomment below if generated Dart files add noise and are not needed for caller tracing:
+# **/*.g.dart
+# **/*.freezed.dart
+
+# Binary & media assets
+**/*.png
+**/*.jpg
+**/*.jpeg
+**/*.webp
+**/*.pdf
+**/*.zip
+**/*.mp4
+**/*.mov

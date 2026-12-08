@@ -1,0 +1,55 @@
+{
+  "app": {
+    "name": "سکان",
+    "loading": "در حال بارگذاری...",
+    "offlineBanner": "اتصال اینترنت برقرار نیست. برخی امکانات ممکن است در دسترس نباشند.",
+    "pwaUpdateTitle": "نسخه جدید آماده است",
+    "pwaUpdateDescription": "برای دریافت آخرین بهبودها صفحه را بروزرسانی کنید.",
+    "pwaUpdateAction": "بروزرسانی"
+  },
+  "nav": {
+    "dashboard": "داشبورد",
+    "logout": "خروج",
+    "switchLanguage": "تغییر زبان",
+    "toggleTheme": "تغییر پوسته",
+    "menu": "منو"
+  },
+  "errors": {
+    "unexpectedTitle": "خطای غیرمنتظره",
+    "unexpectedDescription": "متأسفانه مشکلی در نمایش این بخش رخ داد.",
+    "retry": "تلاش مجدد",
+    "backHome": "بازگشت به خانه",
+    "notFoundTitle": "صفحه یافت نشد",
+    "notFoundDescription": "صفحه مورد نظر وجود ندارد یا منتقل شده است.",
+    "unauthorized": "نشست شما منقضی شده است. لطفاً دوباره وارد شوید.",
+    "network": "خطا در برقراری ارتباط با سرور."
+  },
+  "empty": {
+    "defaultTitle": "داده‌ای یافت نشد",
+    "defaultDescription": "هنوز موردی برای نمایش ثبت نشده است."
+  },
+  "validation": {
+    "invalid": "مقدار وارد شده معتبر نیست.",
+    "emailInvalid": "نشانی ایمیل معتبر نیست.",
+    "passwordMin": "رمز عبور باید حداقل ۸ کاراکتر باشد."
+  },
+  "auth": {
+    "title": "ورود به حساب کاربری",
+    "subtitle": "برای ادامه وارد حساب خود شوید",
+    "emailLabel": "ایمیل",
+    "emailPlaceholder": "name@example.com",
+    "passwordLabel": "رمز عبور",
+    "passwordPlaceholder": "••••••••",
+    "submit": "ورود",
+    "loginSuccess": "ورود با موفقیت انجام شد."
+  },
+  "dashboard": {
+    "title": "داشبورد",
+    "subtitle": "نمای کلی وضعیت سامانه",
+    "welcome": "خوش آمدید، {{name}}",
+    "serverStatus": "وضعیت سرور",
+    "statusHealthy": "پایدار",
+    "currentDate": "تاریخ امروز",
+    "sampleDatePicker": "انتخاب تاریخ"
+  }
+}

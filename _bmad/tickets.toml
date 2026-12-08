@@ -1,0 +1,40 @@
+# BMAD v7 Ticket Tree — sokan-front (Design 6 SPA)
+
+[project]
+name = "sokan-front"
+stack = "React 19 + TypeScript + Vite 8 + Ant Design 6 + TanStack Query v5 + React Router v7"
+
+[[epics]]
+id = "EPIC-01"
+title = "Tooling, Config, Governance & Quality Gates"
+status = "done"
+acceptance_criteria = [
+  "Strict TypeScript (strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes, @/* alias) passes tsc --noEmit",
+  "ESLint 10 flat config enforces no-explicit-any, react-hooks, module boundaries, and Prettier compatibility",
+  "Vite 8 + vite-plugin-pwa (registerType: prompt) builds cleanly with vendor chunking",
+  "Vitest + RTL + MSW test harness executes smoke test with exit code 0",
+  "Husky + lint-staged + commitlint config files present"
+]
+
+[[epics]]
+id = "EPIC-02"
+title = "Core Shared Infrastructure & App Bootstrap"
+status = "done"
+acceptance_criteria = [
+  "Zod-validated env.ts fails fast on invalid/missing variables",
+  "Centralized fetch httpClient supports AbortSignal, HttpOnly cookies (TODO for refactor), and RFC 9457 ProblemDetails (TODO for contract finalization)",
+  "AntD-first Form + Zod adapter (zodFieldRule + applyProblemDetailsToAntdForm) works without duplicate rules",
+  "Bilingual FA/EN i18next syncs document.documentElement.dir/lang, AntD faIR/enUS, and AppCalendarAdapter (Jalali DatePicker + UTC ISO-8601)",
+  "Responsive MainLayout (Sider on desktop, Drawer on mobile) + AuthLayout + AppErrorBoundary + PWA prompt pass check_web_l10n_integrity.py"
+]
+
+[[epics]]
+id = "EPIC-03"
+title = "Router, Auth & Reference Dashboard Slice"
+status = "done"
+acceptance_criteria = [
+  "React Router v7 createBrowserRouter + route.lazy + route ErrorBoundary + UX AuthGuard",
+  "Auth feature implements login (AntD Form + Zod + RFC 9457 mapping) and logout (query cache + SW cache purge)",
+  "Dashboard reference slice renders server state via TanStack Query v5 queryOptions + hierarchical queryKeys",
+  "Vitest + RTL + MSW tests cover happy path, 401/422/500 error paths, and live FA/EN RTL switch"
+]

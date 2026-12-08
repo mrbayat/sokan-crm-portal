@@ -1,0 +1,28 @@
+.rootLayout {
+  min-height: 100dvh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 16px;
+  border-block-end: 1px solid var(--ant-color-border-secondary, rgba(5, 5, 5, 0.06));
+}
+
+.brand {
+  padding-inline: 16px;
+  padding-block: 16px;
+  font-weight: 600;
+  font-size: 16px;
+  text-align: start;
+}
+
+.content {
+  padding: 24px;
+  padding-block-end: calc(24px + env(safe-area-inset-bottom));
+}
+
+.offlineBanner {
+  margin-block-end: 16px;
+}
