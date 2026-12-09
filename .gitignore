@@ -23,7 +23,12 @@ dist-ssr
 *.sln
 *.sw?
 
-# Graphify AST output
+# Local tool / agent mirrors & generated output
 graphify-out/
 .rtk/bin/
-.rtk/bin/
+.grok/
+_bmad-output/
+.agents/backup/
+.agents/tool-checks/__pycache__/
+**/__pycache__/
+*.py[cod]
