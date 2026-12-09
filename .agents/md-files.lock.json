@@ -1,7 +1,7 @@
 {
-  "schema_version": "4.0.6",
-  "md_files_version": "4.0.6",
-  "kit_root": "/home/iras/Public/projects/md-files",
+  "schema_version": "4.0.9",
+  "md_files_version": "4.0.9",
+  "kit_root": "/Users/iras/Projects/AiProjects/md-files",
   "stack": "react",
   "profile": "balanced",
   "profile_config": {
@@ -34,11 +34,12 @@
       }
     }
   },
-  "install_mode": "symlink",
+  "install_mode": "copy",
+  "agent": "grok",
   "with_rtl": true,
   "with_antd": true,
   "unit_versions": {
-    "kernel": "4.0.6",
+    "kernel": "4.0.9",
     "knowledge": "4.0.0",
     "tools": {
       "bmad": "7.1.0",
@@ -46,10 +47,10 @@
       "caveman": "5.1.0",
       "graphify": "0.9.126"
     },
-    "stack": "4.0.6",
+    "stack": "4.0.9",
     "re": "4.0.0"
   },
-  "updated_at": "2026-12-08T11:56:19Z",
+  "updated_at": "2026-12-09T08:09:23Z",
   "managed_files": {
     "AGENTS.md": {
       "unit": "kernel",
@@ -63,71 +64,21 @@
       "kind": "file",
       "sha256": "95d44403ec4fade21a1689ae4622c53eeea505e588b4492c50c9a6490fc8351d",
       "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/kernel/AUDIT.md"
+      "symlink": false
     },
     ".agents/kernel/DEEP-REFERENCE.md": {
       "unit": "kernel",
       "kind": "file",
       "sha256": "e1a93300dd5c5a200021f57aa9fef5722970f688e930dc513ea2fc9af5e0cdd5",
       "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/kernel/DEEP-REFERENCE.md"
+      "symlink": false
     },
     "scripts/env_doctor.py": {
       "unit": "kernel",
       "kind": "file",
-      "sha256": "3d25918549c165825d3edaa2fc9bf7632d04be4004aa1007e6386dbbec901a7f",
+      "sha256": "d58ad2cf28af2a0845d90691b18f681ad39d5b1ecdc7ca77f6021f91d678952c",
       "preserve_if_exists": false,
       "symlink": false
-    },
-    ".agents/knowledge/architecture": {
-      "unit": "knowledge",
-      "kind": "dir_symlink",
-      "sha256": "674d03d08928703b32db8d7e5527079653a64355b4666a12758d5ac48bad8b63",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/knowledge/architecture"
-    },
-    ".agents/knowledge/code-quality": {
-      "unit": "knowledge",
-      "kind": "dir_symlink",
-      "sha256": "301934dd29ff2e5e9dae67b1492b2e4cea58f94e8c42c06375a6a5a66be83b2b",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/knowledge/code-quality"
-    },
-    ".agents/knowledge/testing": {
-      "unit": "knowledge",
-      "kind": "dir_symlink",
-      "sha256": "67962082293ad9033534f912b5c302507eaf6871ef850f93d5dd4042c8a2c55e",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/knowledge/testing"
-    },
-    ".agents/knowledge/debugging": {
-      "unit": "knowledge",
-      "kind": "dir_symlink",
-      "sha256": "b8342a2742e6b1261c87b1e371e54adaa8c1c1973a6a0523e3bfd8009b216fed",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/knowledge/debugging"
-    },
-    ".agents/knowledge/security": {
-      "unit": "knowledge",
-      "kind": "dir_symlink",
-      "sha256": "024b55734f404ff8c84e2ff74fb4bf4f27c68f64f68bfa664ac31a6b5f65f5a4",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/knowledge/security"
-    },
-    ".agents/knowledge/production": {
-      "unit": "knowledge",
-      "kind": "dir_symlink",
-      "sha256": "8f2107dc5452b8380e75cdd69713dd7956214e0cee838bf3adc2f9c4b0529760",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/knowledge/production"
     },
     ".agents/tool-checks/bmad.py": {
       "unit": "tools",
@@ -167,7 +118,7 @@
     ".agents/tool-checks/caveman.py": {
       "unit": "tools",
       "kind": "file",
-      "sha256": "55a07c348ad95db348ea21bf98248d57f021049edd1b3acf843539eb278477c7",
+      "sha256": "a85c792af0f4a0db07c27b42fb4637b9235ae68d027c42d4810dad304f3ac00a",
       "preserve_if_exists": false,
       "symlink": false
     },
@@ -185,93 +136,19 @@
       "preserve_if_exists": true,
       "symlink": false
     },
-    ".agents/skills/composition-patterns": {
-      "unit": "skills",
-      "kind": "dir_symlink",
-      "sha256": "9653de3d6c9720790ad4057e2d9dd20aa7d99a36527a26d91948ae2ea3120b78",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/stacks/react/upstream-skills/composition-patterns"
-    },
-    ".agents/skills/react-best-practices": {
-      "unit": "skills",
-      "kind": "dir_symlink",
-      "sha256": "bfdc7cef61827a812c8573845ec240054eb0f2ab99889abef36b13806273934e",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/stacks/react/upstream-skills/react-best-practices"
-    },
-    ".agents/skills/react-expert": {
-      "unit": "skills",
-      "kind": "dir_symlink",
-      "sha256": "7cf5748448bf50634c18f8fb020f30e35fc10497b0a60c91eef8418a5e515557",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/stacks/react/custom-skills/react-expert"
-    },
-    ".agents/skills/react-forms-validation": {
-      "unit": "skills",
-      "kind": "dir_symlink",
-      "sha256": "4f062da8da6d61a4c49a10d7a8e3347251699b3a55099ac62dae9580aaa16a87",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/stacks/react/custom-skills/react-forms-validation"
-    },
-    ".agents/skills/react-server-state": {
-      "unit": "skills",
-      "kind": "dir_symlink",
-      "sha256": "ec53b3ad07ba05d9e660192c8659dc4d216394003dda1035a9a49f7123713b1e",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/stacks/react/custom-skills/react-server-state"
-    },
-    ".agents/skills/react-testing": {
-      "unit": "skills",
-      "kind": "dir_symlink",
-      "sha256": "03a9b42fccd3b28ff893bb6de86b3b430e9e2a87d251aeebd1e3126d3b710826",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/stacks/react/custom-skills/react-testing"
-    },
-    ".agents/skills/react-ui-architecture": {
-      "unit": "skills",
-      "kind": "dir_symlink",
-      "sha256": "96cd571fb6a9d062855e1afd685ac4a8ca24fb259d53f916fa6a8cb8f2ba5f03",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/stacks/react/custom-skills/react-ui-architecture"
-    },
-    ".agents/skills/web-design-guidelines": {
-      "unit": "skills",
-      "kind": "dir_symlink",
-      "sha256": "f3bc47f890f42a44db1007ab390709ec368e4b8c089baee6b0007182236ac474",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/stacks/react/upstream-skills/web-design-guidelines"
-    },
-    ".agents/skills/web-design-guidelines-offline": {
-      "unit": "skills",
-      "kind": "dir_symlink",
-      "sha256": "97d57b41bf078c49a3a16b3432e61dd5f5d7054960903a8862a68685821a5ef8",
-      "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/stacks/react/custom-skills/web-design-guidelines-offline"
-    },
     ".agents/rules/react-rules.md": {
       "unit": "skills",
       "kind": "file",
-      "sha256": "b8fa8c9d5bb8e7a2f069f27d18fe96e3601b5688e2372adbbbb1173872119adc",
+      "sha256": "3b66dd2ab549d915eb7970deac0d4e6277b8162bd8fa0521e272121a59b1778d",
       "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/stacks/react/rules.md"
+      "symlink": false
     },
     ".agents/rules/web-bilingual-rtl.md": {
       "unit": "addons",
       "kind": "file",
       "sha256": "1b6e58a9465d601c2b4ecd7ad71f85cf102bfb25005e49089d42cb016724de89",
       "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/addons/bilingual-rtl/web-bilingual-rtl.md"
+      "symlink": false
     },
     "scripts/check_web_l10n_integrity.py": {
       "unit": "addons",
@@ -283,18 +160,226 @@
     ".agents/rules/antd-rules.md": {
       "unit": "addons",
       "kind": "file",
-      "sha256": "1c41fa2a2b275f78cc3bda4cded745a1a9009ddcd328701ab9faa4c124a10e28",
+      "sha256": "c17201dec3d302046bd72dc220112ef2bf1131ed7178817868d3ce2921016bc5",
       "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/addons/antd/antd-rules.md"
+      "symlink": false
     },
-    ".agents/skills/antd-react-expert": {
-      "unit": "addons",
-      "kind": "dir_symlink",
-      "sha256": "8d992b43b64ec97a537bd3ad7d26e85432b602ec0ad93fff2b596ea7cfd8a901",
+    ".agents/knowledge/architecture/software-architecture.md": {
+      "unit": "knowledge",
+      "kind": "file",
+      "sha256": "af275492de06afd431955a9ac1dabbff197aea92f5f20629bd29544dabc38fba",
       "preserve_if_exists": false,
-      "symlink": true,
-      "symlink_target": "/home/iras/Public/projects/md-files/addons/antd/skills/antd-react-expert"
+      "symlink": false
+    },
+    ".agents/knowledge/architecture/solid-design-patterns.md": {
+      "unit": "knowledge",
+      "kind": "file",
+      "sha256": "6bd2adf737bba95ef77b3234b1ffc62830a4fa533c345e7ef81c36a3d12eb1b4",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/knowledge/code-quality/clean-code-maintainability.md": {
+      "unit": "knowledge",
+      "kind": "file",
+      "sha256": "37424b63bb85bb4312b8ebf8f21e0e5e0060d0fa98b60e963f40a8b57465ba2f",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/knowledge/code-quality/code-review-guide.md": {
+      "unit": "knowledge",
+      "kind": "file",
+      "sha256": "53df2a7289d551df522c4a41cfcb1036468c943810a0590180be7488268b7d81",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/knowledge/code-quality/refactoring-patterns.md": {
+      "unit": "knowledge",
+      "kind": "file",
+      "sha256": "351f7bbe187f7bc1ad9697a42e4d48329b633b2aeff107474274a4ee005378ac",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/knowledge/testing/tdd-workflow.md": {
+      "unit": "knowledge",
+      "kind": "file",
+      "sha256": "ef1857aa179629e29ab3b77613788a244332d07a866fd3992da2a31dc18d7a0a",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/knowledge/testing/testing-strategy.md": {
+      "unit": "knowledge",
+      "kind": "file",
+      "sha256": "db790e21358d903c812c2c05cb0537458ac4ed5a6297a4cddea925c9cac639a3",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/knowledge/debugging/rca-debugging-guide.md": {
+      "unit": "knowledge",
+      "kind": "file",
+      "sha256": "e99543832a8cc9ab774d12d859a60e5ec5adc9fccc35102c3128374746c29530",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/knowledge/security/owasp-security-engineering.md": {
+      "unit": "knowledge",
+      "kind": "file",
+      "sha256": "0d21bb3126f572bd972dac29c0c84fb11b932ce967b13ef2cf3cb35c44299dd4",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/knowledge/production/production-engineering.md": {
+      "unit": "knowledge",
+      "kind": "file",
+      "sha256": "3c01ca039938e1106b6d753cf665e37058850b0010eed336b6e14c8154243e99",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/composition-patterns/SKILL.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "56f6a6d6bf2ae5ea69240d271542f43150261fb723e69554c1ef09d0d02fc64e",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/react-best-practices/SKILL.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "164d988f6f9cb77e3db26b1e8b4cd9f3e05518aef44c70b839f734638170a36e",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/react-expert/SKILL.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "2136e0702fe079b3def6d48362b73783a8a30270a2600e32a750a08aacebe450",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/react-expert/references/hooks-patterns.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "1b812584ea3f94a51e30b014f986781ea57e4f3812927d23f2a65847b0bb01cd",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/react-expert/references/migration-class-to-modern.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "a1c165c95deba74d49429d2ccbeb51adaac314c1f4b7cd70dd73b8472defaf7b",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/react-expert/references/performance.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "49cc1262ff7163cfdab606f8842def3109bba5a3c3472181515e7098514a587f",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/react-expert/references/react-19-features.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "15b179809f620c2a703765aa23eedfa93a0aabc3d7a8b030e4b8552c0517bbbb",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/react-expert/references/state-management.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "97634ce6fa879aea6ad916b2843ad991d951ff0f509ac5433b0614ddf5a8e13d",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/react-expert/references/testing-react.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "5c648e0ca79f2326be24d95f0dbb4c47968251dad1f295152326b5ba4b606a08",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/react-forms-validation/SKILL.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "31d3fd2324b90ba34d2832732c5cc1f326151470c1b5316780fe9ecc8182c905",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/react-server-state/SKILL.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "a6099a2dbfceb8b2452e19849c43234581fb03ffe1731b3f57f0e65caecedd8a",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/react-testing/SKILL.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "d6e65e8065966f123280eb3c38301a9c4c48ee0849ba9754e51f82485ea19924",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/react-ui-architecture/SKILL.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "2dc86292fa4332ac65b60c45ffd969b8f2a20abd3456e9011da54f4d9efeaffc",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/web-design-guidelines/SKILL.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "f4647ca866a3accf763777f83e7682954f0187cd6bea7eea0399796652414e8f",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/web-design-guidelines-offline/SKILL.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "85f98f6be939e9556f96e5990f180cb9e9bdffc9fdb5f708e2d203117be21923",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/web-design-guidelines-offline/references/offline-guidelines.md": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "1b4f47cdaf28c63db10f3fd6586948306f6b9e897cb0761ab42c82b03e08c132",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/antd-react-expert/SKILL.md": {
+      "unit": "addons",
+      "kind": "file",
+      "sha256": "095c33122d0b67d6d3605a3465c73537a5671e2539ba241e0de563add143b8e3",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".agents/skills/antd-react-expert/references/antd-forms-zod.md": {
+      "unit": "addons",
+      "kind": "file",
+      "sha256": "68387f7ffbbd75687fe0aaf8ab2a259a81d987ca1eaf479e1c9c1a9960a697bb",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".grok/rules/react-rules.mdc": {
+      "unit": "skills",
+      "kind": "file",
+      "sha256": "e366c68eecc43dc37dd089cd5a10e4df549d9e8fd5400e110a69a887ced65ca9",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".grok/rules/web-bilingual-rtl.mdc": {
+      "unit": "addons",
+      "kind": "file",
+      "sha256": "39a2f732bdcdbbad5a23ceca728ecf03647911b1b56ec90e84a42ec7ab2fcf6a",
+      "preserve_if_exists": false,
+      "symlink": false
+    },
+    ".grok/rules/antd-rules.mdc": {
+      "unit": "addons",
+      "kind": "file",
+      "sha256": "b031b345889b589f3ce52d61d5cbdb2628cbdac581f73621b1ae603fb764c0dc",
+      "preserve_if_exists": false,
+      "symlink": false
     }
   }
 }

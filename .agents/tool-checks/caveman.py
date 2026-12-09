@@ -13,8 +13,12 @@ def _has_official_caveman_skill(target_dir: Path) -> bool:
     candidates = [
         target_dir / ".agents" / "skills" / "caveman" / "SKILL.md",
         target_dir / ".agent" / "skills" / "caveman" / "SKILL.md",
+        target_dir / ".grok" / "skills" / "caveman" / "SKILL.md",
+        target_dir / ".cursor" / "skills" / "caveman" / "SKILL.md",
         target_dir / ".claude" / "skills" / "caveman" / "SKILL.md",
         Path.home() / ".agents" / "skills" / "caveman" / "SKILL.md",
+        Path.home() / ".grok" / "skills" / "caveman" / "SKILL.md",
+        Path.home() / ".cursor" / "skills" / "caveman" / "SKILL.md",
         Path.home() / ".claude" / "skills" / "caveman" / "SKILL.md",
         Path.home() / ".claude" / "plugins" / "caveman",
     ]

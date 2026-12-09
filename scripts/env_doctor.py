@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Modular Plugin-Driven Silent Environment Doctor (md-files v4.0.6)
+Modular Plugin-Driven Silent Environment Doctor (md-files v4.0.9)
 
 Strictly READ-ONLY preflight checker:
 - Verifies root `AGENTS.md`, `.agents/md-files.lock.json`, and dynamically loads
@@ -206,7 +206,7 @@ def format_report(ctx: Dict[str, Any], checks: List[Dict[str, str]], silent: boo
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Modular Silent Environment Doctor (md-files v4.0.6)")
+    parser = argparse.ArgumentParser(description="Modular Silent Environment Doctor (md-files v4.0.9)")
     parser.add_argument("--project-root", default=".")
     parser.add_argument("--agent", default="auto")
     parser.add_argument("--profile", choices=["balanced", "max-savings", "strict-audit"], default=None)

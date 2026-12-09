@@ -9,6 +9,15 @@ from typing import Any, Dict, List
 
 TOOL_NAME = "graphify"
 
+def _detect_graphify_platform(target_dir: Path, agent: str) -> str:
+    norm = (agent or "").strip().lower()
+    if norm and norm != "auto":
+        return "cursor" if norm == "grok" else norm
+    for folder, plat in ((".grok", "cursor"), (".cursor", "cursor"), (".claude", "claude"), (".cline", "cline"), (".codex", "codex")):
+        if (target_dir / folder).is_dir():
+            return plat
+    return "antigravity"
+
 
 def run_check(
     target_dir: Path,
@@ -44,7 +53,7 @@ def run_check(
             "status": "WARNING",
             "title": "`graphify` binary not found in PATH",
             "detail": "Install `graphifyy` to enable architecture knowledge-graph navigation.",
-            "fix": "uv tool install graphifyy && graphify install --project --platform antigravity && graphify hook install",
+            "fix": f"uv tool install graphifyy && graphify install --project --platform {_detect_graphify_platform(target_dir, agent)} && graphify hook install",
         })
     else:
         checks.append({"id": "GRAPHIFY-BIN", "status": "PASS", "title": "graphify CLI", "detail": "Available in PATH.", "fix": ""})
