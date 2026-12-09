@@ -13,12 +13,12 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'icons.svg'],
+      includeAssets: ['favicon.svg', 'icons.svg', 'css/fontiran.css', 'fonts/**/*.woff2'],
       manifest: {
         name: 'سُکان',
         short_name: 'سُکان',
         description: 'سامانه کنترل اعتبارات و نظارت بر قراردادها',
-        theme_color: '#1677ff',
+        theme_color: '#1d4ed8',
         background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',

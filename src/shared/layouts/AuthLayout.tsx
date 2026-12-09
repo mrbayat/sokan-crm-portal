@@ -2,6 +2,9 @@ import { DesktopOutlined, GlobalOutlined, MoonOutlined, SunOutlined } from '@ant
 import { Button, Card, Space } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AuthEmblemPedestal } from '@/shared/layouts/auth/AuthEmblemPedestal';
+import { AuthNavalBackdrop } from '@/shared/layouts/auth/AuthNavalBackdrop';
+import '@/shared/layouts/auth/auth-portal.css';
 import { UI_FEATURES } from '@/shared/config/uiFeatures';
 import { useUiStore } from '@/shared/stores/uiStore';
 
@@ -29,13 +32,16 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   const showToolbar = UI_FEATURES.showLocaleControls || UI_FEATURES.showThemeControls;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg-layout p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-text-primary">
+    <div className="auth-shell auth-shell-bg relative flex min-h-dvh w-full flex-col items-center overflow-x-hidden px-6 pt-6 text-white sm:px-8 sm:pt-8">
+      <AuthNavalBackdrop />
+
       {showToolbar ? (
-        <div className="flex justify-end gap-2">
+        <div className="absolute top-4 end-4 z-20">
           <Space size="small">
             {UI_FEATURES.showLocaleControls ? (
               <Button
                 type="text"
+                className="auth-toolbar-btn"
                 icon={<GlobalOutlined />}
                 aria-label={t('nav.switchLanguage')}
                 onClick={toggleLanguage}
@@ -46,6 +52,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             {UI_FEATURES.showThemeControls ? (
               <Button
                 type="text"
+                className="auth-toolbar-btn"
                 icon={themeModeIcon(themeMode)}
                 aria-label={t('nav.toggleTheme')}
                 onClick={cycleThemeMode}
@@ -54,11 +61,19 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           </Space>
         </div>
       ) : null}
-      <div className="flex flex-1 items-center justify-center">
-        <Card variant="outlined" className="w-full max-w-[420px]">
+
+      <main className="relative z-10 flex w-full max-w-[440px] flex-1 flex-col items-center justify-center gap-6 py-6">
+        <AuthEmblemPedestal />
+        <Card variant="borderless" className="auth-login-card w-full">
           {children}
         </Card>
-      </div>
+      </main>
+
+      <footer className="relative z-10 w-full max-w-[440px] pb-[calc(1rem+env(safe-area-inset-bottom))] text-center">
+        <p className="m-0 text-[12px] leading-[18px] font-medium text-slate-300/90 tabular-nums">
+          {t('auth.cardFooter')}
+        </p>
+      </footer>
     </div>
   );
 }

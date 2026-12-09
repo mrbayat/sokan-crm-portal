@@ -1,0 +1,167 @@
+@layer components {
+  .auth-shell {
+    --auth-primary: #1d4ed8;
+    --auth-primary-hover: #1e40af;
+    --auth-navy-deep: #09152b;
+    --auth-navy-mid: #0f2447;
+    --auth-navy-light: #173463;
+    --auth-naval-gold: #d4af37;
+    --auth-hero-sky: #93c5fd;
+    --auth-wave-cyan: #38bdf8;
+  }
+
+  .auth-shell-bg {
+    background-image: linear-gradient(
+      to bottom right,
+      var(--auth-navy-deep),
+      var(--auth-navy-mid),
+      var(--auth-navy-light)
+    );
+  }
+
+  .auth-login-card.ant-card {
+    border-radius: 16px;
+    border-color: rgb(212 175 55 / 0.25);
+    background: #ffffff;
+    box-shadow:
+      0 20px 45px -12px rgb(15 23 42 / 0.08),
+      0 4px 12px -2px rgb(15 23 42 / 0.04);
+  }
+
+  .auth-login-card.ant-card .ant-card-body {
+    padding: 32px;
+  }
+
+  html[data-theme='dark'] .auth-login-card.ant-card {
+    background: #0f172a;
+    border-color: rgb(212 175 55 / 0.25);
+    box-shadow:
+      0 24px 50px -12px rgb(0 0 0 / 0.45),
+      0 4px 14px -2px rgb(0 0 0 / 0.3);
+  }
+
+  .auth-shell .auth-toolbar-btn.ant-btn {
+    color: rgb(255 255 255 / 0.9);
+  }
+
+  .auth-shell .auth-toolbar-btn.ant-btn:hover,
+  .auth-shell .auth-toolbar-btn.ant-btn:focus-visible {
+    color: #ffffff;
+  }
+
+  .auth-login-title.ant-typography {
+    margin: 0;
+    font-size: 22px;
+    line-height: 32px;
+    font-weight: 700;
+  }
+
+  .auth-login-subtitle.ant-typography {
+    margin: 0;
+    font-size: 13px;
+    line-height: 22px;
+  }
+
+  .auth-login-alert {
+    margin-block-end: 16px;
+  }
+
+  .auth-login-form .auth-form-item-flush.ant-form-item {
+    margin-block-end: 0;
+  }
+
+  .auth-radar-sweep {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: auth-radar-sweep 14s linear infinite;
+  }
+
+  .auth-wave-1 {
+    animation: auth-wave-drift-slow 16s ease-in-out infinite;
+  }
+
+  .auth-wave-2 {
+    animation: auth-wave-drift-reverse 12s ease-in-out infinite;
+  }
+
+  .auth-wave-3 {
+    animation: auth-wave-drift-slow 20s ease-in-out infinite;
+  }
+
+  .auth-pedestal-cw {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: auth-pedestal-spin 45s linear infinite;
+  }
+
+  .auth-pedestal-ccw {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: auth-pedestal-spin 45s linear infinite reverse;
+  }
+
+  .auth-emblem-glow {
+    background: radial-gradient(
+      circle,
+      rgb(250 204 21 / 0.18) 0%,
+      rgb(56 189 248 / 0.12) 48%,
+      transparent 72%
+    );
+  }
+
+  .auth-emblem-medallion {
+    border: 1px solid rgb(250 204 21 / 0.3);
+    background: rgb(255 255 255 / 0.04);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  @keyframes auth-radar-sweep {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes auth-wave-drift-slow {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    50% {
+      transform: translateX(-28px);
+    }
+  }
+
+  @keyframes auth-wave-drift-reverse {
+    0%,
+    100% {
+      transform: translateX(-18px);
+    }
+    50% {
+      transform: translateX(18px);
+    }
+  }
+
+  @keyframes auth-pedestal-spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .auth-radar-sweep,
+    .auth-wave-1,
+    .auth-wave-2,
+    .auth-wave-3,
+    .auth-pedestal-cw,
+    .auth-pedestal-ccw {
+      animation: none !important;
+    }
+  }
+}

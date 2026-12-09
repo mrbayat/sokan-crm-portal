@@ -35,14 +35,17 @@
     "passwordMin": "Password must be at least 8 characters."
   },
   "auth": {
-    "title": "Sign in to your account",
-    "subtitle": "Enter your credentials to continue",
-    "usernameLabel": "Username",
-    "usernamePlaceholder": "username",
+    "title": "Sign in to Sokan",
+    "subtitle": "Enter your organizational username and password",
+    "usernameLabel": "Username / Personnel ID",
+    "usernamePlaceholder": "Enter organizational username",
     "passwordLabel": "Password",
     "passwordPlaceholder": "••••••••",
-    "submit": "Sign in",
-    "loginSuccess": "Signed in successfully."
+    "recoveryLink": "Password recovery via ICT admin",
+    "submit": "Enter workspace",
+    "loginSuccess": "Signed in successfully.",
+    "cardFooter": "Version 1.0 · For use on the secure ICT network",
+    "emblemAlt": "Official Sokan emblem"
   },
   "dashboard": {
     "title": "Dashboard",

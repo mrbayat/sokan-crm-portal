@@ -13,7 +13,7 @@
   --color-success: var(--app-success);
   --color-warning: var(--app-warning);
   --color-danger: var(--app-danger);
-  --font-sans: var(--app-font-sans);
+  --font-sans: var(--app-font-sans, IRANSans, system-ui, sans-serif);
 }
 
 @layer base {
@@ -25,16 +25,28 @@
     padding: 0;
     background-color: var(--app-bg-layout, transparent);
     color: var(--app-text-primary, inherit);
-    font-family: var(--app-font-sans, system-ui, sans-serif);
+    font-family: var(--app-font-sans, IRANSans, system-ui, sans-serif);
   }
 
   html[dir='rtl'] {
     letter-spacing: 0;
   }
 
+  html[lang='fa'],
+  html[lang='fa'] body {
+    font-family: IRANSans, system-ui, sans-serif;
+  }
+
   body {
     padding-block-end: env(safe-area-inset-bottom);
     overflow-x: clip;
+    font-feature-settings:
+      'rlig' 1,
+      'calt' 1;
+  }
+
+  .font-iran {
+    font-family: IRANSans, system-ui, sans-serif;
   }
 }
 

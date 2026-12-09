@@ -1,4 +1,4 @@
-import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, LockOutlined, UserOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Form, Input, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -41,28 +41,29 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
 
   return (
     <div>
-      <Typography.Title level={3} style={{ marginBlockStart: 0 }}>
-        {t('app.name')}
-      </Typography.Title>
-      <Typography.Paragraph type="secondary" style={{ marginBlockEnd: 8 }}>
-        {t('app.fullName')}
-      </Typography.Paragraph>
-      <Typography.Paragraph type="secondary">{t('auth.subtitle')}</Typography.Paragraph>
+      <header className="mb-6 flex flex-col items-center gap-1 text-center">
+        <Typography.Title level={3} className="auth-login-title">
+          {t('auth.title')}
+        </Typography.Title>
+        <Typography.Paragraph type="secondary" className="auth-login-subtitle text-pretty">
+          {t('auth.subtitle')}
+        </Typography.Paragraph>
+      </header>
 
       {rootError ? (
-        <Alert
-          type="error"
-          showIcon
-          title={rootError}
-          style={{ marginBlockEnd: 16 }}
-          role="alert"
-        />
+        <div className="auth-login-alert">
+          <Alert type="error" showIcon title={rootError} role="alert" />
+        </div>
       ) : null}
 
       <Form<LoginInput>
         form={form}
         layout="vertical"
-        initialValues={{ username: '', password: '' }}
+        className="auth-login-form"
+        initialValues={{
+          username: '',
+          password: '',
+        }}
         onFinish={(values) => void handleFinish(values)}
         requiredMark={false}
       >
@@ -73,6 +74,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         >
           <Input
             dir="ltr"
+            size="large"
             autoComplete="username"
             prefix={<UserOutlined />}
             placeholder={t('auth.usernamePlaceholder')}
@@ -86,14 +88,32 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         >
           <Input.Password
             dir="ltr"
+            size="large"
             autoComplete="current-password"
             prefix={<LockOutlined />}
             placeholder={t('auth.passwordPlaceholder')}
           />
         </Form.Item>
 
-        <Form.Item style={{ marginBlockEnd: 0 }}>
-          <Button type="primary" htmlType="submit" block loading={loginMutation.isPending}>
+        <div className="mb-4 flex justify-end">
+          <a
+            href="#fava-recovery"
+            className="text-[12px] leading-[18px] font-medium text-[color:var(--auth-primary,#1d4ed8)] hover:text-[color:var(--auth-primary-hover,#1e40af)]"
+          >
+            {t('auth.recoveryLink')}
+          </a>
+        </div>
+
+        <Form.Item className="auth-form-item-flush">
+          <Button
+            type="primary"
+            htmlType="submit"
+            size="large"
+            block
+            loading={loginMutation.isPending}
+            icon={<ArrowLeftOutlined />}
+            iconPlacement="end"
+          >
             {t('auth.submit')}
           </Button>
         </Form.Item>

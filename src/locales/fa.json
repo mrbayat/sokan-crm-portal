@@ -35,14 +35,17 @@
     "passwordMin": "رمز عبور باید حداقل ۸ کاراکتر باشد."
   },
   "auth": {
-    "title": "ورود به حساب کاربری",
-    "subtitle": "برای ادامه وارد حساب خود شوید",
-    "usernameLabel": "نام کاربری",
-    "usernamePlaceholder": "username",
-    "passwordLabel": "رمز عبور",
+    "title": "ورود به سامانه سکان",
+    "subtitle": "لطفاً نام کاربری و گذرواژه سازمانی خود را وارد نمایید",
+    "usernameLabel": "نام کاربری / کد پرسنلی",
+    "usernamePlaceholder": "نام کاربری سازمانی را وارد کنید",
+    "passwordLabel": "گذرواژه",
     "passwordPlaceholder": "••••••••",
-    "submit": "ورود",
-    "loginSuccess": "ورود با موفقیت انجام شد."
+    "recoveryLink": "بازیابی گذرواژه از طریق راهبر فاوا",
+    "submit": "ورود به میز کار و کارتابل",
+    "loginSuccess": "ورود با موفقیت انجام شد.",
+    "cardFooter": "نسخه ۱.۰ · ویژه بهره‌برداری در شبکه امن فاوا",
+    "emblemAlt": "نشان رسمی سامانه سکان"
   },
   "dashboard": {
     "title": "داشبورد",

@@ -23,9 +23,9 @@ describe('LoginForm', () => {
     const user = userEvent.setup();
     renderWithProviders(<LoginForm onSuccess={onSuccess} />, { locale: 'en' });
 
-    await user.type(screen.getByLabelText('Username'), 'demo');
+    await user.type(screen.getByLabelText('Username / Personnel ID'), 'demo');
     await user.type(screen.getByLabelText('Password'), 'strongpass123');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await user.click(screen.getByRole('button', { name: /Enter workspace/i }));
 
     await waitFor(() => {
       expect(onSuccess).toHaveBeenCalledTimes(1);
@@ -36,9 +36,9 @@ describe('LoginForm', () => {
     const user = userEvent.setup();
     renderWithProviders(<LoginForm />, { locale: 'en' });
 
-    await user.type(screen.getByLabelText('Username'), 'ab');
+    await user.type(screen.getByLabelText('Username / Personnel ID'), 'ab');
     await user.type(screen.getByLabelText('Password'), '123');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await user.click(screen.getByRole('button', { name: /Enter workspace/i }));
 
     expect(await screen.findByText('Username must be at least 3 characters.')).toBeInTheDocument();
     expect(await screen.findByText('Password must be at least 8 characters.')).toBeInTheDocument();
@@ -61,9 +61,9 @@ describe('LoginForm', () => {
     const user = userEvent.setup();
     renderWithProviders(<LoginForm />, { locale: 'en' });
 
-    await user.type(screen.getByLabelText('Username'), 'blocked');
+    await user.type(screen.getByLabelText('Username / Personnel ID'), 'blocked');
     await user.type(screen.getByLabelText('Password'), 'strongpass123');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await user.click(screen.getByRole('button', { name: /Enter workspace/i }));
 
     expect(await screen.findByText('Username is blocked by policy')).toBeInTheDocument();
   });
@@ -85,9 +85,9 @@ describe('LoginForm', () => {
     const user = userEvent.setup();
     renderWithProviders(<LoginForm />, { locale: 'en' });
 
-    await user.type(screen.getByLabelText('Username'), 'demo');
+    await user.type(screen.getByLabelText('Username / Personnel ID'), 'demo');
     await user.type(screen.getByLabelText('Password'), 'wrongpass123');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await user.click(screen.getByRole('button', { name: /Enter workspace/i }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Invalid username or password.');
@@ -100,7 +100,7 @@ describe('LoginForm', () => {
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.documentElement.lang).toBe('fa');
 
-    const usernameInput = screen.getByLabelText('نام کاربری');
+    const usernameInput = screen.getByLabelText('نام کاربری / کد پرسنلی');
     await user.type(usernameInput, 'demo');
 
     act(() => {
@@ -111,6 +111,6 @@ describe('LoginForm', () => {
       expect(document.documentElement.dir).toBe('ltr');
       expect(document.documentElement.lang).toBe('en');
     });
-    expect(screen.getByLabelText('Username')).toHaveValue('demo');
+    expect(screen.getByLabelText('Username / Personnel ID')).toHaveValue('demo');
   });
 });
