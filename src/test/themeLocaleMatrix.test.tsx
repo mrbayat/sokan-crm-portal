@@ -32,8 +32,6 @@ describe('FA/EN × Light/Dark matrix', () => {
     });
 
     expect(i18n.language.startsWith(locale)).toBe(true);
-    expect(screen.getByRole('button', { name: /toggle theme|تغییر پوسته/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /switch language|تغییر زبان/i })).toBeInTheDocument();
     expect(await screen.findByRole('textbox')).toBeInTheDocument();
   });
 

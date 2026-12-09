@@ -10,6 +10,7 @@ import {
 import { Alert, Button, Drawer, Grid, Layout, Menu, Space, Typography, type MenuProps } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { UI_FEATURES } from '@/shared/config/uiFeatures';
 import { useOnlineStatus } from '@/shared/hooks/useOnlineStatus';
 import { useResolvedTheme } from '@/shared/hooks/useResolvedTheme';
 import { useUiStore } from '@/shared/stores/uiStore';
@@ -127,21 +128,25 @@ export function MainLayout({
           />
 
           <Space size="small">
-            <Button
-              type="text"
-              icon={<GlobalOutlined />}
-              aria-label={t('nav.switchLanguage')}
-              onClick={toggleLanguage}
-            >
-              {isRtl ? 'EN' : 'FA'}
-            </Button>
+            {UI_FEATURES.showLocaleControls ? (
+              <Button
+                type="text"
+                icon={<GlobalOutlined />}
+                aria-label={t('nav.switchLanguage')}
+                onClick={toggleLanguage}
+              >
+                {isRtl ? 'EN' : 'FA'}
+              </Button>
+            ) : null}
 
-            <Button
-              type="text"
-              icon={themeModeIcon(themeMode)}
-              aria-label={t('nav.toggleTheme')}
-              onClick={cycleThemeMode}
-            />
+            {UI_FEATURES.showThemeControls ? (
+              <Button
+                type="text"
+                icon={themeModeIcon(themeMode)}
+                aria-label={t('nav.toggleTheme')}
+                onClick={cycleThemeMode}
+              />
+            ) : null}
 
             <Button
               type="text"
