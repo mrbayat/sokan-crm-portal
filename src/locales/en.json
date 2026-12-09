@@ -30,14 +30,14 @@
   },
   "validation": {
     "invalid": "The entered value is invalid.",
-    "emailInvalid": "Please enter a valid email address.",
+    "usernameMin": "Username must be at least 3 characters.",
     "passwordMin": "Password must be at least 8 characters."
   },
   "auth": {
     "title": "Sign in to your account",
     "subtitle": "Enter your credentials to continue",
-    "emailLabel": "Email",
-    "emailPlaceholder": "name@example.com",
+    "usernameLabel": "Username",
+    "usernamePlaceholder": "username",
     "passwordLabel": "Password",
     "passwordPlaceholder": "••••••••",
     "submit": "Sign in",

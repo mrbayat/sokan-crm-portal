@@ -41,8 +41,8 @@ describe('FA/EN × Light/Dark matrix', () => {
     useUiStore.getState().setLanguage('en');
     renderWithProviders(<LoginPage />, { locale: 'en', initialEntries: ['/login'] });
 
-    const email = await screen.findByPlaceholderText('name@example.com');
-    await user.type(email, 'keep@example.com');
+    const username = await screen.findByPlaceholderText('username');
+    await user.type(username, 'keepuser');
 
     act(() => {
       useUiStore.getState().setThemeMode('dark');
@@ -55,7 +55,7 @@ describe('FA/EN × Light/Dark matrix', () => {
       expect(document.documentElement.dir).toBe('rtl');
     });
 
-    expect(screen.getByDisplayValue('keep@example.com')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('keepuser')).toBeInTheDocument();
     expect(i18n.language.startsWith('fa')).toBe(true);
   });
 });

@@ -30,14 +30,14 @@
   },
   "validation": {
     "invalid": "مقدار وارد شده معتبر نیست.",
-    "emailInvalid": "نشانی ایمیل معتبر نیست.",
+    "usernameMin": "نام کاربری باید حداقل ۳ کاراکتر باشد.",
     "passwordMin": "رمز عبور باید حداقل ۸ کاراکتر باشد."
   },
   "auth": {
     "title": "ورود به حساب کاربری",
     "subtitle": "برای ادامه وارد حساب خود شوید",
-    "emailLabel": "ایمیل",
-    "emailPlaceholder": "name@example.com",
+    "usernameLabel": "نام کاربری",
+    "usernamePlaceholder": "username",
     "passwordLabel": "رمز عبور",
     "passwordPlaceholder": "••••••••",
     "submit": "ورود",

@@ -1,4 +1,4 @@
-import { LockOutlined, MailOutlined } from '@ant-design/icons';
+import { LockOutlined, UserOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Form, Input, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -59,21 +59,20 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       <Form<LoginInput>
         form={form}
         layout="vertical"
-        initialValues={{ email: '', password: '' }}
+        initialValues={{ username: '', password: '' }}
         onFinish={(values) => void handleFinish(values)}
         requiredMark={false}
       >
         <Form.Item
-          name="email"
-          label={t('auth.emailLabel')}
-          rules={[zodFieldRule(loginSchema, 'email', t)]}
+          name="username"
+          label={t('auth.usernameLabel')}
+          rules={[zodFieldRule(loginSchema, 'username', t)]}
         >
           <Input
             dir="ltr"
-            type="email"
-            autoComplete="email"
-            prefix={<MailOutlined />}
-            placeholder={t('auth.emailPlaceholder')}
+            autoComplete="username"
+            prefix={<UserOutlined />}
+            placeholder={t('auth.usernamePlaceholder')}
           />
         </Form.Item>
 

@@ -2,9 +2,9 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
-import { server } from '@/test/server';
-import { renderWithProviders } from '@/test/renderWithProviders';
 import { useUiStore } from '@/shared/stores/uiStore';
+import { renderWithProviders } from '@/test/renderWithProviders';
+import { server } from '@/test/server';
 import { LoginForm } from '../components/LoginForm';
 
 describe('LoginForm', () => {
@@ -13,7 +13,7 @@ describe('LoginForm', () => {
       http.post('/api/v1/auth/login', () => {
         return HttpResponse.json({
           id: 'u-1',
-          email: 'user@example.com',
+          username: 'demo',
           name: 'Test User',
         });
       }),
@@ -23,7 +23,7 @@ describe('LoginForm', () => {
     const user = userEvent.setup();
     renderWithProviders(<LoginForm onSuccess={onSuccess} />, { locale: 'en' });
 
-    await user.type(screen.getByLabelText('Email'), 'user@example.com');
+    await user.type(screen.getByLabelText('Username'), 'demo');
     await user.type(screen.getByLabelText('Password'), 'strongpass123');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
@@ -32,15 +32,15 @@ describe('LoginForm', () => {
     });
   });
 
-  it('shows Zod validation error on invalid email without calling API', async () => {
+  it('shows Zod validation error on invalid username without calling API', async () => {
     const user = userEvent.setup();
     renderWithProviders(<LoginForm />, { locale: 'en' });
 
-    await user.type(screen.getByLabelText('Email'), 'not-an-email');
+    await user.type(screen.getByLabelText('Username'), 'ab');
     await user.type(screen.getByLabelText('Password'), '123');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(await screen.findByText('Please enter a valid email address.')).toBeInTheDocument();
+    expect(await screen.findByText('Username must be at least 3 characters.')).toBeInTheDocument();
     expect(await screen.findByText('Password must be at least 8 characters.')).toBeInTheDocument();
   });
 
@@ -51,7 +51,7 @@ describe('LoginForm', () => {
           {
             title: 'Validation Failed',
             status: 422,
-            errors: [{ field: 'email', message: 'Email is blocked by policy' }],
+            errors: [{ field: 'username', message: 'Username is blocked by policy' }],
           },
           { status: 422 },
         );
@@ -61,11 +61,11 @@ describe('LoginForm', () => {
     const user = userEvent.setup();
     renderWithProviders(<LoginForm />, { locale: 'en' });
 
-    await user.type(screen.getByLabelText('Email'), 'blocked@example.com');
+    await user.type(screen.getByLabelText('Username'), 'blocked');
     await user.type(screen.getByLabelText('Password'), 'strongpass123');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(await screen.findByText('Email is blocked by policy')).toBeInTheDocument();
+    expect(await screen.findByText('Username is blocked by policy')).toBeInTheDocument();
   });
 
   it('shows root alert on 401 unauthorized response', async () => {
@@ -75,7 +75,7 @@ describe('LoginForm', () => {
           {
             title: 'Unauthorized',
             status: 401,
-            detail: 'Invalid email or password.',
+            detail: 'Invalid username or password.',
           },
           { status: 401 },
         );
@@ -85,12 +85,12 @@ describe('LoginForm', () => {
     const user = userEvent.setup();
     renderWithProviders(<LoginForm />, { locale: 'en' });
 
-    await user.type(screen.getByLabelText('Email'), 'user@example.com');
+    await user.type(screen.getByLabelText('Username'), 'demo');
     await user.type(screen.getByLabelText('Password'), 'wrongpass123');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Invalid email or password.');
+    expect(alert).toHaveTextContent('Invalid username or password.');
   });
 
   it('switches live between fa (RTL) and en (LTR) without losing form input', async () => {
@@ -100,8 +100,8 @@ describe('LoginForm', () => {
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.documentElement.lang).toBe('fa');
 
-    const emailInput = screen.getByLabelText('ایمیل');
-    await user.type(emailInput, 'user@example.com');
+    const usernameInput = screen.getByLabelText('نام کاربری');
+    await user.type(usernameInput, 'demo');
 
     act(() => {
       useUiStore.getState().setLanguage('en');
@@ -111,6 +111,6 @@ describe('LoginForm', () => {
       expect(document.documentElement.dir).toBe('ltr');
       expect(document.documentElement.lang).toBe('en');
     });
-    expect(screen.getByLabelText('Email')).toHaveValue('user@example.com');
+    expect(screen.getByLabelText('Username')).toHaveValue('demo');
   });
 });
