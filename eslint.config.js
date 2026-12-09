@@ -44,6 +44,38 @@ export default defineConfig([
     },
   },
   {
+    files: ['src/shared/stores/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@tanstack/react-query',
+              message:
+                'Shared UI stores must not import TanStack Query; keep server state outside Zustand.',
+            },
+          ],
+          patterns: [
+            {
+              group: [
+                '@/features',
+                '@/features/*',
+                '../features/*',
+                '../../features/*',
+                '@/app/*',
+                '../app/*',
+                '../../app/*',
+              ],
+              message:
+                'Shared UI stores must remain domain-agnostic and cannot import from features/ or app/.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['src/features/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [

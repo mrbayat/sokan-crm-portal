@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeLocale } from '@/app/config/i18n';
 import { JalaliDatePicker } from '@/shared/components/JalaliDatePicker';
-import { PageHeader } from '@/shared/components/PageHeader';
+import { PageContainer } from '@/shared/components/PageContainer';
 import { formatCalendarDate } from '@/shared/utils/date';
 import { healthQueryOptions } from '../api/dashboardApi';
 
@@ -16,12 +16,10 @@ export function DashboardPage() {
   const healthQuery = useQuery(healthQueryOptions);
 
   return (
-    <div>
-      <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
-
+    <PageContainer title={t('dashboard.title')} description={t('dashboard.subtitle')}>
       <Row gutter={[16, 16]}>
         <Col xs={24} md={12} lg={8}>
-          <Card>
+          <Card variant="outlined">
             {healthQuery.isPending ? (
               <Skeleton active paragraph={{ rows: 1 }} />
             ) : healthQuery.isError ? (
@@ -49,7 +47,7 @@ export function DashboardPage() {
         </Col>
 
         <Col xs={24} md={12} lg={8}>
-          <Card>
+          <Card variant="outlined">
             <Statistic
               title={t('dashboard.currentDate')}
               value={formatCalendarDate(new Date(), locale)}
@@ -58,18 +56,14 @@ export function DashboardPage() {
         </Col>
 
         <Col xs={24} md={24} lg={8}>
-          <Card>
-            <Typography.Text type="secondary" style={{ display: 'block', marginBlockEnd: 8 }}>
+          <Card variant="outlined">
+            <Typography.Text type="secondary" className="mb-2 block">
               {t('dashboard.sampleDatePicker')}
             </Typography.Text>
-            <JalaliDatePicker
-              value={selectedDate}
-              onChange={setSelectedDate}
-              style={{ width: '100%' }}
-            />
+            <JalaliDatePicker value={selectedDate} onChange={setSelectedDate} className="w-full" />
           </Card>
         </Col>
       </Row>
-    </div>
+    </PageContainer>
   );
 }

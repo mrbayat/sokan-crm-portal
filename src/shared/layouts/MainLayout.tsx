@@ -1,4 +1,5 @@
 import {
+  DesktopOutlined,
   GlobalOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
@@ -7,10 +8,11 @@ import {
   SunOutlined,
 } from '@ant-design/icons';
 import { Alert, Button, Drawer, Grid, Layout, Menu, Space, Typography, type MenuProps } from 'antd';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useOnlineStatus } from '@/shared/hooks/useOnlineStatus';
-import styles from './MainLayout.module.css';
+import { useResolvedTheme } from '@/shared/hooks/useResolvedTheme';
+import { useUiStore } from '@/shared/stores/uiStore';
 
 const { Header, Sider, Content } = Layout;
 
@@ -21,8 +23,16 @@ export interface MainLayoutProps {
   onMenuSelect: (key: string) => void;
   onLogout: () => void;
   isLoggingOut?: boolean | undefined;
-  themeMode: 'light' | 'dark';
-  onToggleTheme: () => void;
+}
+
+function themeModeIcon(themeMode: 'light' | 'dark' | 'system') {
+  if (themeMode === 'dark') {
+    return <DesktopOutlined />;
+  }
+  if (themeMode === 'system') {
+    return <SunOutlined />;
+  }
+  return <MoonOutlined />;
 }
 
 export function MainLayout({
@@ -32,33 +42,36 @@ export function MainLayout({
   onMenuSelect,
   onLogout,
   isLoggingOut = false,
-  themeMode,
-  onToggleTheme,
 }: MainLayoutProps) {
-  const { t, i18n } = useTranslation('common');
+  const { t } = useTranslation('common');
   const screens = Grid.useBreakpoint();
   const isDesktop = Boolean(screens.lg);
   const isOnline = useOnlineStatus();
-  const [collapsed, setCollapsed] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const resolvedTheme = useResolvedTheme();
+  const language = useUiStore((state) => state.language);
+  const toggleLanguage = useUiStore((state) => state.toggleLanguage);
+  const themeMode = useUiStore((state) => state.themeMode);
+  const cycleThemeMode = useUiStore((state) => state.cycleThemeMode);
+  const sidebarCollapsed = useUiStore((state) => state.sidebarCollapsed);
+  const toggleSidebarCollapsed = useUiStore((state) => state.toggleSidebarCollapsed);
+  const mobileDrawerOpen = useUiStore((state) => state.mobileDrawerOpen);
+  const setMobileDrawerOpen = useUiStore((state) => state.setMobileDrawerOpen);
 
-  const isRtl = !i18n.language.startsWith('en');
-
-  const handleLanguageToggle = () => {
-    void i18n.changeLanguage(isRtl ? 'en' : 'fa');
-  };
+  const isRtl = language === 'fa';
 
   const handleMenuClick: MenuProps['onClick'] = ({ key }) => {
     onMenuSelect(key);
     if (!isDesktop) {
-      setDrawerOpen(false);
+      setMobileDrawerOpen(false);
     }
   };
 
   const sidebarContent = (
     <>
-      <div className={styles.brand}>
-        <Typography.Text strong>{collapsed && isDesktop ? 'S' : t('app.name')}</Typography.Text>
+      <div className="px-4 py-4 text-start font-semibold text-text-primary">
+        <Typography.Text strong>
+          {sidebarCollapsed && isDesktop ? 'S' : t('app.name')}
+        </Typography.Text>
       </div>
       <Menu
         mode="inline"
@@ -70,16 +83,22 @@ export function MainLayout({
   );
 
   return (
-    <Layout className={styles.rootLayout}>
+    <Layout className="min-h-dvh bg-bg-layout">
       {isDesktop ? (
-        <Sider collapsible collapsed={collapsed} trigger={null} theme={themeMode} width={220}>
+        <Sider
+          collapsible
+          collapsed={sidebarCollapsed}
+          trigger={null}
+          theme={resolvedTheme}
+          width={220}
+        >
           {sidebarContent}
         </Sider>
       ) : (
         <Drawer
           placement={isRtl ? 'right' : 'left'}
-          open={drawerOpen}
-          onClose={() => setDrawerOpen(false)}
+          open={mobileDrawerOpen}
+          onClose={() => setMobileDrawerOpen(false)}
           size={240}
           styles={{ body: { padding: 0 } }}
           title={t('nav.menu')}
@@ -89,13 +108,13 @@ export function MainLayout({
       )}
 
       <Layout>
-        <Header className={styles.header} style={{ background: 'transparent' }}>
+        <Header className="flex items-center justify-between border-b border-border-base bg-transparent px-4 text-text-primary">
           <Button
             type="text"
             aria-label={t('nav.menu')}
             icon={
               isDesktop ? (
-                collapsed ? (
+                sidebarCollapsed ? (
                   <MenuUnfoldOutlined className="rtl-mirror" />
                 ) : (
                   <MenuFoldOutlined className="rtl-mirror" />
@@ -104,7 +123,7 @@ export function MainLayout({
                 <MenuUnfoldOutlined className="rtl-mirror" />
               )
             }
-            onClick={() => (isDesktop ? setCollapsed((prev) => !prev) : setDrawerOpen(true))}
+            onClick={() => (isDesktop ? toggleSidebarCollapsed() : setMobileDrawerOpen(true))}
           />
 
           <Space size="small">
@@ -112,16 +131,16 @@ export function MainLayout({
               type="text"
               icon={<GlobalOutlined />}
               aria-label={t('nav.switchLanguage')}
-              onClick={handleLanguageToggle}
+              onClick={toggleLanguage}
             >
               {isRtl ? 'EN' : 'FA'}
             </Button>
 
             <Button
               type="text"
-              icon={themeMode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
+              icon={themeModeIcon(themeMode)}
               aria-label={t('nav.toggleTheme')}
-              onClick={onToggleTheme}
+              onClick={cycleThemeMode}
             />
 
             <Button
@@ -136,14 +155,9 @@ export function MainLayout({
           </Space>
         </Header>
 
-        <Content className={styles.content}>
+        <Content className="p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           {!isOnline ? (
-            <Alert
-              type="warning"
-              showIcon
-              title={t('app.offlineBanner')}
-              className={styles.offlineBanner ?? ''}
-            />
+            <Alert type="warning" showIcon title={t('app.offlineBanner')} className="mb-4" />
           ) : null}
           {children}
         </Content>

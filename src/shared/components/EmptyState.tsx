@@ -12,15 +12,19 @@ export function EmptyState({ title, description, action }: EmptyStateProps) {
   const { t } = useTranslation('common');
 
   return (
-    <Empty
-      description={
-        <div>
-          <div>{title ?? t('empty.defaultTitle')}</div>
-          <div>{description ?? t('empty.defaultDescription')}</div>
-        </div>
-      }
-    >
-      {action}
-    </Empty>
+    <div className="rounded-lg border border-border-base bg-bg-surface p-6 text-start text-text-primary">
+      <Empty
+        description={
+          <div className="flex flex-col gap-1">
+            <div className="font-medium text-text-primary">{title ?? t('empty.defaultTitle')}</div>
+            <div className="text-text-secondary">
+              {description ?? t('empty.defaultDescription')}
+            </div>
+          </div>
+        }
+      >
+        {action}
+      </Empty>
+    </div>
   );
 }

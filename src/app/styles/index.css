@@ -1,0 +1,55 @@
+@layer theme, base, antd, components, utilities;
+
+@import 'tailwindcss';
+
+@theme inline {
+  --color-brand: var(--app-brand);
+  --color-bg-layout: var(--app-bg-layout);
+  --color-bg-surface: var(--app-bg-surface);
+  --color-bg-elevated: var(--app-bg-elevated);
+  --color-text-primary: var(--app-text-primary);
+  --color-text-secondary: var(--app-text-secondary);
+  --color-border-base: var(--app-border-base);
+  --color-success: var(--app-success);
+  --color-warning: var(--app-warning);
+  --color-danger: var(--app-danger);
+  --font-sans: var(--app-font-sans);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--app-bg-layout, transparent);
+    color: var(--app-text-primary, inherit);
+    font-family: var(--app-font-sans, system-ui, sans-serif);
+  }
+
+  html[dir='rtl'] {
+    letter-spacing: 0;
+  }
+
+  body {
+    padding-block-end: env(safe-area-inset-bottom);
+    overflow-x: clip;
+  }
+}
+
+@layer antd {
+  .ant-btn .anticon,
+  .ant-input-prefix .anticon,
+  .ant-input-suffix .anticon {
+    vertical-align: -0.125em;
+  }
+
+  .rtl-mirror {
+    transition: transform 0.2s ease;
+  }
+
+  html[dir='rtl'] .rtl-mirror {
+    transform: scaleX(-1);
+  }
+}

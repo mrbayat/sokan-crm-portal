@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+import { useUiStore } from '@/shared/stores/uiStore';
 import { server } from './server';
 
 vi.mock('virtual:pwa-register/react', () => ({
@@ -13,11 +14,19 @@ vi.mock('virtual:pwa-register/react', () => ({
 
 beforeAll(() => {
   server.listen({ onUnhandledRequest: 'error' });
+  if (!document.querySelector('meta[name="theme-color"]')) {
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'theme-color');
+    meta.setAttribute('content', '#1677ff');
+    document.head.appendChild(meta);
+  }
 });
 
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  useUiStore.getState().reset();
+  localStorage.removeItem('app-ui-prefs');
 });
 
 afterAll(() => {

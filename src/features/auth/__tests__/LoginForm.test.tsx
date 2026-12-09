@@ -2,9 +2,9 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
-import { i18n } from '@/app/config/i18n';
 import { server } from '@/test/server';
 import { renderWithProviders } from '@/test/renderWithProviders';
+import { useUiStore } from '@/shared/stores/uiStore';
 import { LoginForm } from '../components/LoginForm';
 
 describe('LoginForm', () => {
@@ -103,12 +103,14 @@ describe('LoginForm', () => {
     const emailInput = screen.getByLabelText('ایمیل');
     await user.type(emailInput, 'user@example.com');
 
-    await act(async () => {
-      await i18n.changeLanguage('en');
+    act(() => {
+      useUiStore.getState().setLanguage('en');
     });
 
-    expect(document.documentElement.dir).toBe('ltr');
-    expect(document.documentElement.lang).toBe('en');
+    await waitFor(() => {
+      expect(document.documentElement.dir).toBe('ltr');
+      expect(document.documentElement.lang).toBe('en');
+    });
     expect(screen.getByLabelText('Email')).toHaveValue('user@example.com');
   });
 });

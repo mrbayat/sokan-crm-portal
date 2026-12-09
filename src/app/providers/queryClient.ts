@@ -1,8 +1,10 @@
 import { QueryClient } from '@tanstack/react-query';
+import { useUiStore } from '@/shared/stores/uiStore';
 
 export async function purgeClientCaches(queryClient: QueryClient): Promise<void> {
   await queryClient.cancelQueries();
   queryClient.clear();
+  useUiStore.getState().resetTransientUi();
   if (typeof window !== 'undefined' && 'caches' in window) {
     const cacheKeys = await window.caches.keys();
     await Promise.all(cacheKeys.map((key) => window.caches.delete(key)));

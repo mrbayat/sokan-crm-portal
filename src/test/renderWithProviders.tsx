@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { i18n } from '@/app/config/i18n';
 import { AppProviders } from '@/app/providers/AppProviders';
+import { useUiStore } from '@/shared/stores/uiStore';
 
 interface CustomRenderOptions extends Omit<RenderOptions, 'wrapper'> {
   initialEntries?: string[] | undefined;
@@ -27,6 +28,7 @@ export function renderWithProviders(
   ui: ReactElement,
   { initialEntries = ['/'], locale = 'fa', ...renderOptions }: CustomRenderOptions = {},
 ) {
+  useUiStore.getState().setLanguage(locale);
   void i18n.changeLanguage(locale);
   const queryClient = createTestQueryClient();
 
