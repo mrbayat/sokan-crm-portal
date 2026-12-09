@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const envSchema = z.object({
   VITE_API_BASE_URL: z.string().min(1).default('/api/v1'),
-  VITE_APP_NAME: z.string().min(1).default('Sokan'),
+  VITE_APP_NAME: z.string().min(1).default('سُکان'),
   VITE_DEFAULT_LOCALE: z.enum(['fa', 'en']).default('fa'),
 });
 

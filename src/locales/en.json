@@ -1,6 +1,7 @@
 {
   "app": {
     "name": "Sokan",
+    "fullName": "Credit Control and Contract Supervision System",
     "loading": "Loading...",
     "offlineBanner": "You are currently offline. Some features may be unavailable.",
     "pwaUpdateTitle": "New version available",

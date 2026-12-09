@@ -41,9 +41,12 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
 
   return (
     <div>
-      <Typography.Title level={4} style={{ marginBlockStart: 0 }}>
-        {t('auth.title')}
+      <Typography.Title level={3} style={{ marginBlockStart: 0 }}>
+        {t('app.name')}
       </Typography.Title>
+      <Typography.Paragraph type="secondary" style={{ marginBlockEnd: 8 }}>
+        {t('app.fullName')}
+      </Typography.Paragraph>
       <Typography.Paragraph type="secondary">{t('auth.subtitle')}</Typography.Paragraph>
 
       {rootError ? (

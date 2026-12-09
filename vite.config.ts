@@ -15,9 +15,9 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icons.svg'],
       manifest: {
-        name: 'Sokan',
-        short_name: 'Sokan',
-        description: 'Sokan Enterprise Application',
+        name: 'سُکان',
+        short_name: 'سُکان',
+        description: 'سامانه کنترل اعتبارات و نظارت بر قراردادها',
         theme_color: '#1677ff',
         background_color: '#ffffff',
         display: 'standalone',
