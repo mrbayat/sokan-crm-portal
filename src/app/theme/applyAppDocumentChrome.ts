@@ -34,6 +34,8 @@ export function applyAppDocumentChrome(
   root.style.setProperty('--app-bg-layout', token.colorBgLayout);
   root.style.setProperty('--app-bg-surface', token.colorBgContainer);
   root.style.setProperty('--app-bg-elevated', token.colorBgElevated);
+  root.style.setProperty('--app-bg-subtle', resolvedTheme === 'dark' ? '#1e293b' : '#f8fafc');
+  root.style.setProperty('--app-bg-hover', resolvedTheme === 'dark' ? '#172554' : '#eff6ff');
   root.style.setProperty('--app-text-primary', token.colorText);
   root.style.setProperty('--app-text-secondary', token.colorTextSecondary);
   root.style.setProperty('--app-border-base', token.colorBorder);

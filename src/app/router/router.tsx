@@ -25,8 +25,36 @@ export const router = createBrowserRouter([
       {
         index: true,
         lazy: async () => {
-          const { DashboardPage } = await import('@/features/dashboard');
-          return { Component: DashboardPage };
+          const { CartablePage } = await import('@/features/cartable');
+          return { Component: CartablePage };
+        },
+      },
+      {
+        path: 'need-requests/new',
+        lazy: async () => {
+          const { CreateNeedRequestPage } = await import('@/features/need-requests');
+          return { Component: CreateNeedRequestPage };
+        },
+      },
+      {
+        path: 'need-requests/database',
+        lazy: async () => {
+          const { NeedRequestsDatabasePage } = await import('@/features/need-database');
+          return { Component: NeedRequestsDatabasePage };
+        },
+      },
+      {
+        path: 'need-requests/:id',
+        lazy: async () => {
+          const { NeedRequestDecisionPage } = await import('@/features/need-requests');
+          return { Component: NeedRequestDecisionPage };
+        },
+      },
+      {
+        path: 'documents',
+        lazy: async () => {
+          const { DocumentsCenterPage } = await import('@/features/documents');
+          return { Component: DocumentsCenterPage };
         },
       },
     ],

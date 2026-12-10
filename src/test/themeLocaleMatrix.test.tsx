@@ -41,7 +41,7 @@ describe('FA/EN × Light/Dark matrix', () => {
     useUiStore.getState().setLanguage('en');
     renderWithProviders(<LoginPage />, { locale: 'en', initialEntries: ['/login'] });
 
-    const username = await screen.findByPlaceholderText('username');
+    const username = await screen.findByPlaceholderText(/username/i);
     await user.type(username, 'keepuser');
 
     act(() => {

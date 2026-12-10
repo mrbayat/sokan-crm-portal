@@ -38,3 +38,38 @@ acceptance_criteria = [
   "Dashboard reference slice renders server state via TanStack Query v5 queryOptions + hierarchical queryKeys",
   "Vitest + RTL + MSW tests cover happy path, 401/422/500 error paths, and live FA/EN RTL switch"
 ]
+
+[[epics]]
+id = "EPIC-04"
+title = "Sokan Branding, Light/Dark Theme, Auth Roles & Navigation Shell"
+status = "done"
+acceptance_criteria = [
+  "UI_FEATURES enables theme toggle; antd-theme.ts and ThemeTokenBridge sync Sokan navy/primary/gold palette across Light and Dark modes",
+  "authUserSchema supports full Sokan personnel identity (userId, personnelCode, fullName, rankAndTitle, roleCode, roleLabel, organizationUnit, signatureImageUrl)",
+  "LoginForm includes Dev Mock 6-role quick selector in dev/mock mode + FAVA password recovery hint while preserving AntD Form + Zod + RFC 9457 error mapping",
+  "MainLayout/AppShell implements 3-group Sokan sidebar (Cartable + pending badge, Create Wizard for ROLE_APPLICANT_UNIT + Database, Documents Center) and Topbar with breadcrumb, theme toggle, overdue alerts bell, and user identity menu",
+  "Browser MSW worker (optional via VITE_ENABLE_MOCKS or dev fallback) powers live interactive preview without breaking real httpClient API contracts"
+]
+
+[[epics]]
+id = "EPIC-05"
+title = "NeedRequest Domain, Lookups, Cartable & 4-Step Registration Wizard"
+status = "done"
+acceptance_criteria = [
+  "src/features/need-requests/ implements exact v2.0 contract from docs/code_artifact (9).md (no approval authority levels, Rial-only estimatedCostRial/unitPriceRial, trackingCode {PURCHASE}-{SUPPLIER}-{YY}-{DOMAIN}-{SEQ6})",
+  "Utilities provide rialToPersianWords, Jalali month-only interval ('زیر یک ماه' / 'N ماه دیگر'), and buildTrackingCode",
+  "CartablePage renders 4 interactive KPI filter cards and full tracking table with copyable trackingCode, progress bar, and deadline/urgency tags",
+  "CreateNeedRequestPage implements 4-step AntD Form wizard: (1) Identity & Necessity with JalaliDatePicker + free-type AutoComplete utilization location, (2) Dynamic items[] with Rial-to-words & hybrid cost mode, (3) Optional Drag&Drop attachments with documentType & direct download, (4) Review + trackingCode preview + individual signature image modal (no OTP/token)"
+]
+
+[[epics]]
+id = "EPIC-06"
+title = "9-Stage Decision Desk, Stage History Drawer, A4 Print, Database/Docs & Full Verification"
+status = "done"
+acceptance_criteria = [
+  "NeedRequestDecisionPage renders 9-stage horizontal stepper (done/active/returned/skipped/pending), sticky dossier summary, SoD enforcement, expert note + signature-only approval modal",
+  "StageHistoryDrawer displays stage submission payload and actor signature image",
+  "PrintPreviewModal renders official A4 print sheet with @media print CSS and stage signature rows",
+  "NeedRequestsDatabasePage and DocumentsCenterPage wired into router and sidebar",
+  "All gates pass: typecheck, lint, l10n:check, Vitest + RTL + MSW tests (auth + need-requests), build, and graphify update"
+]

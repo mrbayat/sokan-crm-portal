@@ -7,6 +7,8 @@
   --color-bg-layout: var(--app-bg-layout);
   --color-bg-surface: var(--app-bg-surface);
   --color-bg-elevated: var(--app-bg-elevated);
+  --color-bg-subtle: var(--app-bg-subtle, var(--app-bg-elevated));
+  --color-bg-hover: var(--app-bg-hover, #eff6ff);
   --color-text-primary: var(--app-text-primary);
   --color-text-secondary: var(--app-text-secondary);
   --color-border-base: var(--app-border-base);
@@ -63,5 +65,16 @@
 
   html[dir='rtl'] .rtl-mirror {
     transform: scaleX(-1);
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
   }
 }
