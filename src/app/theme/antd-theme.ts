@@ -56,8 +56,12 @@ export function getAntdTheme(isDark: boolean, language: AppLanguage): ThemeConfi
         borderColor: isDark ? '#263348' : '#e2e8f0',
       },
       Layout: {
+        headerBg: isDark ? '#111827' : '#ffffff',
         headerPadding: '0 22px',
         siderBg: isDark ? '#09152b' : '#0f2447',
+      },
+      Tag: {
+        borderRadiusSM: 99,
       },
       Menu: {
         darkItemBg: 'transparent',

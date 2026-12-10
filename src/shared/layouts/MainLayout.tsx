@@ -101,8 +101,15 @@ export function MainLayout({
     }
   };
 
+  const siderBgStyle = {
+    background:
+      resolvedTheme === 'dark'
+        ? 'linear-gradient(180deg, #09152b 0%, #11254a 100%)'
+        : 'linear-gradient(180deg, #0f2447 0%, #173463 100%)',
+  };
+
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-gradient-to-b from-[#0f2447] to-[#173463] text-slate-200">
+    <div className="flex h-full flex-col text-slate-200" style={siderBgStyle}>
       <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4">
         <div className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-white/15 text-base font-extrabold text-white">
           {t('app.shortName')}
@@ -198,8 +205,9 @@ export function MainLayout({
           collapsible
           collapsed={sidebarCollapsed}
           trigger={null}
-          theme={resolvedTheme}
+          theme="dark"
           width={268}
+          style={siderBgStyle}
           className="no-print"
         >
           {sidebarContent}
@@ -222,7 +230,8 @@ export function MainLayout({
         <Header className="no-print flex h-16 items-center justify-between border-b border-border-base bg-bg-surface px-4 text-text-primary">
           <div className="flex min-w-0 items-center gap-3">
             <Button
-              type="text"
+              type="default"
+              className="grid size-9 place-items-center rounded-[9px] border-border-base bg-bg-surface p-0 text-text-secondary"
               aria-label={t('nav.menu')}
               icon={
                 isDesktop ? (
@@ -263,7 +272,8 @@ export function MainLayout({
 
             {UI_FEATURES.showThemeControls ? (
               <Button
-                type="text"
+                type="default"
+                className="grid size-9 place-items-center rounded-[9px] border-border-base bg-bg-surface p-0 text-text-secondary"
                 icon={themeModeIcon(themeMode)}
                 aria-label={t('nav.toggleTheme')}
                 onClick={cycleThemeMode}
@@ -273,7 +283,8 @@ export function MainLayout({
             <Dropdown menu={{ items: alertsMenuItems }} trigger={['click']} placement="bottomRight">
               <Badge count={overdueAlerts.length} size="small" overflowCount={99}>
                 <Button
-                  type="text"
+                  type="default"
+                  className="grid size-9 place-items-center rounded-[9px] border-border-base bg-bg-surface p-0 text-text-secondary"
                   icon={<BellOutlined />}
                   aria-label={t('nav.overdueAlertsTitle')}
                 />
