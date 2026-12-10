@@ -280,9 +280,9 @@ export function CreateNeedRequestPage() {
               onClick={() => setStep(idx)}
               className={`flex items-center gap-2.5 rounded-[10px] border-[1.5px] px-3.5 py-2.5 text-start transition-colors ${
                 isActive
-                  ? 'border-brand bg-bg-hover'
+                  ? 'border-brand bg-primary-soft'
                   : isDone
-                    ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/35'
+                    ? 'border-success-border bg-success-soft'
                     : 'border-border-base bg-bg-surface hover:border-brand/50'
               }`}
             >
@@ -625,7 +625,7 @@ export function CreateNeedRequestPage() {
               )}
             </Form.List>
 
-            <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900 dark:bg-blue-950/30">
+            <div className="space-y-3 rounded-xl border border-primary-border bg-primary-soft p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="text-sm font-bold text-text-primary">
@@ -806,7 +806,7 @@ export function CreateNeedRequestPage() {
         </Card>
       </Form>
 
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-bg-surface px-4 py-3 shadow-md dark:border-blue-900">
+      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-border bg-bg-surface px-4 py-3 shadow-md">
         <div className="text-xs text-text-secondary">
           ثبت‌کننده: <strong className="text-text-primary">{user?.fullName ?? '—'}</strong>
         </div>

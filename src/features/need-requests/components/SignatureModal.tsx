@@ -49,7 +49,7 @@ export function SignatureModal({
           {t('needRequests.signModalPreviewLabel')}
         </Typography.Text>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-200 bg-gradient-to-br from-blue-50/70 to-bg-surface p-4 dark:border-blue-900 dark:from-blue-950/40">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary-border bg-gradient-to-br from-primary-soft to-bg-surface p-4">
           <div className="space-y-0.5">
             <div className="text-sm font-extrabold text-text-primary">{user.fullName}</div>
             <div className="text-xs text-text-secondary">

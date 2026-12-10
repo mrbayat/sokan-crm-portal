@@ -4,7 +4,7 @@ export function AuthEmblemPedestal() {
   const { t } = useTranslation('common');
 
   return (
-    <div className="relative flex size-[208px] shrink-0 items-center justify-center">
+    <div className="relative flex size-[132px] shrink-0 items-center justify-center sm:size-[148px]">
       <div
         className="auth-emblem-glow pointer-events-none absolute inset-[-16px] rounded-full"
         aria-hidden
@@ -97,14 +97,14 @@ export function AuthEmblemPedestal() {
         </g>
       </svg>
 
-      <div className="relative z-10 flex size-[148px] items-center justify-center">
+      <div className="relative z-10 flex size-[94px] items-center justify-center sm:size-[106px]">
         <img
           src="/logo/logo.webp"
           alt={t('auth.emblemAlt')}
-          width={148}
-          height={148}
+          width={106}
+          height={106}
           decoding="async"
-          className="aspect-square size-[148px] object-contain"
+          className="aspect-square size-full object-contain"
         />
       </div>
     </div>

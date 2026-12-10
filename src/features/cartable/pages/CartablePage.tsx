@@ -214,14 +214,14 @@ export function CartablePage() {
       label: t('needRequests.kpiMyAction'),
       value: counts.myAction,
       icon: <ThunderboltOutlined />,
-      accentClass: 'bg-bg-hover text-brand',
+      accentClass: 'bg-primary-soft text-brand',
     },
     {
       key: 'RETURNED_OR_OVERDUE',
       label: t('needRequests.kpiReturnedOverdue'),
       value: counts.returnedOrOverdue,
       icon: <RollbackOutlined />,
-      accentClass: 'bg-amber-50 text-warning dark:bg-amber-950/60',
+      accentClass: 'bg-warning-soft text-warning',
     },
     {
       key: 'IN_PROGRESS',
@@ -235,7 +235,7 @@ export function CartablePage() {
       label: t('needRequests.kpiCompleted'),
       value: counts.completed,
       icon: <CheckCircleOutlined />,
-      accentClass: 'bg-emerald-50 text-success dark:bg-emerald-950/60',
+      accentClass: 'bg-success-soft text-success',
     },
   ];
 
@@ -279,7 +279,7 @@ export function CartablePage() {
               onClick={() => setKpiFilter(isActive ? 'ALL' : item.key)}
               className={`flex items-center justify-between gap-3 rounded-[10px] border-[1.5px] px-[18px] py-[15px] text-start shadow-xs transition-colors ${
                 isActive
-                  ? 'border-brand bg-bg-hover'
+                  ? 'border-brand bg-primary-soft'
                   : 'border-border-base bg-bg-surface hover:border-brand/50'
               }`}
             >

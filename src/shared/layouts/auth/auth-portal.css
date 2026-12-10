@@ -29,7 +29,7 @@
   }
 
   .auth-login-card.ant-card .ant-card-body {
-    padding: 32px;
+    padding: 20px 26px;
   }
 
   html[data-theme='dark'] .auth-login-card.ant-card {
@@ -64,6 +64,10 @@
 
   .auth-login-alert {
     margin-block-end: 16px;
+  }
+
+  .auth-login-form .ant-form-item {
+    margin-block-end: 13px;
   }
 
   .auth-login-form .auth-form-item-flush.ant-form-item {

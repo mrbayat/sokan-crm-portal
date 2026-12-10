@@ -32,10 +32,19 @@ export function applyAppDocumentChrome(
 
   root.style.setProperty('--app-brand', token.colorPrimary);
   root.style.setProperty('--app-bg-layout', token.colorBgLayout);
+  const isDark = resolvedTheme === 'dark';
   root.style.setProperty('--app-bg-surface', token.colorBgContainer);
   root.style.setProperty('--app-bg-elevated', token.colorBgElevated);
-  root.style.setProperty('--app-bg-subtle', resolvedTheme === 'dark' ? '#1e293b' : '#f8fafc');
-  root.style.setProperty('--app-bg-hover', resolvedTheme === 'dark' ? '#172554' : '#eff6ff');
+  root.style.setProperty('--app-bg-subtle', isDark ? '#1e293b' : '#f8fafc');
+  root.style.setProperty('--app-bg-hover', isDark ? '#172554' : '#eff6ff');
+  root.style.setProperty('--app-primary-soft', isDark ? '#172554' : '#eff6ff');
+  root.style.setProperty('--app-primary-border', isDark ? '#1e3a8a' : '#bfdbfe');
+  root.style.setProperty('--app-success-soft', isDark ? '#064e3b' : '#ecfdf5');
+  root.style.setProperty('--app-success-border', isDark ? '#047857' : '#a7f3d0');
+  root.style.setProperty('--app-warning-soft', isDark ? '#451a03' : '#fffbeb');
+  root.style.setProperty('--app-warning-border', isDark ? '#92400e' : '#fde68a');
+  root.style.setProperty('--app-danger-soft', isDark ? '#450a0a' : '#fef2f2');
+  root.style.setProperty('--app-danger-border', isDark ? '#991b1b' : '#fecaca');
   root.style.setProperty('--app-text-primary', token.colorText);
   root.style.setProperty('--app-text-secondary', token.colorTextSecondary);
   root.style.setProperty('--app-border-base', token.colorBorder);

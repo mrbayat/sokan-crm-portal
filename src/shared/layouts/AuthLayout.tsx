@@ -32,7 +32,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   const showToolbar = UI_FEATURES.showLocaleControls || UI_FEATURES.showThemeControls;
 
   return (
-    <div className="auth-shell auth-shell-bg relative flex min-h-dvh w-full flex-col items-center overflow-x-hidden px-6 pt-6 text-white sm:px-8 sm:pt-8">
+    <div className="auth-shell auth-shell-bg relative flex min-h-dvh w-full flex-col items-center overflow-x-hidden px-5 pt-3 text-white sm:px-8 sm:pt-4">
       <AuthNavalBackdrop />
 
       {showToolbar ? (
@@ -62,14 +62,14 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         </div>
       ) : null}
 
-      <main className="relative z-10 flex w-full max-w-[440px] flex-1 flex-col items-center justify-center gap-6 py-6">
+      <main className="relative z-10 flex w-full max-w-[430px] flex-1 flex-col items-center justify-center gap-3.5 py-2">
         <AuthEmblemPedestal />
         <Card variant="borderless" className="auth-login-card w-full">
           {children}
         </Card>
       </main>
 
-      <footer className="relative z-10 w-full max-w-[440px] pb-[calc(1rem+env(safe-area-inset-bottom))] text-center">
+      <footer className="relative z-10 w-full max-w-[430px] pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-center">
         <p className="m-0 text-[12px] leading-[18px] font-medium text-slate-300/90 tabular-nums">
           {t('auth.cardFooter')}
         </p>

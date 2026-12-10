@@ -334,13 +334,13 @@ export function NeedRequestDecisionPage() {
             const vis = getStepVisualState(dossier, stage);
             const nodeStyle =
               vis.status === 'done'
-                ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/40'
+                ? 'border-success-border bg-success-soft'
                 : vis.status === 'active'
-                  ? 'border-brand bg-bg-hover shadow-[0_0_0_3px_rgba(29,78,216,0.14)]'
+                  ? 'border-brand bg-primary-soft shadow-[0_0_0_3px_rgba(29,78,216,0.14)]'
                   : vis.status === 'returned'
-                    ? 'border-warning bg-amber-50/80 dark:bg-amber-950/40'
+                    ? 'border-warning bg-warning-soft'
                     : vis.status === 'skipped'
-                      ? 'border-dashed border-border-base opacity-65'
+                      ? 'border-dashed border-border-base bg-transparent opacity-70'
                       : 'border-border-base bg-bg-subtle';
 
             const dotStyle =

@@ -60,7 +60,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
 
   return (
     <div>
-      <header className="mb-5 flex flex-col items-center gap-1 text-center">
+      <header className="mb-3.5 flex flex-col items-center gap-0.5 text-center">
         <Typography.Title level={3} className="auth-login-title">
           {t('auth.title')}
         </Typography.Title>
@@ -70,7 +70,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       </header>
 
       {showDevSelector ? (
-        <div className="mb-4 rounded-[10px] border border-dashed border-blue-300 bg-slate-50 p-3 text-slate-900">
+        <div className="mb-3 rounded-[10px] border border-dashed border-blue-300 bg-slate-50 p-2.5 text-slate-900">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <label htmlFor="demo-user-select" className="text-xs font-bold text-blue-900">
               {t('auth.demoSelectLabel')}
@@ -162,7 +162,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           />
         </Form.Item>
 
-        <div className="mb-4 flex justify-end">
+        <div className="mb-2.5 flex justify-end">
           <a
             href="#fava-recovery"
             className="text-xs font-medium text-brand"

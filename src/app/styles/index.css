@@ -9,6 +9,14 @@
   --color-bg-elevated: var(--app-bg-elevated);
   --color-bg-subtle: var(--app-bg-subtle, var(--app-bg-elevated));
   --color-bg-hover: var(--app-bg-hover, #eff6ff);
+  --color-primary-soft: var(--app-primary-soft, #eff6ff);
+  --color-primary-border: var(--app-primary-border, #bfdbfe);
+  --color-success-soft: var(--app-success-soft, #ecfdf5);
+  --color-success-border: var(--app-success-border, #a7f3d0);
+  --color-warning-soft: var(--app-warning-soft, #fffbeb);
+  --color-warning-border: var(--app-warning-border, #fde68a);
+  --color-danger-soft: var(--app-danger-soft, #fef2f2);
+  --color-danger-border: var(--app-danger-border, #fecaca);
   --color-text-primary: var(--app-text-primary);
   --color-text-secondary: var(--app-text-secondary);
   --color-border-base: var(--app-border-base);
