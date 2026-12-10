@@ -45,6 +45,8 @@ export function applyAppDocumentChrome(
   root.style.setProperty('--app-warning-border', isDark ? '#92400e' : '#fde68a');
   root.style.setProperty('--app-danger-soft', isDark ? '#450a0a' : '#fef2f2');
   root.style.setProperty('--app-danger-border', isDark ? '#991b1b' : '#fecaca');
+  root.style.setProperty('--app-purple', isDark ? '#a78bfa' : '#6d28d9');
+  root.style.setProperty('--app-purple-soft', isDark ? '#2e1065' : '#f5f3ff');
   root.style.setProperty('--app-text-primary', token.colorText);
   root.style.setProperty('--app-text-secondary', token.colorTextSecondary);
   root.style.setProperty('--app-border-base', token.colorBorder);

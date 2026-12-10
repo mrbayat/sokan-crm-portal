@@ -76,6 +76,47 @@
   html[dir='rtl'] .rtl-mirror {
     transform: scaleX(-1);
   }
+
+  .ant-tag {
+    border-radius: 99px;
+    padding-inline: 9px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 20px;
+    background: var(--app-bg-subtle);
+    color: var(--app-text-secondary);
+    border-color: var(--app-border-base);
+  }
+
+  .ant-tag.ant-tag-blue {
+    background: var(--app-primary-soft);
+    color: var(--app-brand);
+    border-color: var(--app-primary-border);
+  }
+
+  .ant-tag.ant-tag-success {
+    background: var(--app-success-soft);
+    color: var(--app-success);
+    border-color: var(--app-success-border);
+  }
+
+  .ant-tag.ant-tag-warning {
+    background: var(--app-warning-soft);
+    color: var(--app-warning);
+    border-color: var(--app-warning-border);
+  }
+
+  .ant-tag.ant-tag-error {
+    background: var(--app-danger-soft);
+    color: var(--app-danger);
+    border-color: var(--app-danger-border);
+  }
+
+  .ant-tag.ant-tag-purple {
+    background: var(--app-purple-soft);
+    color: var(--app-purple);
+    border-color: transparent;
+  }
 }
 
 @media print {
