@@ -18,7 +18,6 @@ import {
   Grid,
   Layout,
   Menu,
-  Space,
   Typography,
   type MenuProps,
 } from 'antd';
@@ -231,7 +230,7 @@ export function MainLayout({
           <div className="flex min-w-0 items-center gap-3">
             <Button
               type="default"
-              className="grid size-9 place-items-center rounded-[9px] border-border-base bg-bg-surface p-0 text-text-secondary"
+              className="inline-flex size-9 items-center justify-center rounded-[9px] border-border-base bg-bg-surface p-0 text-text-secondary"
               aria-label={t('nav.menu')}
               icon={
                 isDesktop ? (
@@ -258,10 +257,11 @@ export function MainLayout({
             ) : null}
           </div>
 
-          <Space size="small">
+          <div className="flex items-center gap-2.5">
             {UI_FEATURES.showLocaleControls ? (
               <Button
-                type="text"
+                type="default"
+                className="inline-flex h-9 items-center justify-center rounded-[9px] border-border-base bg-bg-surface px-2.5 text-text-secondary"
                 icon={<GlobalOutlined />}
                 aria-label={t('nav.switchLanguage')}
                 onClick={toggleLanguage}
@@ -273,7 +273,7 @@ export function MainLayout({
             {UI_FEATURES.showThemeControls ? (
               <Button
                 type="default"
-                className="grid size-9 place-items-center rounded-[9px] border-border-base bg-bg-surface p-0 text-text-secondary"
+                className="inline-flex size-9 items-center justify-center rounded-[9px] border-border-base bg-bg-surface p-0 text-text-secondary"
                 icon={themeModeIcon(themeMode)}
                 aria-label={t('nav.toggleTheme')}
                 onClick={cycleThemeMode}
@@ -284,7 +284,7 @@ export function MainLayout({
               <Badge count={overdueAlerts.length} size="small" overflowCount={99}>
                 <Button
                   type="default"
-                  className="grid size-9 place-items-center rounded-[9px] border-border-base bg-bg-surface p-0 text-text-secondary"
+                  className="inline-flex size-9 items-center justify-center rounded-[9px] border-border-base bg-bg-surface p-0 text-text-secondary"
                   icon={<BellOutlined />}
                   aria-label={t('nav.overdueAlertsTitle')}
                 />
@@ -299,14 +299,14 @@ export function MainLayout({
               >
                 <Button
                   type="text"
-                  className="flex h-auto items-center gap-2.5 rounded-[10px] border border-border-base bg-bg-subtle px-2.5 py-1"
+                  className="inline-flex h-10 items-center gap-2.5 rounded-[10px] border border-border-base bg-bg-subtle px-2.5 py-0"
                 >
-                  <Avatar size={32} className="bg-brand text-xs font-bold text-white">
+                  <Avatar size={30} className="shrink-0 bg-brand text-xs font-bold text-white">
                     {userInitial}
                   </Avatar>
                   {isDesktop ? (
                     <div className="flex flex-col text-start leading-tight">
-                      <span className="text-xs font-bold text-text-primary">
+                      <span className="text-[12.5px] font-bold text-text-primary">
                         {userIdentity.fullName}
                       </span>
                       <span className="text-[11px] font-semibold text-brand">
@@ -327,7 +327,7 @@ export function MainLayout({
                 {isDesktop ? t('nav.logout') : null}
               </Button>
             )}
-          </Space>
+          </div>
         </Header>
 
         <Content className="mx-auto w-full max-w-[1620px] p-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))]">

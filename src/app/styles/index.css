@@ -48,6 +48,8 @@
   }
 
   body {
+    font-size: 13.5px;
+    line-height: 1.7;
     padding-block-end: env(safe-area-inset-bottom);
     overflow-x: clip;
     font-feature-settings:
