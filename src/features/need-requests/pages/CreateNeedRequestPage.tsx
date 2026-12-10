@@ -18,7 +18,6 @@ import {
   Descriptions,
   Form,
   Input,
-  InputNumber,
   Select,
   Tag,
   Typography,
@@ -29,6 +28,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { sessionQueryOptions } from '@/features/auth';
 import { JalaliDatePicker } from '@/shared/components/JalaliDatePicker';
+import { NumericInput } from '@/shared/components/NumericInput';
 import { dayjs } from '@/shared/utils/date';
 import {
   needRequestLookupsQueryOptions,
@@ -577,7 +577,7 @@ export function CreateNeedRequestPage() {
                             label="تعداد"
                             rules={[{ required: true, message: t('validation.required') }]}
                           >
-                            <InputNumber min={1} className="w-full" />
+                            <NumericInput min={1} />
                           </Form.Item>
 
                           <Form.Item
@@ -600,14 +600,7 @@ export function CreateNeedRequestPage() {
                               </span>
                             }
                           >
-                            <InputNumber
-                              min={0}
-                              className="w-full"
-                              dir="ltr"
-                              formatter={(val) =>
-                                `${val ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-                              }
-                            />
+                            <NumericInput thousandSeparator min={0} />
                           </Form.Item>
 
                           <Form.Item
@@ -653,12 +646,10 @@ export function CreateNeedRequestPage() {
                   />
                 ) : (
                   <Form.Item name="manualCostEstimate" className="mb-0">
-                    <InputNumber
+                    <NumericInput
+                      thousandSeparator
                       min={0}
-                      dir="ltr"
-                      className="w-full"
                       placeholder={t('needRequests.manualCostPlaceholder')}
-                      formatter={(val) => `${val ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                     />
                   </Form.Item>
                 )}
