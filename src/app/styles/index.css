@@ -76,7 +76,9 @@
   html[dir='rtl'] .rtl-mirror {
     transform: scaleX(-1);
   }
+}
 
+@layer components {
   .ant-tag {
     border-radius: 99px;
     padding-inline: 9px;
