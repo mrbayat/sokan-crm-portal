@@ -1,86 +1,75 @@
-# سامانه سُکان (`sokan-front`)
+# React + TypeScript + Vite
 
-> بخش کاربری (Frontend) **سامانه یکپارچه مدیریت قراردادها و اعتبارات (سکان)** — معاونت آماد و پشتیبانی نداجا  
-> پیاده‌سازی‌شده بر پایه **React 19 + TypeScript + Vite 8 + Ant Design 6 + Tailwind CSS v4 + TanStack Query v5 + React Router v7**.
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
----
+Currently, two official plugins are available:
 
-## ۱. بخش‌ها و معماری پروژه (`src/`)
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-پروژه با معماری **Feature-Based** (ماژولار بر پایه دامنه کسب‌وکار) طراحی شده است تا هر بخش مالکیت، اسکیما، لایه API و تست‌های مستقل خود را داشته باشد:
+## React Compiler
 
-```text
-src/
-├── app/                   # هسته برنامه: تنظیمات محیط (env.ts)، i18n، تم (Light/Dark)، روتر و AppShell
-├── features/
-│   ├── auth/              # ورود به سامانه، نقش‌های ۶گانه، گارد مسیر و تصویر امضای فرد
-│   ├── cartable/          # کارتابل اقدام با ۴ کارت KPI فیلترشونده و جدول پیگیری پرونده‌ها
-│   ├── need-requests/     # دامنه ثبت درخواست نیاز (ویزارد ۴ مرحله‌ای، میز تصمیم ۹ گامه، کشوی سوابق و چاپ A4)
-│   ├── need-database/     # پایگاه اطلاعاتی و جستجوی نیازهای ثبت‌شده
-│   └── documents/         # مرکز اسناد پرونده‌ها و دریافت مستقیم پیوست‌ها
-├── shared/                # کلاینت مرکزی API (httpClient)، نگاشت خطاهای RFC 9457، NumericInput فارسی، JalaliDatePicker، لایه‌ها
-├── locales/               # فایل‌های ترجمه دوزبانه (fa.json و en.json)
-└── test/                  # زیرساخت تست (Vitest + RTL) و سرور/ورکر ماک MSW
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+
+## Expanding the ESLint configuration
+
+If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+
+```js
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+
+      // Remove tseslint.configs.recommended and replace with this
+      tseslint.configs.recommendedTypeChecked,
+      // Alternatively, use this for stricter rules
+      tseslint.configs.strictTypeChecked,
+      // Optionally, add this for stylistic rules
+      tseslint.configs.stylisticTypeChecked,
+
+      // Other configs...
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+]);
 ```
 
-### قابلیت‌های کلیدی زیرسیستم اول (ثبت درخواست نیاز)
+You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
 
-- **کارتابل و ردیابی (`cartable`):** فیلتر فوری روی ۴ وضعیت («نیازمند اقدام من»، «برگشتی / عبور از مهلت»، «در جریان سایر رده‌ها»، «تکمیل‌شده / بایگانی») و کپی کد رهگیری با الگوی `{PURCHASE}-{SUPPLIER}-{YY}-{DOMAIN}-{SEQ6}`.
-- **ویزارد ۴ مرحله‌ای ثبت نیاز (`need-requests`):**
-  1. شناسنامه و ضرورت (تقویم جلالی با بازخورد فاصله صرفاً بر اساس **ماه** / `زیر یک ماه` + کمبوباکس `AutoComplete` با تایپ آزاد برای محل دقیق بهره‌برداری).
-  2. ریز اقلام و برآورد هیبریدی به **ریال** (محاسبه خودکار از اقلام یا ورود دستی + تبدیل آنی عدد به حروف فارسی + پشتیبانی از تایپ ارقام فارسی/عربی در `NumericInput`).
-  3. مدارک اولیه اختیاری (درگ‌ودراپ، دسته‌بندی ۵گانه، دانلود مستقیم).
-  4. مرور نهایی، پیش‌نمایش شماره درخواست و **امضای الکترونیکی با تصویر امضای فرد** (بدون نیاز به رمز دوم/توکن).
-- **میز تصمیم‌گیری ۹ گامه:** استپر افقی ۹ مرحله‌ای، کنترل تفکیک وظایف (`SoD`)، کشوی سوابق هر گام، و پیش‌نمایش **چاپ رسمی A4**.
+```js
+// eslint.config.js
+import reactX from 'eslint-plugin-react-x';
+import reactDom from 'eslint-plugin-react-dom';
 
----
-
-## ۲. راه‌اندازی و اجرا در محیط توسعه
-
-```bash
-# نصب وابستگی‌ها
-npm ci
-
-# اجرای سرور توسعه (به‌صورت پیش‌فرض روی http://localhost:5173)
-npm run dev
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+      // Enable lint rules for React
+      reactX.configs['recommended-typescript'],
+      // Enable lint rules for React DOM
+      reactDom.configs.recommended,
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+]);
 ```
 
-### ماک سرور (MSW) و کاربران آزمایشی
-
-در حالت توسعه (`npm run dev`)، سرویس **MSW (Mock Service Worker)** به‌صورت خودکار فعال است و پاسخ‌های `/api/v1/*` را شبیه‌سازی می‌کند.  
-برای اتصال مستقیم به بک‌اند واقعی (پروکسی `/api` به `http://localhost:8080`) کافی است متغیر زیر را تنظیم کنید:
-
-```bash
-VITE_ENABLE_MOCKS=false npm run dev
-```
-
-در صفحه ورود، باکس **«انتخاب سریع کاربر سازمانی (محیط آزمایشی)»** برای تست تمام ۶ نقش گردش کار (با گذرواژه مشترک `Sokan@1405`) تعبیه شده است:
-
-| نقش در گردش کار                            | نام کاربری     | کد پرسنلی |
-| :----------------------------------------- | :------------- | :-------- |
-| یگان متقاضی (ثبت‌کننده نیاز و تکمیل مدارک) | `req.karimi`   | `101001`  |
-| معاونت عملیات نداجا                        | `ops.rezaei`   | `102001`  |
-| معاونت طرح و برنامه و بودجه                | `plan.naderi`  | `103001`  |
-| فرماندهی آماد و پشتیبانی                   | `cmd.mahmoudi` | `104001`  |
-| سازمان تحقیقات و جهاد خودکفایی             | `rnd.sharifi`  | `105001`  |
-| معاونت آماد و پشتیبانی نداجا               | `sup.farhadi`  | `106001`  |
-
----
-
-## ۳. دستورات کنترل کیفیت و تست
-
-```bash
-npm run typecheck      # بررسی تایپ‌های TypeScript
-npm run lint           # بررسی قوانین ESLint و مرزهای ماژولی
-npm run format:check   # بررسی قالب‌بندی Prettier
-npm run l10n:check     # کنترل سلامت و دوزبانه‌بودن کلیدهای fa.json / en.json
-npm test               # اجرای تست‌های Vitest + React Testing Library + MSW
-npm run build          # بیلد نهایی نسخه تولید (dist/)
-```
-
----
-
-## ۴. مستندات مرجع
-
-- سند قرارداد داده‌ها و قوانین نسخه `v2.0`: [`docs/code_artifact (9).md`](<docs/code_artifact%20(9).md>)
-- پیش‌نمایش مرجع رابط کاربری: [`docs/code_artifact (5).html`](<docs/code_artifact%20(5).html>)
+# sokan-front
