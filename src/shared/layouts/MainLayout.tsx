@@ -76,7 +76,6 @@ export function MainLayout({
   onOpenCommandPalette,
   overdueAlerts = [],
   userIdentity,
-  subtitle,
 }: MainLayoutProps) {
   const { t } = useTranslation('common');
   const screens = Grid.useBreakpoint();
@@ -184,21 +183,14 @@ export function MainLayout({
           <button
             type="button"
             onClick={() => onNavSelect('/')}
-            className="flex shrink-0 cursor-pointer items-center gap-2.5 border-y-0 border-s-0 border-e border-solid border-white/10 bg-transparent pe-4 text-start"
+            aria-label={t('app.name')}
+            className="flex shrink-0 cursor-pointer items-center border-y-0 border-s-0 border-e border-solid border-white/10 bg-transparent pe-4 text-start"
           >
             <img
-              src="/logo/logo.webp"
-              alt={t('auth.emblemAlt')}
-              className="sokan-topnav-logo-img size-10 shrink-0 object-contain"
+              src="/logo/sokan-wordmark.webp"
+              alt={t('app.name')}
+              className="sokan-topnav-logo-img h-[42px] w-auto shrink-0 object-contain"
             />
-            <div className="min-w-0 leading-tight">
-              <div className="sokan-topnav-logo-title truncate text-[18px] font-bold">
-                {t('app.name')}
-              </div>
-              <div className="sokan-topnav-logo-sub hidden truncate text-[11px] sm:block">
-                {subtitle ?? t('app.subtitle')}
-              </div>
-            </div>
           </button>
 
           {isDesktop ? (
