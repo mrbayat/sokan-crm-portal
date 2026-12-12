@@ -240,9 +240,11 @@ export function DossierVerticalTimeline({
               ) : (
                 <div
                   className={`vt-title text-[13px] font-medium ${
-                    visual.status === 'pending' || visual.status === 'skipped'
-                      ? 'text-text-muted'
-                      : 'text-text-primary'
+                    visual.status === 'active'
+                      ? 'text-gold'
+                      : visual.status === 'pending' || visual.status === 'skipped'
+                        ? 'text-text-muted'
+                        : 'text-text-primary'
                   }`}
                 >
                   {st.title}

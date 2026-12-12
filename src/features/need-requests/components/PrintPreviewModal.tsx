@@ -1,5 +1,6 @@
 import { PrinterOutlined } from '@ant-design/icons';
 import { Button, Modal } from 'antd';
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { getSignatureForActor } from '@/features/auth';
@@ -8,6 +9,7 @@ import {
   formatRial,
   getJalaliIntervalInfo,
   getStageMeta,
+  ITEM_UNIT_OPTIONS,
   rialToPersianWords,
   STAGE_MAP,
   TODAY_JALALI,
@@ -25,10 +27,15 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
   const interval = getJalaliIntervalInfo(dossier.requiredDate);
   const stageMeta = getStageMeta(dossier.currentStage);
   const todayStr = `${toFaDigits(TODAY_JALALI.y)}/${toFaDigits(String(TODAY_JALALI.m).padStart(2, '0'))}/${toFaDigits(String(TODAY_JALALI.d).padStart(2, '0'))}`;
+  const unitLabel = (code: string) =>
+    ITEM_UNIT_OPTIONS.find((u) => u.value === code)?.label ?? code;
 
   return (
-    <div className="mx-auto max-w-[680px] bg-white px-9 py-8 text-[11px] leading-[1.8] text-[#111827] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.4)] print:max-w-none print:p-0 print:shadow-none">
-      <div className="flex items-center justify-between border-b-2 border-[#0f172a] pb-3">
+    <div
+      dir="rtl"
+      className="sokan-print-sheet mx-auto max-w-[680px] bg-white px-9 py-8 text-[11px] leading-[1.8] text-[#111827] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.4)] print:max-w-none print:p-0 print:shadow-none"
+    >
+      <div className="flex items-center justify-between gap-4 border-b-2 border-[#0f172a] pb-3">
         <div className="text-start leading-[1.6]">
           <b className="text-[12px]">{t('overlays.printBismillah')}</b>
           <br />
@@ -36,7 +43,7 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
           <br />
           معاونت آماد و پشتیبانی
         </div>
-        <img src="/logo/logo.webp" alt="" className="w-[62px] object-contain" />
+        <img src="/logo/logo.webp" alt="" className="w-[62px] shrink-0 object-contain" />
         <div className="text-end leading-[1.6]">
           شماره:{' '}
           <b className="font-mono" dir="ltr">
@@ -53,12 +60,13 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
         فرم رسمی ثبت و گردش نیاز
       </h3>
 
+      {/* Specs Table */}
       <table className="mt-2.5 w-full border-collapse">
         <thead>
           <tr>
             <th
               colSpan={2}
-              className="bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white"
+              className="border border-[#0f172a] bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white"
             >
               مشخصات نیاز
             </th>
@@ -66,10 +74,10 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
         </thead>
         <tbody>
           <tr>
-            <td className="w-[32%] border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
+            <td className="w-[28%] border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
               عنوان
             </td>
-            <td className="border border-[#d1d5db] px-2.5 py-1.5">{dossier.title}</td>
+            <td className="border border-[#d1d5db] px-2.5 py-1.5 font-semibold">{dossier.title}</td>
           </tr>
           <tr>
             <td className="border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
@@ -105,6 +113,18 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
           </tr>
           <tr>
             <td className="border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
+              شرح اولیه
+            </td>
+            <td className="border border-[#d1d5db] px-2.5 py-1.5">{dossier.initialDescription}</td>
+          </tr>
+          <tr>
+            <td className="border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
+              علت و ضرورت
+            </td>
+            <td className="border border-[#d1d5db] px-2.5 py-1.5">{dossier.necessity}</td>
+          </tr>
+          <tr>
+            <td className="border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
               مرحله جاری
             </td>
             <td className="border border-[#d1d5db] px-2.5 py-1.5">
@@ -114,19 +134,68 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
         </tbody>
       </table>
 
+      {/* Items Table */}
+      {dossier.items.length > 0 ? (
+        <table className="mt-4 w-full border-collapse">
+          <thead>
+            <tr>
+              <th className="w-[34px] border border-[#0f172a] bg-[#0f172a] px-2 py-1.5 text-center font-medium text-white">
+                #
+              </th>
+              <th className="border border-[#0f172a] bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
+                شرح قلم
+              </th>
+              <th className="w-[82px] border border-[#0f172a] bg-[#0f172a] px-2 py-1.5 text-center font-medium text-white">
+                مقدار
+              </th>
+              <th className="w-[104px] border border-[#0f172a] bg-[#0f172a] px-2 py-1.5 text-start font-medium text-white">
+                بهای واحد (ریال)
+              </th>
+              <th className="w-[112px] border border-[#0f172a] bg-[#0f172a] px-2 py-1.5 text-start font-medium text-white">
+                جمع (ریال)
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {dossier.items.map((item, idx) => {
+              const unitPrice = item.unitPriceRial ?? 0;
+              const rowTotal = unitPrice * item.quantity;
+              return (
+                <tr key={item.id ?? idx}>
+                  <td className="border border-[#d1d5db] px-2 py-1.5 text-center tabular-nums">
+                    {toFaDigits(idx + 1)}
+                  </td>
+                  <td className="border border-[#d1d5db] px-2.5 py-1.5">{item.name}</td>
+                  <td className="border border-[#d1d5db] px-2 py-1.5 text-center whitespace-nowrap tabular-nums">
+                    {toFaDigits(item.quantity)} {unitLabel(item.unit)}
+                  </td>
+                  <td className="border border-[#d1d5db] px-2 py-1.5 whitespace-nowrap tabular-nums">
+                    {unitPrice > 0 ? formatRial(unitPrice) : '—'}
+                  </td>
+                  <td className="border border-[#d1d5db] px-2 py-1.5 font-medium whitespace-nowrap tabular-nums">
+                    {rowTotal > 0 ? formatRial(rowTotal) : '—'}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : null}
+
+      {/* Signatures Table */}
       <table className="mt-4 w-full border-collapse">
         <thead>
           <tr>
-            <th className="bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
+            <th className="border border-[#0f172a] bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
               {t('overlays.printColStage')}
             </th>
-            <th className="bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
+            <th className="border border-[#0f172a] bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
               اقدام‌کننده
             </th>
-            <th className="bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
+            <th className="border border-[#0f172a] bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
               {t('overlays.printColDate')}
             </th>
-            <th className="bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
+            <th className="border border-[#0f172a] bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
               {t('overlays.printColSig')}
             </th>
           </tr>
@@ -169,6 +238,20 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
 export function PrintPreviewModal({ open, dossier, onClose }: PrintPreviewModalProps) {
   const { t } = useTranslation('common');
 
+  useEffect(() => {
+    const cleanup = () => document.body.classList.remove('sokan-printing-sheet');
+    window.addEventListener('afterprint', cleanup);
+    return () => {
+      window.removeEventListener('afterprint', cleanup);
+      cleanup();
+    };
+  }, []);
+
+  const handlePrint = () => {
+    document.body.classList.add('sokan-printing-sheet');
+    window.print();
+  };
+
   return (
     <>
       <Modal
@@ -176,6 +259,7 @@ export function PrintPreviewModal({ open, dossier, onClose }: PrintPreviewModalP
         centered
         destroyOnHidden
         width={780}
+        className="no-print"
         title={
           <span className="flex items-center gap-2 text-[16px]">
             <PrinterOutlined aria-hidden />
@@ -191,21 +275,21 @@ export function PrintPreviewModal({ open, dossier, onClose }: PrintPreviewModalP
             key="print"
             type="primary"
             icon={<PrinterOutlined />}
-            onClick={() => window.print()}
+            onClick={handlePrint}
             className="min-h-[40px] rounded-[12px]"
           >
             چاپ / PDF
           </Button>,
         ]}
       >
-        <div className="rounded-[14px] bg-bg-layout p-4">
+        <div className="max-h-[70vh] overflow-y-auto rounded-[14px] bg-bg-layout p-4">
           <PrintSheetContent dossier={dossier} />
         </div>
       </Modal>
 
       {open && typeof document !== 'undefined'
         ? createPortal(
-            <div className="hidden print:block">
+            <div className="sokan-print-portal hidden">
               <PrintSheetContent dossier={dossier} />
             </div>,
             document.body,

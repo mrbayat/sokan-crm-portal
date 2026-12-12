@@ -279,18 +279,12 @@ export function CreateNeedRequestPage() {
 
   return (
     <div className="space-y-5">
-      <header className="sokan-band-head flex min-h-[96px] flex-wrap items-end justify-between gap-4 pb-2">
-        <div>
-          <div className="sokan-band-crumbs mb-1 flex items-center gap-1.5 text-[12.5px]">
-            <HomeOutlined className="text-[13px]" aria-hidden />
-            <span>{t('app.name')}</span>
-            <span>/</span>
-            <span>{t('nav.createNeedShort')}</span>
-          </div>
-          <h1 className="m-0 text-[28px] leading-[1.35] font-bold sm:text-[32px]">
-            {t('needRequests.createTitle')}
-          </h1>
-          <p className="m-0 mt-0.5 text-[14px]">{t('wizard.subtitle')}</p>
+      <header className="sokan-band-head flex flex-wrap items-center justify-between gap-4 py-1">
+        <div className="sokan-band-crumbs flex items-center gap-1.5 text-[12.5px]">
+          <HomeOutlined className="text-[13px]" aria-hidden />
+          <span>{t('app.name')}</span>
+          <span>/</span>
+          <span>{t('nav.createNeedShort')}</span>
         </div>
 
         <button
@@ -321,9 +315,7 @@ export function CreateNeedRequestPage() {
                     <span className="wn">{isDone ? <CheckOutlined /> : toFaDigits(idx + 1)}</span>
                     <span className="min-w-0">
                       <b className="block truncate text-[14px] font-medium">{s.title}</b>
-                      <small className="ws-sub block truncate text-[12px] text-text-muted">
-                        {s.description}
-                      </small>
+                      <small className="ws-sub block truncate text-[12px]">{s.description}</small>
                     </span>
                   </button>
                 </li>

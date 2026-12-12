@@ -140,7 +140,7 @@
     "actOnDossier": "بررسی و اقدام",
     "viewDossier": "مشاهده پرونده",
     "copiedToast": "شماره {{code}} کپی شد.",
-    "createTitle": "ثبت درخواست نیاز جدید (گام ۱ از ۹)",
+    "createTitle": "ثبت درخواست",
     "backToCartable": "بازگشت به کارتابل",
     "stepOf": "مرحله {{current}} از ۴",
     "prevStep": "مرحله قبل",

@@ -1201,6 +1201,10 @@
     color: var(--app-gold-2);
   }
 
+  .sokan-wsteps .ws-sub {
+    color: var(--app-text-muted);
+  }
+
   .sokan-wsteps li.c .ws-sub {
     color: #b7c5e6;
   }
@@ -1232,12 +1236,35 @@
 }
 
 @media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
   body {
     background: #ffffff !important;
     color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .no-print {
     display: none !important;
+  }
+
+  body.sokan-printing-sheet #root,
+  body.sokan-printing-sheet .ant-modal-root {
+    display: none !important;
+  }
+
+  body.sokan-printing-sheet .sokan-print-portal {
+    display: block !important;
+    width: 100%;
+  }
+
+  .sokan-print-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }
