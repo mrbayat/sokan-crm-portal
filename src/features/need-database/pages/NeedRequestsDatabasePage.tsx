@@ -1,116 +1,261 @@
-import { SearchOutlined } from '@ant-design/icons';
+import {
+  DatabaseOutlined,
+  DollarOutlined,
+  DownloadOutlined,
+  EyeOutlined,
+  HomeOutlined,
+  SearchOutlined,
+  WarningOutlined,
+} from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Input, Table, Tag, Typography } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Spin } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import {
   formatRial,
   getStageMeta,
+  isTerminalStage,
   needRequestsListQueryOptions,
   PURCHASE_TYPE_LABELS,
+  rialToPersianWords,
+  toFaDigits,
   type NeedRequestDossier,
 } from '@/features/need-requests';
 
+function getStatusPill(dossier: NeedRequestDossier, isFa: boolean): { cls: string; label: string } {
+  if (dossier.status === 'RETURNED') {
+    return { cls: 'sokan-pill--warn', label: isFa ? 'بازگشتی' : 'Returned' };
+  }
+  if (dossier.reviewDeadline.isOverdue) {
+    return { cls: 'sokan-pill--bad', label: isFa ? 'تأخیردار' : 'Overdue' };
+  }
+  if (isTerminalStage(dossier.currentStage) || dossier.status === 'READY_FOR_CONTRACT') {
+    return { cls: 'sokan-pill--ok', label: isFa ? 'آماده قرارداد' : 'Ready' };
+  }
+  if (dossier.status === 'ARCHIVED') {
+    return { cls: 'sokan-pill--muted', label: isFa ? 'مختومه' : 'Archived' };
+  }
+  return { cls: 'sokan-pill--accent', label: isFa ? 'در جریان' : 'In Progress' };
+}
+
 export function NeedRequestsDatabasePage() {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const listQuery = useQuery(needRequestsListQueryOptions);
+  const isFa = i18n.language === 'fa';
+
+  const allRows = useMemo(() => listQuery.data ?? [], [listQuery.data]);
+  const totalCostRial = useMemo(
+    () => allRows.reduce((sum, r) => sum + r.estimatedCostRial, 0),
+    [allRows],
+  );
+  const attentionCount = useMemo(
+    () => allRows.filter((r) => r.status === 'RETURNED' || r.reviewDeadline.isOverdue).length,
+    [allRows],
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const rows = listQuery.data ?? [];
-    if (!q) return rows;
-    return rows.filter(
+    if (!q) return allRows;
+    return allRows.filter(
       (d) =>
         d.trackingCode.toLowerCase().includes(q) ||
         d.title.toLowerCase().includes(q) ||
         d.applicantUnitId.toLowerCase().includes(q),
     );
-  }, [listQuery.data, search]);
+  }, [allRows, search]);
 
-  const columns: ColumnsType<NeedRequestDossier> = [
-    {
-      title: t('needRequests.colTrackingCode'),
-      dataIndex: 'trackingCode',
-      key: 'trackingCode',
-      render: (code: string) => (
-        <span className="font-mono text-xs font-bold text-brand" dir="ltr">
-          {code}
-        </span>
-      ),
-    },
-    {
-      title: t('needRequests.colSubject'),
-      dataIndex: 'title',
-      key: 'title',
-    },
-    {
-      title: 'نوع خرید',
-      dataIndex: 'purchaseType',
-      key: 'purchaseType',
-      render: (v: NeedRequestDossier['purchaseType']) => (
-        <Tag color={v === 'FOREIGN' ? 'purple' : 'blue'}>{PURCHASE_TYPE_LABELS[v]}</Tag>
-      ),
-    },
-    {
-      title: t('needRequests.colStage'),
-      dataIndex: 'currentStage',
-      key: 'currentStage',
-      render: (stage: NeedRequestDossier['currentStage']) => getStageMeta(stage).title,
-    },
-    {
-      title: 'برآورد کل (ریال)',
-      dataIndex: 'estimatedCostRial',
-      key: 'estimatedCostRial',
-      render: (cost: number) => `${formatRial(cost)} ریال`,
-    },
-    {
-      title: t('needRequests.colAction'),
-      key: 'action',
-      align: 'end',
-      render: (_, record) => (
-        <Button size="small" onClick={() => void navigate(`/need-requests/${record.id}`)}>
-          {t('needRequests.viewDossier')}
-        </Button>
-      ),
-    },
-  ];
+  const fmtNum = (n: number | string) => (isFa ? toFaDigits(n) : String(n));
+  const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
+
+  const handleExportCsv = () => {
+    const header = ['TrackingCode', 'Title', 'Unit', 'PurchaseType', 'Stage', 'AmountRial'];
+    const lines = filtered.map((r) =>
+      [
+        r.trackingCode,
+        `"${r.title.replace(/"/g, '""')}"`,
+        `"${r.applicantUnitId.replace(/"/g, '""')}"`,
+        r.purchaseType,
+        `"${getStageMeta(r.currentStage).title}"`,
+        r.estimatedCostRial,
+      ].join(','),
+    );
+    const csv = `\uFEFF${[header.join(','), ...lines].join('\n')}`;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sokan-need-requests.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5">
+      <header className="sokan-band-head flex min-h-[96px] flex-wrap items-end justify-between gap-4 pb-2">
         <div>
-          <Typography.Title level={4} className="m-0">
+          <div className="sokan-band-crumbs mb-1 flex items-center gap-1.5 text-[12.5px]">
+            <HomeOutlined className="text-[13px]" aria-hidden />
+            <span>{t('app.name')}</span>
+            <span>/</span>
+            <span>{t('nav.databaseShort')}</span>
+          </div>
+          <h1 className="m-0 text-[28px] leading-[1.35] font-bold sm:text-[34px]">
             {t('needRequests.databaseTitle')}
-          </Typography.Title>
-          <Typography.Text type="secondary" className="text-xs">
-            {t('needRequests.databaseSubtitle')}
-          </Typography.Text>
+          </h1>
+          <p className="m-0 mt-0.5 text-[14px]">{t('needRequests.databaseSubtitle')}</p>
         </div>
 
-        <Input
-          allowClear
-          className="w-full sm:w-72"
-          prefix={<SearchOutlined />}
-          placeholder={t('needRequests.databaseSearchPlaceholder')}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          className="sokan-btn-band-ghost no-print inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] px-4 text-[13.5px] font-medium transition-colors"
+        >
+          <DownloadOutlined aria-hidden />
+          <span>{t('database.exportExcel')}</span>
+        </button>
+      </header>
 
-      <Card variant="outlined" styles={{ body: { padding: 0 } }}>
-        <Table<NeedRequestDossier>
-          rowKey="id"
-          loading={listQuery.isPending}
-          columns={columns}
-          dataSource={filtered}
-          pagination={false}
-          scroll={{ x: 'max-content' }}
-        />
-      </Card>
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="sokan-tile sokan-tile--hero">
+          <div className="sokan-tile-lbl flex items-center gap-2 text-[13px]">
+            <DatabaseOutlined aria-hidden />
+            <span>{t('database.kpiRegistered')}</span>
+          </div>
+          <div className="mt-2 text-[44px] leading-[1.1] font-bold tabular-nums">
+            {fmtNum(allRows.length)}
+          </div>
+        </div>
+
+        <div className="sokan-tile">
+          <div className="flex items-center gap-2 text-[13px] text-text-muted">
+            <DollarOutlined aria-hidden />
+            <span>{t('database.kpiTotalValue')}</span>
+          </div>
+          <div className="mt-2 text-[32px] leading-[1.2] font-bold tabular-nums text-text-primary">
+            {fmtMoney(Math.round(totalCostRial / 1_000_000))}{' '}
+            <small className="text-[13px] font-normal text-text-muted">
+              {t('cartable.millionRialShort')}
+            </small>
+          </div>
+          <div className="mt-1 line-clamp-1 text-[12px] text-text-muted">
+            {rialToPersianWords(totalCostRial)}
+          </div>
+        </div>
+
+        <div className="sokan-tile">
+          <div className="flex items-center gap-2 text-[13px] text-danger">
+            <WarningOutlined aria-hidden />
+            <span>{t('database.kpiAttention')}</span>
+          </div>
+          <div className="mt-2 text-[44px] leading-[1.1] font-bold tabular-nums text-danger">
+            {fmtNum(attentionCount)}
+          </div>
+          <div className="mt-1 text-[12.5px] text-text-muted">{t('database.kpiAttentionSub')}</div>
+        </div>
+      </section>
+
+      <section className="sokan-card overflow-hidden">
+        <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-3.5">
+          <div className="relative max-w-[420px] flex-1">
+            <SearchOutlined
+              className="pointer-events-none absolute top-1/2 start-3.5 -translate-y-1/2 text-text-faint"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('database.searchPlaceholder')}
+              aria-label={t('database.searchPlaceholder')}
+              className="h-[44px] w-full rounded-[12px] border border-border-base bg-bg-subtle ps-10 pe-3 text-[13.5px] text-text-primary outline-none transition-shadow placeholder:text-text-faint focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--app-accent)_15%,transparent)]"
+            />
+          </div>
+        </div>
+
+        {listQuery.isPending ? (
+          <div className="flex justify-center py-14">
+            <Spin />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="sokan-table">
+              <thead>
+                <tr>
+                  <th>{t('database.colCode')}</th>
+                  <th>{t('database.colTitle')}</th>
+                  <th>{t('database.colUnit')}</th>
+                  <th>{t('database.colPurchaseType')}</th>
+                  <th>{t('database.colStage')}</th>
+                  <th>{t('database.colAmount')}</th>
+                  <th>{t('database.colStatus')}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.length > 0 ? (
+                  filtered.map((row) => {
+                    const pill = getStatusPill(row, isFa);
+                    return (
+                      <tr key={row.id}>
+                        <td>
+                          <span className="sokan-code">{row.trackingCode}</span>
+                        </td>
+                        <td>
+                          <b className="font-medium text-text-primary">{row.title}</b>
+                        </td>
+                        <td className="whitespace-nowrap">{row.applicantUnitId}</td>
+                        <td>
+                          <span
+                            className={`sokan-pill ${
+                              row.purchaseType === 'FOREIGN'
+                                ? 'sokan-pill--vio'
+                                : 'sokan-pill--accent'
+                            }`}
+                          >
+                            {PURCHASE_TYPE_LABELS[row.purchaseType]}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap text-text-secondary">
+                          {getStageMeta(row.currentStage).short}
+                        </td>
+                        <td className="whitespace-nowrap font-semibold tabular-nums text-text-primary">
+                          {row.estimatedCostRial > 0
+                            ? fmtMoney(Math.round(row.estimatedCostRial / 1_000_000))
+                            : '—'}
+                        </td>
+                        <td>
+                          <span className={`sokan-pill ${pill.cls}`}>{pill.label}</span>
+                        </td>
+                        <td className="text-end">
+                          <button
+                            type="button"
+                            onClick={() => void navigate(`/need-requests/${row.id}`)}
+                            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-transparent px-3 text-[12.5px] font-medium text-accent transition-colors hover:bg-accent-soft"
+                          >
+                            <EyeOutlined aria-hidden />
+                            <span>{t('database.details')}</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={8} className="py-12 text-center text-text-muted">
+                      {t('database.empty')}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

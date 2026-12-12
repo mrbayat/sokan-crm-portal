@@ -819,13 +819,17 @@ export function CreateNeedRequestPage() {
 
                     <div className="sokan-dg">
                       <div className="sokan-di sokan-di--full">
-                        <small className="block text-[12px] text-text-muted">عنوان</small>
+                        <small className="block text-[12px] text-text-muted">
+                          {t('wizard.reviewTitle')}
+                        </small>
                         <b className="block text-[13.5px] font-medium text-text-primary">
                           {watchedValues?.title || '—'}
                         </b>
                       </div>
                       <div className="sokan-di">
-                        <small className="block text-[12px] text-text-muted">یگان متقاضی</small>
+                        <small className="block text-[12px] text-text-muted">
+                          {t('wizard.reviewUnit')}
+                        </small>
                         <b className="block text-[13.5px] font-medium text-text-primary">
                           {watchedValues?.applicantUnitId || '—'}
                         </b>
@@ -839,7 +843,9 @@ export function CreateNeedRequestPage() {
                         </b>
                       </div>
                       <div className="sokan-di">
-                        <small className="block text-[12px] text-text-muted">زمان مورد نیاز</small>
+                        <small className="block text-[12px] text-text-muted">
+                          {t('wizard.reviewDate')}
+                        </small>
                         <b className="block text-[13.5px] font-medium text-text-primary">
                           <span dir="ltr">{requiredDateWatch}</span> ({dateInterval.text})
                         </b>

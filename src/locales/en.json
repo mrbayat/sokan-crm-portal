@@ -275,6 +275,48 @@
     "levelCommittee": "Command Committee",
     "levelLogistics": "Logistics Deputy",
     "commitNoteTitle": "Submission Commitment",
-    "commitNoteBody": "Once signed, this request becomes immutable and can only be revised via structured return."
+    "commitNoteBody": "Once signed, this request becomes immutable and can only be revised via structured return.",
+    "reviewTitle": "Title",
+    "reviewUnit": "Requesting Unit",
+    "reviewDate": "Required Date"
+  },
+  "overlays": {
+    "historyAction": "Action",
+    "historyVersion": "Revision",
+    "historyStatus": "Status",
+    "historyImmutable": "Final · Immutable",
+    "printBismillah": "In the Name of God",
+    "printClassification": "Classification: Normal",
+    "printColStage": "Stage",
+    "printColDate": "Date",
+    "printColSig": "Signature"
+  },
+  "database": {
+    "exportExcel": "Export Excel",
+    "kpiRegistered": "Registered Dossiers",
+    "kpiTotalValue": "Total Dossier Value",
+    "kpiAttention": "Returned or Overdue",
+    "kpiAttentionSub": "Requires follow-up review",
+    "searchPlaceholder": "Description, tracking code, or unit…",
+    "colCode": "Tracking Code",
+    "colTitle": "Title",
+    "colUnit": "Unit",
+    "colPurchaseType": "Purchase Type",
+    "colStage": "Stage",
+    "colAmount": "Amount (M Rial)",
+    "colStatus": "Status",
+    "details": "Details",
+    "empty": "No matching records found"
+  },
+  "docs": {
+    "filterAll": "All Documents",
+    "filterPdf": "PDF",
+    "filterXls": "Excel",
+    "filterDoc": "Word",
+    "colName": "Document Name",
+    "colDossier": "Dossier",
+    "colType": "Document Type",
+    "colSize": "Size & Version",
+    "empty": "No documents match this filter"
   }
 }

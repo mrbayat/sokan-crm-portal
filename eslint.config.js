@@ -35,7 +35,16 @@ export default defineConfig([
         {
           patterns: [
             {
-              group: ['@/features/*', '@/app/*', '../features/*', '../app/*', '../../features/*', '../../app/*'],
+              group: [
+                '@/features/*',
+                '@features/*',
+                '@/app/*',
+                '@app/*',
+                '../features/*',
+                '../app/*',
+                '../../features/*',
+                '../../app/*',
+              ],
               message: 'Shared modules must remain domain-agnostic and cannot import from features/ or app/.',
             },
           ],
@@ -61,9 +70,11 @@ export default defineConfig([
               group: [
                 '@/features',
                 '@/features/*',
+                '@features/*',
                 '../features/*',
                 '../../features/*',
                 '@/app/*',
+                '@app/*',
                 '../app/*',
                 '../../app/*',
               ],
@@ -86,6 +97,8 @@ export default defineConfig([
               group: [
                 '@/features/*/*',
                 '!@/features/*/index',
+                '@features/*/*',
+                '!@features/*/index',
                 '../../features/*/*',
                 '../../../features/*/*',
               ],

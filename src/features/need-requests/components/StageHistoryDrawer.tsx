@@ -86,11 +86,11 @@ export function StageHistoryDrawer({
 
           <div className="sokan-card px-5 py-2">
             <div className="sokan-kv">
-              <span className="text-text-muted">اقدام</span>
+              <span className="text-text-muted">{t('overlays.historyAction')}</span>
               <b className="text-text-primary">{submission.decision}</b>
             </div>
             <div className="sokan-kv">
-              <span className="text-text-muted">نسخه سابقه</span>
+              <span className="text-text-muted">{t('overlays.historyVersion')}</span>
               <b className="text-text-primary">
                 v{isRtl ? toFaDigits(submission.revision) : submission.revision}
               </b>
@@ -102,8 +102,8 @@ export function StageHistoryDrawer({
               </div>
             ))}
             <div className="sokan-kv">
-              <span className="text-text-muted">وضعیت</span>
-              <span className="sokan-pill sokan-pill--ok">ثبت نهایی · غیرقابل‌تغییر</span>
+              <span className="text-text-muted">{t('overlays.historyStatus')}</span>
+              <span className="sokan-pill sokan-pill--ok">{t('overlays.historyImmutable')}</span>
             </div>
           </div>
 

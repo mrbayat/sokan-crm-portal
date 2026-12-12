@@ -275,6 +275,48 @@
     "levelCommittee": "کمیته فرماندهی",
     "levelLogistics": "معاونت آماد",
     "commitNoteTitle": "تعهد ثبت",
-    "commitNoteBody": "پس از امضا، این درخواست غیرقابل‌ویرایش می‌شود و تنها از طریق بازگشت ساختاریافته قابل اصلاح است."
+    "commitNoteBody": "پس از امضا، این درخواست غیرقابل‌ویرایش می‌شود و تنها از طریق بازگشت ساختاریافته قابل اصلاح است.",
+    "reviewTitle": "عنوان",
+    "reviewUnit": "یگان متقاضی",
+    "reviewDate": "زمان مورد نیاز"
+  },
+  "overlays": {
+    "historyAction": "اقدام",
+    "historyVersion": "نسخه سابقه",
+    "historyStatus": "وضعیت",
+    "historyImmutable": "ثبت نهایی · غیرقابل‌تغییر",
+    "printBismillah": "بسمه تعالی",
+    "printClassification": "طبقه‌بندی: عادی",
+    "printColStage": "مرحله",
+    "printColDate": "تاریخ",
+    "printColSig": "امضا"
+  },
+  "database": {
+    "exportExcel": "خروجی Excel",
+    "kpiRegistered": "پرونده‌های ثبت‌شده",
+    "kpiTotalValue": "ارزش کل پرونده‌ها",
+    "kpiAttention": "بازگشتی یا تأخیردار",
+    "kpiAttentionSub": "نیازمند بررسی و تطبیق",
+    "searchPlaceholder": "شرح کالا، شماره پرونده یا یگان…",
+    "colCode": "شماره پرونده",
+    "colTitle": "شرح",
+    "colUnit": "یگان",
+    "colPurchaseType": "نوع خرید",
+    "colStage": "مرحله",
+    "colAmount": "مبلغ (م.ریال)",
+    "colStatus": "وضعیت",
+    "details": "جزئیات",
+    "empty": "نتیجه‌ای یافت نشد"
+  },
+  "docs": {
+    "filterAll": "همه اسناد",
+    "filterPdf": "PDF",
+    "filterXls": "Excel",
+    "filterDoc": "Word",
+    "colName": "نام سند",
+    "colDossier": "پرونده",
+    "colType": "نوع مدرک",
+    "colSize": "حجم و نسخه",
+    "empty": "سندی با این فیلتر یافت نشد"
   }
 }

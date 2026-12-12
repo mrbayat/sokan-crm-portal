@@ -21,6 +21,7 @@ interface PrintPreviewModalProps {
 }
 
 function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
+  const { t } = useTranslation('common');
   const interval = getJalaliIntervalInfo(dossier.requiredDate);
   const stageMeta = getStageMeta(dossier.currentStage);
   const todayStr = `${toFaDigits(TODAY_JALALI.y)}/${toFaDigits(String(TODAY_JALALI.m).padStart(2, '0'))}/${toFaDigits(String(TODAY_JALALI.d).padStart(2, '0'))}`;
@@ -29,7 +30,7 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
     <div className="mx-auto max-w-[680px] bg-white px-9 py-8 text-[11px] leading-[1.8] text-[#111827] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.4)] print:max-w-none print:p-0 print:shadow-none">
       <div className="flex items-center justify-between border-b-2 border-[#0f172a] pb-3">
         <div className="text-start leading-[1.6]">
-          <b className="text-[12px]">بسمه تعالی</b>
+          <b className="text-[12px]">{t('overlays.printBismillah')}</b>
           <br />
           نیروی دریایی ارتش ج.ا.ا
           <br />
@@ -44,7 +45,7 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
           <br />
           تاریخ: {todayStr}
           <br />
-          طبقه‌بندی: <b>عادی</b>
+          {t('overlays.printClassification')}
         </div>
       </div>
 
@@ -116,12 +117,18 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
       <table className="mt-4 w-full border-collapse">
         <thead>
           <tr>
-            <th className="bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">مرحله</th>
+            <th className="bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
+              {t('overlays.printColStage')}
+            </th>
             <th className="bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
               اقدام‌کننده
             </th>
-            <th className="bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">تاریخ</th>
-            <th className="bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">امضا</th>
+            <th className="bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
+              {t('overlays.printColDate')}
+            </th>
+            <th className="bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white">
+              {t('overlays.printColSig')}
+            </th>
           </tr>
         </thead>
         <tbody>

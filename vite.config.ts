@@ -40,6 +40,12 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
+      '@app': path.resolve(__dirname, './src/app'),
+      '@features': path.resolve(__dirname, './src/features'),
+      '@shared': path.resolve(__dirname, './src/shared'),
+      '@locales': path.resolve(__dirname, './src/locales'),
+      '@assets': path.resolve(__dirname, './src/assets'),
+      '@test': path.resolve(__dirname, './src/test'),
       '@': path.resolve(__dirname, './src'),
     },
   },
