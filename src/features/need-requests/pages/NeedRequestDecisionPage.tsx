@@ -1,13 +1,24 @@
 import {
-  CheckOutlined,
+  AppstoreOutlined,
+  ArrowRightOutlined,
+  BankOutlined,
+  ClockCircleOutlined,
   CopyOutlined,
+  DollarOutlined,
   DownloadOutlined,
+  FileTextOutlined,
+  FlagOutlined,
+  HistoryOutlined,
   LockOutlined,
+  PaperClipOutlined,
   PrinterOutlined,
+  RollbackOutlined,
   SafetyCertificateOutlined,
+  TagOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Input, Spin, Tabs, Tag, Typography } from 'antd';
+import { App, Button, Card, Input, Spin } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
@@ -17,10 +28,12 @@ import {
   needRequestDetailQueryOptions,
   useSubmitStageDecisionMutation,
 } from '../api/needRequestApi';
+import { DeskInsightsRail } from '../components/DeskInsightsRail';
+import { DeskWorkflowRail } from '../components/DeskWorkflowRail';
 import { PrintPreviewModal } from '../components/PrintPreviewModal';
 import { SignatureModal } from '../components/SignatureModal';
 import { StageHistoryDrawer } from '../components/StageHistoryDrawer';
-import type { WorkflowStageCode } from '../schemas/needRequestSchemas';
+import type { NeedRequestDossier, WorkflowStageCode } from '../schemas/needRequestSchemas';
 import {
   canUserActOnDossier,
   DOCUMENT_TYPE_OPTIONS,
@@ -28,26 +41,107 @@ import {
   formatRial,
   getJalaliIntervalInfo,
   getStageMeta,
-  getStepVisualState,
+  isTerminalStage,
   ITEM_UNIT_OPTIONS,
   PURCHASE_TYPE_LABELS,
-  rialToPersianWords,
   STAGE_MAP,
   toFaDigits,
-  WORKFLOW_STAGES,
+  URGENCY_LABELS,
 } from '../utils/needRequestFormatters';
+
+type DeskTab = 'summary' | 'defects' | 'items' | 'docs' | 'log';
+
+function getStatusPill(dossier: NeedRequestDossier, isFa: boolean): { cls: string; label: string } {
+  if (dossier.status === 'RETURNED') {
+    return { cls: 'sokan-pill--warn', label: isFa ? 'بازگشتی' : 'Returned' };
+  }
+  if (dossier.reviewDeadline.isOverdue) {
+    return { cls: 'sokan-pill--bad', label: isFa ? 'تأخیردار' : 'Overdue' };
+  }
+  if (isTerminalStage(dossier.currentStage) || dossier.status === 'READY_FOR_CONTRACT') {
+    return { cls: 'sokan-pill--ok', label: isFa ? 'آماده قرارداد' : 'Ready' };
+  }
+  if (dossier.status === 'ARCHIVED') {
+    return { cls: 'sokan-pill--muted', label: isFa ? 'بایگانی' : 'Archived' };
+  }
+  return { cls: 'sokan-pill--accent', label: isFa ? 'در جریان' : 'In Progress' };
+}
+
+function getUrgencyClass(urgency: NeedRequestDossier['urgency']): string {
+  if (urgency === 'URGENT') return 'sokan-pill--bad';
+  if (urgency === 'IMPORTANT') return 'sokan-pill--warn';
+  return 'sokan-pill--muted';
+}
+
+function getExtClass(fileName: string): string {
+  const ext = (fileName.split('.').pop() ?? '').toLowerCase();
+  if (ext === 'pdf') return 'sokan-fx--pdf';
+  if (ext === 'xls' || ext === 'xlsx') return 'sokan-fx--xls';
+  if (ext === 'doc' || ext === 'docx') return 'sokan-fx--doc';
+  if (ext === 'png' || ext === 'jpg' || ext === 'jpeg') return 'sokan-fx--img';
+  return '';
+}
+
+function CaseProgressRing({ stageNum, isFa }: { stageNum: number; isFa: boolean }) {
+  const size = 84;
+  const stroke = 8;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const ratio = Math.max(0, Math.min(1, stageNum / 9));
+  const offset = circumference * (1 - ratio);
+
+  return (
+    <div className="relative h-[84px] w-[84px] shrink-0">
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        style={{ transform: 'rotate(-90deg)' }}
+        aria-hidden="true"
+      >
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="var(--app-chip)"
+          strokeWidth={stroke}
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="var(--app-gold-2)"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight">
+        <b className="text-[22px] font-bold text-text-primary">
+          {isFa ? toFaDigits(stageNum) : stageNum}
+        </b>
+        <small className="text-[11px] text-text-muted">{isFa ? 'از ۹' : 'of 9'}</small>
+      </div>
+    </div>
+  );
+}
 
 export function NeedRequestDecisionPage() {
   const { id = '' } = useParams();
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const { message } = App.useApp();
   const navigate = useNavigate();
 
   const [expertNote, setExpertNote] = useState('');
+  const [activeTab, setActiveTab] = useState<DeskTab>('summary');
   const [signOpen, setSignOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
   const [historyStage, setHistoryStage] = useState<WorkflowStageCode | null>(null);
 
+  const isFa = i18n.language === 'fa';
   const sessionQuery = useQuery(sessionQueryOptions);
   const detailQuery = useQuery(needRequestDetailQueryOptions(id));
   const decisionMutation = useSubmitStageDecisionMutation(id);
@@ -80,6 +174,15 @@ export function NeedRequestDecisionPage() {
   const perm = canUserActOnDossier(dossier, user);
   const stageMeta = getStageMeta(dossier.currentStage);
   const interval = getJalaliIntervalInfo(dossier.requiredDate);
+  const statusPill = getStatusPill(dossier, isFa);
+  const clampedStageNum = Math.min(Math.max(stageMeta.num, 1), 9);
+  const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
+  const latestReturn = [...dossier.submissions]
+    .reverse()
+    .find((s) => s.decision === 'RETURN' && s.returnSummary);
+
+  const fmtNum = (n: number | string) => (isFa ? toFaDigits(n) : String(n));
+  const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
 
   const activeSubmission = historyStage
     ? ([...dossier.submissions].reverse().find((s) => s.stage === historyStage) ?? null)
@@ -120,345 +223,477 @@ export function NeedRequestDecisionPage() {
     message.info(`دریافت فایل «${fileName}» آغاز شد.`);
   };
 
-  const summaryTabContent = (
-    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-      <div className="rounded-lg border border-border-base bg-bg-subtle px-3 py-2">
-        <span className="mb-0.5 block text-[11px] font-semibold text-text-secondary">
-          یگان متقاضی
-        </span>
-        <span className="text-xs font-semibold text-text-primary">{dossier.applicantUnitId}</span>
-      </div>
-      <div className="rounded-lg border border-border-base bg-bg-subtle px-3 py-2">
-        <span className="mb-0.5 block text-[11px] font-semibold text-text-secondary">
-          حوزه / محور درخواست
-        </span>
-        <span className="text-xs font-semibold text-text-primary">{dossier.requestDomainId}</span>
-      </div>
-      <div className="rounded-lg border border-border-base bg-bg-subtle px-3 py-2">
-        <span className="mb-0.5 block text-[11px] font-semibold text-text-secondary">
-          زمان مورد نیاز
-        </span>
-        <span className="text-xs font-semibold text-text-primary">
-          <span dir="ltr">{dossier.requiredDate}</span> ({interval.text})
-        </span>
-      </div>
-      <div className="rounded-lg border border-border-base bg-bg-subtle px-3 py-2">
-        <span className="mb-0.5 block text-[11px] font-semibold text-text-secondary">
-          {t('needRequests.purchaseTypeLabel')}
-        </span>
-        <span className="text-xs font-semibold text-text-primary">
-          {PURCHASE_TYPE_LABELS[dossier.purchaseType]}
-        </span>
-      </div>
-      <div className="rounded-lg border border-border-base bg-bg-subtle px-3 py-2 sm:col-span-2">
-        <span className="mb-0.5 block text-[11px] font-semibold text-text-secondary">
-          محل دقیق بهره‌برداری و یگان استفاده‌کننده
-        </span>
-        <span className="text-xs font-semibold text-text-primary">
-          {dossier.targetUtilizationLocation}
-        </span>
-      </div>
-      <div className="rounded-lg border border-border-base bg-bg-subtle px-3 py-2 sm:col-span-2">
-        <span className="mb-0.5 block text-[11px] font-semibold text-text-secondary">
-          برآورد اولیه کل هزینه (ریال)
-        </span>
-        <span className="text-xs font-semibold tabular-nums text-text-primary">
-          {dossier.estimatedCostRial > 0
-            ? `${formatRial(dossier.estimatedCostRial)} ریال (${rialToPersianWords(dossier.estimatedCostRial)})`
-            : 'تعیین نشده'}
-        </span>
-      </div>
-      <div className="rounded-lg border border-border-base bg-bg-subtle px-3 py-2 sm:col-span-2">
-        <span className="mb-0.5 block text-[11px] font-semibold text-text-secondary">
-          شرح و مشخصات اولیه
-        </span>
-        <span className="text-xs font-medium text-text-primary">{dossier.initialDescription}</span>
-      </div>
-      <div className="rounded-lg border border-border-base bg-bg-subtle px-3 py-2 sm:col-span-2">
-        <span className="mb-0.5 block text-[11px] font-semibold text-text-secondary">
-          علت و ضرورت درخواست
-        </span>
-        <span className="text-xs font-medium text-text-primary">{dossier.necessity}</span>
-      </div>
-    </div>
-  );
+  const userInitial = user?.fullName
+    ? (user.fullName.trim().split(/\s+/).slice(-1)[0]?.charAt(0) ?? 'س')
+    : 'س';
 
-  const itemsTabContent = (
-    <div className="space-y-2.5">
-      {dossier.items.map((item, idx) => (
-        <div
-          key={item.id ?? idx}
-          className="rounded-lg border border-border-base bg-bg-subtle p-3 text-xs"
-        >
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <span className="font-bold text-text-primary">
-              {toFaDigits(idx + 1)}. {item.name}
-            </span>
-            <Tag color="blue">
-              {toFaDigits(item.quantity)} {unitLabel(item.unit)}
-            </Tag>
+  const tabs: {
+    key: DeskTab;
+    label: string;
+    icon: React.ReactNode;
+    count?: number | undefined;
+    warn?: boolean | undefined;
+  }[] = [
+    { key: 'summary', label: t('desk.tabSummary'), icon: <FileTextOutlined /> },
+    ...(dossier.status === 'RETURNED' && latestReturn
+      ? [
+          {
+            key: 'defects' as const,
+            label: t('desk.tabDefects'),
+            icon: <FlagOutlined />,
+            count: 1,
+            warn: true,
+          },
+        ]
+      : []),
+    {
+      key: 'items',
+      label: t('desk.tabItems'),
+      icon: <AppstoreOutlined />,
+      count: dossier.items.length,
+    },
+    {
+      key: 'docs',
+      label: t('desk.tabDocs'),
+      icon: <PaperClipOutlined />,
+      count: dossier.attachments.length,
+    },
+    {
+      key: 'log',
+      label: t('desk.tabLog'),
+      icon: <HistoryOutlined />,
+      count: dossier.submissions.length,
+    },
+  ];
+
+  const effectiveTab = tabs.some((tab) => tab.key === activeTab) ? activeTab : 'summary';
+
+  const renderTabBody = () => {
+    if (effectiveTab === 'defects' && latestReturn) {
+      return (
+        <div className="sokan-note sokan-note--warn">
+          <RollbackOutlined className="mt-1 shrink-0" aria-hidden />
+          <div>
+            <b className="block font-semibold">
+              {STAGE_MAP[latestReturn.stage]?.title ?? latestReturn.stage}
+            </b>
+            <span>{latestReturn.returnSummary}</span>
           </div>
-          <div className="flex flex-wrap gap-3 text-[11px] text-text-secondary">
-            {item.model ? (
-              <span>
-                مدل: <span dir="ltr">{item.model}</span>
-              </span>
-            ) : null}
-            {item.partNumber ? (
-              <span>
-                پارت‌نامبر: <span dir="ltr">{item.partNumber}</span>
-              </span>
-            ) : null}
-            {item.unitPriceRial ? (
-              <span className="font-semibold text-brand tabular-nums">
-                قیمت واحد: {formatRial(item.unitPriceRial)} ریال
-              </span>
-            ) : null}
-          </div>
-          {item.specifications ? (
-            <div className="mt-1 text-[11px] text-text-secondary">{item.specifications}</div>
-          ) : null}
         </div>
-      ))}
-    </div>
-  );
+      );
+    }
 
-  const docsTabContent =
-    dossier.attachments.length > 0 ? (
-      <div className="space-y-2">
-        {dossier.attachments.map((att) => (
-          <div
-            key={att.fileId}
-            className="flex items-center justify-between gap-2 rounded-lg border border-border-base bg-bg-subtle px-3 py-2"
-          >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="grid size-8 shrink-0 place-items-center rounded-md bg-bg-hover text-[10px] font-extrabold text-brand">
-                {(att.fileName.split('.').pop() ?? 'FILE').toUpperCase().slice(0, 4)}
-              </span>
-              <div className="min-w-0">
-                <div className="truncate text-xs font-semibold">{att.fileName}</div>
-                <div className="text-[11px] text-text-secondary">
-                  {docTypeLabel(att.documentType)} · {formatFileSize(att.fileSizeBytes)} · v
-                  {toFaDigits(att.version)}
-                </div>
-              </div>
-            </div>
-            <Button
-              size="small"
-              icon={<DownloadOutlined />}
-              onClick={() => handleDownloadAttachment(att.fileName, att.documentType)}
-            >
-              {t('needRequests.downloadFile')}
-            </Button>
-          </div>
-        ))}
-      </div>
-    ) : (
-      <EmptyState />
-    );
-
-  const historyTabContent = (
-    <div className="space-y-2.5 border-s-2 border-border-base ps-4">
-      {dossier.submissions.map((sub) => (
-        <button
-          key={sub.id}
-          type="button"
-          onClick={() => setHistoryStage(sub.stage)}
-          className="relative block w-full rounded-lg border border-border-base bg-bg-subtle p-2.5 text-start hover:border-brand"
-        >
-          <span
-            className={`absolute -start-[23px] top-3.5 size-2.5 rounded-full border-2 border-bg-surface ${
-              sub.decision === 'RETURN'
-                ? 'bg-warning'
-                : sub.decision === 'REJECT'
-                  ? 'bg-danger'
-                  : 'bg-brand'
-            }`}
-          />
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-text-primary">
-              {STAGE_MAP[sub.stage]?.title ?? sub.stage}
-            </span>
-            <Tag>{sub.decision}</Tag>
-          </div>
-          <div className="mt-0.5 text-[11px] text-text-secondary">
-            {sub.actor.fullName} · {sub.signedAt}
-          </div>
-        </button>
-      ))}
-    </div>
-  );
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="small"
-              type="text"
-              icon={<CopyOutlined />}
-              onClick={handleCopyCode}
-              className="rounded-md bg-bg-hover px-2 font-mono text-xs font-bold text-brand"
-            >
-              <span dir="ltr">{dossier.trackingCode}</span>
-            </Button>
-            <Tag color={dossier.reviewDeadline.isOverdue ? 'error' : 'success'}>
-              مهلت رسیدگی: {dossier.reviewDeadline.label}
-            </Tag>
-            {dossier.status === 'RETURNED' ? (
-              <Tag color="warning">{t('needRequests.returnedDossierTag')}</Tag>
-            ) : null}
-          </div>
-          <Typography.Title level={4} className="m-0">
-            {dossier.title}
-          </Typography.Title>
+    if (effectiveTab === 'items') {
+      return (
+        <div className="overflow-x-auto">
+          <table className="sokan-table">
+            <thead>
+              <tr>
+                <th>{t('desk.colIndex')}</th>
+                <th>{t('desk.colItemName')}</th>
+                <th>{t('desk.colQuantity')}</th>
+                <th>{t('desk.colUnitPrice')}</th>
+                <th>{t('desk.colTotal')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dossier.items.map((item, idx) => {
+                const unitPrice = item.unitPriceRial ?? 0;
+                const rowTotal = unitPrice * item.quantity;
+                return (
+                  <tr key={item.id ?? idx}>
+                    <td className="tabular-nums">{fmtNum(idx + 1)}</td>
+                    <td>
+                      <b className="font-medium text-text-primary">{item.name}</b>
+                      {item.specifications ? (
+                        <div className="text-[11.5px] text-text-muted">{item.specifications}</div>
+                      ) : null}
+                    </td>
+                    <td className="whitespace-nowrap tabular-nums">
+                      {fmtNum(item.quantity)} {unitLabel(item.unit)}
+                    </td>
+                    <td className="whitespace-nowrap tabular-nums">
+                      {unitPrice > 0 ? fmtMoney(Math.round(unitPrice / 1_000_000)) : '—'}
+                    </td>
+                    <td className="whitespace-nowrap font-semibold tabular-nums text-text-primary">
+                      {rowTotal > 0 ? fmtMoney(Math.round(rowTotal / 1_000_000)) : '—'}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
+      );
+    }
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button icon={<PrinterOutlined />} onClick={() => setPrintOpen(true)}>
-            {t('needRequests.printA4')}
-          </Button>
-          <Button onClick={() => void navigate('/')}>{t('needRequests.backToCartable')}</Button>
-        </div>
-      </div>
-
-      {/* 9-Stage Horizontal Stepper */}
-      <Card variant="outlined" size="small">
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
-          <span>{t('needRequests.stepperCaption')}</span>
-          <span>{t('needRequests.stepperHint')}</span>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5 overflow-x-auto pb-1 sm:grid-cols-3 lg:grid-cols-9">
-          {WORKFLOW_STAGES.map((stage) => {
-            const vis = getStepVisualState(dossier, stage);
-            const nodeStyle =
-              vis.status === 'done'
-                ? 'border-success-border bg-success-soft'
-                : vis.status === 'active'
-                  ? 'border-accent bg-accent-soft shadow-[0_0_0_4px_var(--app-accent-soft)]'
-                  : vis.status === 'returned'
-                    ? 'border-warning bg-warning-soft'
-                    : vis.status === 'skipped'
-                      ? 'border-dashed border-border-base bg-transparent opacity-70'
-                      : 'border-border-base bg-bg-subtle';
-
-            const dotStyle =
-              vis.status === 'done'
-                ? 'bg-success text-on-primary'
-                : vis.status === 'active'
-                  ? 'bg-accent text-white'
-                  : vis.status === 'returned'
-                    ? 'bg-warning text-on-primary'
-                    : 'bg-chip text-text-secondary';
-
+    if (effectiveTab === 'docs') {
+      if (dossier.attachments.length === 0) {
+        return <EmptyState />;
+      }
+      return (
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {dossier.attachments.map((att) => {
+            const ext = (att.fileName.split('.').pop() ?? 'FILE').toUpperCase().slice(0, 4);
             return (
-              <button
-                key={stage.code}
-                type="button"
-                disabled={!vis.clickable}
-                onClick={() => vis.clickable && setHistoryStage(stage.code)}
-                className={`flex flex-col gap-1 rounded-[9px] border-[1.5px] p-2 text-start transition-transform ${nodeStyle} ${
-                  vis.clickable
-                    ? 'cursor-pointer hover:-translate-y-0.5 hover:border-brand'
-                    : 'cursor-default'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span
-                    className={`grid size-[22px] place-items-center rounded-full text-[11px] font-extrabold ${dotStyle}`}
-                  >
-                    {vis.status === 'done' ? <CheckOutlined /> : toFaDigits(stage.num)}
-                  </span>
-                  {vis.rev > 0 ? (
-                    <span className="rounded border border-border-base bg-bg-surface px-1 text-[10px] font-bold">
-                      v{toFaDigits(vis.rev)}
-                    </span>
-                  ) : null}
+              <div key={att.fileId} className="sokan-file">
+                <span className={`sokan-fx ${getExtClass(att.fileName)}`}>{ext}</span>
+                <div className="min-w-0 flex-1">
+                  <b className="block truncate text-[13px] font-medium text-text-primary">
+                    {att.fileName}
+                  </b>
+                  <small className="block text-[11.5px] text-text-muted">
+                    {docTypeLabel(att.documentType)} · {formatFileSize(att.fileSizeBytes)} · v
+                    {fmtNum(att.version)}
+                  </small>
                 </div>
-                <div className="text-[11.5px] font-bold leading-snug text-text-primary">
-                  {stage.short}
-                </div>
-                <div className="truncate text-[10.5px] text-text-secondary">{stage.roleLabel}</div>
-                {vis.clickable ? (
-                  <div className="text-[10px] font-semibold text-brand">
-                    {t('needRequests.viewHistoryHint')}
-                  </div>
-                ) : null}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadAttachment(att.fileName, att.documentType)}
+                  aria-label={`${t('needRequests.downloadFile')} ${att.fileName}`}
+                  className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-border-base bg-bg-surface text-text-secondary transition-colors hover:bg-chip"
+                >
+                  <DownloadOutlined aria-hidden />
+                </button>
+              </div>
             );
           })}
         </div>
-      </Card>
+      );
+    }
 
-      {/* Split Layout */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-        <Card variant="outlined" className="lg:sticky lg:top-20 lg:col-span-5">
-          <Tabs
-            size="small"
-            items={[
-              {
-                key: 'summary',
-                label: t('needRequests.dossierSummary'),
-                children: summaryTabContent,
-              },
-              {
-                key: 'items',
-                label: `اقلام (${toFaDigits(dossier.items.length)})`,
-                children: itemsTabContent,
-              },
-              {
-                key: 'docs',
-                label: `مدارک (${toFaDigits(dossier.attachments.length)})`,
-                children: docsTabContent,
-              },
-              {
-                key: 'history',
-                label: `سوابق (${toFaDigits(dossier.submissions.length)})`,
-                children: historyTabContent,
-              },
-            ]}
-          />
-        </Card>
+    if (effectiveTab === 'log') {
+      if (dossier.submissions.length === 0) {
+        return (
+          <div className="py-6 text-center text-[13px] text-text-muted">{t('desk.noEvents')}</div>
+        );
+      }
+      return (
+        <div className="overflow-x-auto">
+          <table className="sokan-table">
+            <thead>
+              <tr>
+                <th>{t('desk.colStage')}</th>
+                <th>{t('desk.colActor')}</th>
+                <th>{t('desk.colTime')}</th>
+                <th>{t('desk.colSignature')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dossier.submissions.map((sub) => {
+                const st = STAGE_MAP[sub.stage];
+                return (
+                  <tr
+                    key={sub.id}
+                    onClick={() => setHistoryStage(sub.stage)}
+                    className="cursor-pointer"
+                  >
+                    <td className="font-medium text-text-primary">
+                      {st ? `${fmtNum(st.num)}. ${st.title}` : sub.stage}
+                    </td>
+                    <td>{sub.actor.fullName}</td>
+                    <td className="whitespace-nowrap text-text-muted">{sub.signedAt}</td>
+                    <td>
+                      <span className="sokan-code">{sub.signatureReceiptId}</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
 
-        <Card
-          variant="outlined"
-          className="lg:col-span-7"
-          title={`${t('needRequests.currentStageLabel')}: ${stageMeta.title}`}
-          extra={
-            <Tag color={perm.allowed ? 'blue' : 'default'}>
-              {perm.allowed ? t('needRequests.yourTurn') : t('needRequests.readOnly')}
-            </Tag>
-          }
+    return (
+      <div className="sokan-dg">
+        <div className="sokan-di sokan-di--full">
+          <small className="block text-[12px] text-text-muted">{t('desk.fieldInitialDesc')}</small>
+          <b className="mt-0.5 block text-[13.5px] leading-[1.85] font-medium text-text-primary">
+            {dossier.initialDescription}
+          </b>
+        </div>
+        <div className="sokan-di sokan-di--full">
+          <small className="block text-[12px] text-text-muted">{t('desk.fieldNecessity')}</small>
+          <b className="mt-0.5 block text-[13.5px] leading-[1.85] font-medium text-text-primary">
+            {dossier.necessity}
+          </b>
+        </div>
+        <div className="sokan-di">
+          <small className="block text-[12px] text-text-muted">{t('desk.fieldUnit')}</small>
+          <b className="block text-[13.5px] font-medium text-text-primary">
+            {dossier.applicantUnitId}
+          </b>
+        </div>
+        <div className="sokan-di">
+          <small className="block text-[12px] text-text-muted">{t('desk.fieldDomain')}</small>
+          <b className="block text-[13.5px] font-medium text-text-primary">
+            {dossier.requestDomainId}
+          </b>
+        </div>
+        <div className="sokan-di">
+          <small className="block text-[12px] text-text-muted">{t('desk.fieldRequiredDate')}</small>
+          <b className="block text-[13.5px] font-medium text-text-primary">
+            <span dir="ltr">{dossier.requiredDate}</span> ({interval.text})
+          </b>
+        </div>
+        <div className="sokan-di">
+          <small className="block text-[12px] text-text-muted">
+            {t('needRequests.purchaseTypeLabel')}
+          </small>
+          <b className="block text-[13.5px] font-medium text-text-primary">
+            {PURCHASE_TYPE_LABELS[dossier.purchaseType]}
+          </b>
+        </div>
+        <div className="sokan-di sokan-di--full">
+          <small className="block text-[12px] text-text-muted">
+            {t('desk.fieldUtilizationLocation')}
+          </small>
+          <b className="block text-[13.5px] font-medium text-text-primary">
+            {dossier.targetUtilizationLocation}
+          </b>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Breadcrumb bar over command band */}
+      <div className="no-print flex flex-wrap items-center gap-2.5 text-[13px] text-[#a9b6d3]">
+        <button
+          type="button"
+          onClick={() => void navigate('/')}
+          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-transparent px-2.5 text-[13px] font-medium text-white transition-colors hover:bg-white/10"
         >
-          {perm.allowed ? (
-            <div className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-text-primary">
-                  {t('needRequests.expertNoteLabel')}
-                </label>
-                <Input.TextArea
-                  rows={4}
-                  value={expertNote}
-                  onChange={(e) => setExpertNote(e.target.value)}
-                  placeholder={t('needRequests.expertNotePlaceholder')}
-                />
+          <ArrowRightOutlined className="rtl-mirror" aria-hidden />
+          <span>{t('needRequests.backToCartable')}</span>
+        </button>
+        <span className="opacity-50">/</span>
+        <span className="sokan-code text-[#e7c96b]">{dossier.trackingCode}</span>
+      </div>
+
+      {/* 3-Column Decision Desk */}
+      <div className="sokan-desk-grid">
+        <DeskWorkflowRail
+          dossier={dossier}
+          isFa={isFa}
+          onSelectStage={(stageCode) => setHistoryStage(stageCode)}
+        />
+
+        <div className="min-w-0 space-y-4">
+          {/* Case Header Card */}
+          <section className="sokan-card overflow-hidden">
+            <div className="sokan-case-head flex flex-wrap items-start gap-4 p-5 sm:flex-nowrap sm:p-6">
+              <CaseProgressRing stageNum={clampedStageNum} isFa={isFa} />
+
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyCode}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border-0 bg-accent-soft px-2 py-0.5 text-accent transition-opacity hover:opacity-85"
+                  >
+                    <CopyOutlined className="text-[11px]" aria-hidden />
+                    <span className="sokan-code text-[12px] text-accent">
+                      {dossier.trackingCode}
+                    </span>
+                  </button>
+                  <span className={`sokan-pill ${statusPill.cls}`}>{statusPill.label}</span>
+                  <span className={`sokan-pill ${getUrgencyClass(dossier.urgency)}`}>
+                    {URGENCY_LABELS[dossier.urgency]}
+                  </span>
+                </div>
+                <h1 className="mt-2 mb-0 text-[22px] leading-[1.5] font-bold text-text-primary sm:text-[24px]">
+                  {dossier.title}
+                </h1>
               </div>
 
-              <div className="flex justify-end">
-                <Button
-                  type="primary"
-                  icon={<SafetyCertificateOutlined />}
-                  onClick={() => setSignOpen(true)}
+              <button
+                type="button"
+                onClick={() => setPrintOpen(true)}
+                className="no-print inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-2 rounded-[12px] border border-border-base bg-bg-surface px-4 text-[13.5px] font-medium text-text-primary transition-colors hover:bg-chip"
+              >
+                <PrinterOutlined aria-hidden />
+                <span>{t('needRequests.printA4')}</span>
+              </button>
+            </div>
+
+            <div className="sokan-kvs">
+              <div>
+                <small className="mb-0.5 flex items-center gap-1.5 text-[11.5px] text-text-muted">
+                  <TagOutlined aria-hidden />
+                  <span>{t('desk.stageLabel')}</span>
+                </small>
+                <b className="text-[13.5px] font-semibold text-text-primary">
+                  {t('desk.stageOfNine', { stage: fmtNum(clampedStageNum) })}
+                </b>
+              </div>
+              <div>
+                <small className="mb-0.5 flex items-center gap-1.5 text-[11.5px] text-text-muted">
+                  <UserOutlined aria-hidden />
+                  <span>{t('desk.ownerLabel')}</span>
+                </small>
+                <b className="block truncate text-[13px] font-semibold text-text-primary">
+                  {stageMeta.roleLabel}
+                </b>
+              </div>
+              <div>
+                <small className="mb-0.5 flex items-center gap-1.5 text-[11.5px] text-text-muted">
+                  <BankOutlined aria-hidden />
+                  <span>{t('desk.unitLabel')}</span>
+                </small>
+                <b className="block truncate text-[13px] font-semibold text-text-primary">
+                  {dossier.applicantUnitId}
+                </b>
+              </div>
+              <div>
+                <small className="mb-0.5 flex items-center gap-1.5 text-[11.5px] text-text-muted">
+                  <DollarOutlined aria-hidden />
+                  <span>{t('desk.estimateLabel')}</span>
+                </small>
+                <b className="text-[13.5px] font-semibold tabular-nums text-text-primary">
+                  {dossier.estimatedCostRial > 0 ? fmtMoney(millionRial) : '—'}
+                </b>
+              </div>
+              <div>
+                <small className="mb-0.5 flex items-center gap-1.5 text-[11.5px] text-text-muted">
+                  <AppstoreOutlined aria-hidden />
+                  <span>{t('desk.itemsLabel')}</span>
+                </small>
+                <b className="text-[13.5px] font-semibold text-text-primary">
+                  {t('desk.itemsUnit', { count: fmtNum(dossier.items.length) })}
+                </b>
+              </div>
+              <div>
+                <small className="mb-0.5 flex items-center gap-1.5 text-[11.5px] text-text-muted">
+                  <ClockCircleOutlined aria-hidden />
+                  <span>{t('desk.deadlineLabel')}</span>
+                </small>
+                <b
+                  className={`text-[13px] font-semibold ${
+                    dossier.reviewDeadline.isOverdue ? 'text-danger' : 'text-text-primary'
+                  }`}
                 >
-                  {t('needRequests.approveAndAdvance')}
-                </Button>
+                  {dossier.reviewDeadline.label}
+                </b>
               </div>
             </div>
-          ) : (
-            <Alert type="warning" showIcon icon={<LockOutlined />} title={perm.reason} />
-          )}
-        </Card>
+          </section>
+
+          {/* Tabs Card */}
+          <section className="sokan-card overflow-hidden">
+            <div className="sokan-tabs" role="tablist">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={effectiveTab === tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`sokan-tab ${tab.warn ? 'sokan-tab--warn' : ''}`}
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                  {tab.count !== undefined ? (
+                    <span className="sokan-tab-cnt">{fmtNum(tab.count)}</span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+            <div className="sokan-card-body" role="tabpanel">
+              {renderTabBody()}
+            </div>
+          </section>
+
+          {/* Action Form Card */}
+          <section className="sokan-card overflow-hidden">
+            <div className="sokan-card-header">
+              <h2 className="m-0 flex items-center gap-2.5 text-[15px] font-medium text-text-primary">
+                <span
+                  className={`sokan-icon-tile ${perm.allowed ? 'bg-accent-soft text-accent' : ''}`}
+                  aria-hidden
+                >
+                  <SafetyCertificateOutlined />
+                </span>
+                <span>
+                  <span className="block font-semibold">
+                    {t('desk.actionFormTitle', { stage: stageMeta.title })}
+                  </span>
+                  <small className="block text-[12px] font-normal text-text-muted">
+                    {perm.allowed
+                      ? t('desk.actionFormEditableSub')
+                      : t('desk.actionFormReadOnlySub', { role: stageMeta.roleLabel })}
+                  </small>
+                </span>
+              </h2>
+              <span
+                className={`sokan-pill ${perm.allowed ? 'sokan-pill--accent' : 'sokan-pill--muted'}`}
+              >
+                {perm.allowed ? t('needRequests.yourTurn') : t('needRequests.readOnly')}
+              </span>
+            </div>
+
+            <div className="sokan-card-body">
+              {perm.allowed ? (
+                <div>
+                  <label className="mb-2 block text-[13px] font-medium text-text-primary">
+                    {t('needRequests.expertNoteLabel')}
+                  </label>
+                  <Input.TextArea
+                    rows={4}
+                    value={expertNote}
+                    onChange={(e) => setExpertNote(e.target.value)}
+                    placeholder={t('needRequests.expertNotePlaceholder')}
+                  />
+                </div>
+              ) : (
+                <div className="sokan-note sokan-note--warn">
+                  <LockOutlined className="mt-1 shrink-0" aria-hidden />
+                  <span>{perm.reason}</span>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Sticky Bottom Action Bar */}
+          {perm.allowed && user ? (
+            <div
+              className="sokan-actionbar no-print"
+              role="region"
+              aria-label={t('needRequests.colAction')}
+            >
+              <div className="me-auto flex items-center gap-2.5">
+                <span
+                  className={`grid size-[36px] shrink-0 place-items-center rounded-full text-[13px] font-semibold ${
+                    user.roleCode === 'ROLE_LOGISTICS_CMD'
+                      ? 'sokan-av-gold'
+                      : 'bg-white text-[#06122b]'
+                  }`}
+                >
+                  {userInitial}
+                </span>
+                <div className="leading-tight">
+                  <b className="block text-[13px] font-semibold text-white">{user.fullName}</b>
+                  <small className="block text-[11px] text-white/70">
+                    {t('desk.actingStageSub', { stage: fmtNum(clampedStageNum) })}
+                  </small>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSignOpen(true)}
+                className="sokan-btn-gold inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-[14px] px-5 text-[14.5px] font-semibold transition-all"
+              >
+                <SafetyCertificateOutlined aria-hidden />
+                <span>{t('needRequests.approveAndAdvance')}</span>
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <DeskInsightsRail dossier={dossier} isFa={isFa} />
       </div>
 
       {user ? (

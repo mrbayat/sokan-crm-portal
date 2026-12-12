@@ -839,6 +839,253 @@
     background: var(--app-danger-soft);
     color: var(--app-danger);
   }
+
+  /* ===== Desk v4 Command Deck ===== */
+  .sokan-desk-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (min-width: 1280px) {
+    .sokan-desk-grid {
+      grid-template-columns: 280px minmax(0, 1fr) 340px;
+    }
+  }
+
+  .sokan-case-head {
+    background: radial-gradient(
+      70% 140% at 100% 0%,
+      color-mix(in srgb, var(--app-gold-2) 10%, transparent),
+      transparent 60%
+    );
+  }
+
+  .sokan-kvs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--app-border-subtle);
+  }
+
+  @media (min-width: 640px) {
+    .sokan-kvs {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .sokan-kvs {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
+  .sokan-kvs > div {
+    padding: 12px 18px;
+    background: var(--app-bg-subtle);
+    border-inline-end: 1px solid var(--app-border-subtle);
+    border-bottom: 1px solid var(--app-border-subtle);
+  }
+
+  @media (min-width: 1024px) {
+    .sokan-kvs > div {
+      border-bottom: 0;
+    }
+    .sokan-kvs > div:last-child {
+      border-inline-end: 0;
+    }
+  }
+
+  .sokan-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--app-border-subtle);
+    overflow-x: auto;
+  }
+
+  .sokan-tab {
+    min-height: 48px;
+    padding: 0 12px;
+    font-size: 13.5px;
+    color: var(--app-text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    position: relative;
+    white-space: nowrap;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .sokan-tab:hover {
+    color: var(--app-text-primary);
+  }
+
+  .sokan-tab[aria-selected='true'] {
+    color: var(--app-text-primary);
+    font-weight: 600;
+  }
+
+  .sokan-tab[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 8px -1px 8px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: var(--app-text-primary);
+  }
+
+  .sokan-tab--warn {
+    color: var(--app-warning);
+  }
+
+  .sokan-tab-cnt {
+    font-size: 11px;
+    background: var(--app-chip);
+    color: var(--app-text-secondary);
+    border-radius: 20px;
+    padding: 0 7px;
+    line-height: 19px;
+  }
+
+  .sokan-tab--warn .sokan-tab-cnt {
+    background: var(--app-warning);
+    color: #ffffff;
+  }
+
+  .sokan-dg {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  @media (min-width: 640px) {
+    .sokan-dg {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .sokan-di {
+    background: var(--app-bg-subtle);
+    border: 1px solid var(--app-border-subtle);
+    border-radius: 12px;
+    padding: 10px 13px;
+  }
+
+  .sokan-di--full {
+    grid-column: 1 / -1;
+  }
+
+  .sokan-kv {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--app-border-base);
+    font-size: 13px;
+  }
+
+  .sokan-kv:last-child {
+    border-bottom: 0;
+  }
+
+  .sokan-actionbar {
+    position: sticky;
+    bottom: 16px;
+    z-index: 10;
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background:
+      radial-gradient(80% 200% at 100% 0%, rgba(57, 104, 224, 0.5), transparent 60%),
+      linear-gradient(120deg, #06122b, #0f2b66);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: var(--app-shadow-2, 0 24px 48px -24px rgba(11, 18, 32, 0.28));
+  }
+
+  .sokan-file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--app-border-base);
+    border-radius: 14px;
+    background: var(--app-bg-surface);
+  }
+
+  .sokan-fx {
+    width: 38px;
+    height: 44px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font:
+      600 9.5px ui-monospace,
+      monospace;
+    color: #ffffff;
+    flex: none;
+    background: #64748b;
+  }
+
+  .sokan-fx--pdf {
+    background: #d9473b;
+  }
+
+  .sokan-fx--xls,
+  .sokan-fx--xlsx {
+    background: #0f8a5f;
+  }
+
+  .sokan-fx--doc,
+  .sokan-fx--docx {
+    background: #2563eb;
+  }
+
+  .sokan-fx--img,
+  .sokan-fx--png,
+  .sokan-fx--jpg {
+    background: #7c3aed;
+  }
+
+  .sokan-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+  }
+
+  .sokan-table th {
+    color: var(--app-text-muted);
+    font-size: 12px;
+    text-align: start;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--app-border-subtle);
+    white-space: nowrap;
+    font-weight: 500;
+    background: var(--app-bg-subtle);
+  }
+
+  .sokan-table td {
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--app-border-subtle);
+    vertical-align: middle;
+  }
+
+  .sokan-table tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .sokan-table tbody tr:hover {
+    background: var(--app-bg-subtle);
+  }
 }
 
 @media print {

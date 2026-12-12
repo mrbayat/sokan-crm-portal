@@ -26,6 +26,7 @@ import {
   getStageMeta,
   isTerminalStage,
   needRequestsListQueryOptions,
+  PrintPreviewModal,
   rialToPersianWords,
   TODAY_JALALI,
   toFaDigits,
@@ -106,6 +107,7 @@ export function CartablePage() {
   const [filter, setFilter] = useState<CartableFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [printDossier, setPrintDossier] = useState<NeedRequestDossier | null>(null);
 
   const isFa = i18n.language === 'fa';
   const sessionQuery = useQuery(sessionQueryOptions);
@@ -497,9 +499,17 @@ export function CartablePage() {
           canAct={selectedDossier ? canUserActOnDossier(selectedDossier, user).allowed : false}
           isFa={isFa}
           onOpenDesk={handleOpenDesk}
-          onPrint={(d) => handleOpenDesk(d.id)}
+          onPrint={(d) => setPrintDossier(d)}
         />
       </section>
+
+      {printDossier ? (
+        <PrintPreviewModal
+          open={Boolean(printDossier)}
+          dossier={printDossier}
+          onClose={() => setPrintDossier(null)}
+        />
+      ) : null}
     </div>
   );
 }

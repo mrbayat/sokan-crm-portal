@@ -1,5 +1,5 @@
-import { SafetyCertificateOutlined } from '@ant-design/icons';
-import { Button, Modal, Typography } from 'antd';
+import { CloseOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { Button, Modal } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { getSignatureForActor, type AuthUser } from '@/features/auth';
 
@@ -26,40 +26,60 @@ export function SignatureModal({
       open={open}
       centered
       destroyOnHidden
-      title={t('needRequests.signModalTitle')}
+      closable={false}
+      width={560}
       onCancel={onCancel}
-      footer={[
-        <Button key="cancel" onClick={onCancel} disabled={loading}>
-          {t('needRequests.cancel')}
-        </Button>,
-        <Button
-          key="confirm"
-          type="primary"
-          className="bg-success"
-          icon={<SafetyCertificateOutlined />}
-          loading={loading}
-          onClick={onConfirm}
-        >
-          {t('needRequests.signModalConfirm')}
-        </Button>,
-      ]}
+      footer={null}
+      styles={{
+        body: { padding: 0 },
+        container: {
+          padding: 0,
+          borderRadius: 22,
+          overflow: 'hidden',
+          border: '1px solid var(--app-border-base)',
+          background: 'var(--app-bg-surface)',
+        },
+      }}
     >
-      <div className="space-y-3 py-1">
-        <Typography.Text strong className="block text-xs">
-          {t('needRequests.signModalPreviewLabel')}
-        </Typography.Text>
+      <div
+        className="flex items-center justify-between gap-3 px-6 py-4 text-white"
+        style={{ background: 'linear-gradient(120deg, #06122b, #0f2b66)' }}
+      >
+        <h2 className="m-0 flex items-center gap-2.5 text-[17px] font-semibold text-white">
+          <SafetyCertificateOutlined className="text-[#e7c96b]" aria-hidden />
+          <span>{t('needRequests.signModalTitle')}</span>
+        </h2>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={onCancel}
+          aria-label={t('needRequests.close')}
+          className="grid size-9 cursor-pointer place-items-center rounded-[10px] border border-white/25 bg-transparent text-white transition-colors hover:bg-white/10"
+        >
+          <CloseOutlined />
+        </button>
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary-border bg-gradient-to-br from-primary-soft to-bg-surface p-4">
-          <div className="space-y-0.5">
-            <div className="text-sm font-extrabold text-text-primary">{user.fullName}</div>
-            <div className="text-xs text-text-secondary">
+      <div className="space-y-4 p-6">
+        <div className="text-[12.5px] font-semibold text-text-secondary">
+          {t('needRequests.signModalPreviewLabel')}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 rounded-[18px] border border-border-base bg-bg-subtle p-4">
+          <div className="sokan-seal h-[68px] w-[68px] whitespace-pre-line text-[9px]">
+            {'سُکان\nامضای\nدیجیتال'}
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="text-[15px] font-bold text-text-primary">{user.fullName}</div>
+            <div className="text-[12.5px] text-text-secondary">
               {user.rankAndTitle ? `${user.rankAndTitle} — ` : ''}
               {user.roleLabel}
             </div>
-            <div className="text-[11.5px] text-text-secondary">{user.organizationUnit}</div>
+            <div className="text-[11.5px] text-text-muted">{user.organizationUnit}</div>
           </div>
 
-          <div className="flex min-w-[138px] flex-col items-center rounded-lg border border-blue-200 bg-white px-2.5 py-1.5">
+          <div className="flex min-w-[138px] flex-col items-center rounded-[12px] border border-primary-border bg-white px-2.5 py-2">
             <img
               src={signatureUrl}
               alt={user.fullName}
@@ -70,6 +90,21 @@ export function SignatureModal({
             </span>
           </div>
         </div>
+      </div>
+
+      <div className="flex items-center justify-end gap-2.5 border-t border-border-subtle bg-bg-subtle px-6 py-3.5">
+        <Button onClick={onCancel} disabled={loading} className="min-h-[42px] rounded-[12px]">
+          {t('needRequests.cancel')}
+        </Button>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={onConfirm}
+          className="sokan-btn-gold inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-[12px] px-5 text-[13.5px] font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <SafetyCertificateOutlined aria-hidden />
+          <span>{t('needRequests.signModalConfirm')}</span>
+        </button>
       </div>
     </Modal>
   );

@@ -109,7 +109,8 @@ describe('CartablePage & NeedRequestDecisionPage', () => {
       { locale: 'fa', initialEntries: ['/need-requests/d-101'] },
     );
 
-    expect(await screen.findByText('DOM-PRV-05-D01-000001')).toBeInTheDocument();
+    const matches = await screen.findAllByText('DOM-PRV-05-D01-000001');
+    expect(matches.length).toBeGreaterThanOrEqual(1);
 
     await user.type(
       screen.getByPlaceholderText('شرح بررسی و تصمیم کارشناسی...'),
@@ -121,7 +122,7 @@ describe('CartablePage & NeedRequestDecisionPage', () => {
     await user.click(screen.getByRole('button', { name: /امضای الکترونیکی و ثبت نهایی/ }));
 
     await waitFor(() => {
-      expect(screen.getByText('گام جاری: بررسی عملیاتی نیاز')).toBeInTheDocument();
+      expect(screen.getByText('فرم اقدام · بررسی عملیاتی نیاز')).toBeInTheDocument();
     });
   });
 
