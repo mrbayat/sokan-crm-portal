@@ -47,19 +47,17 @@ export type NeedDocumentType = z.infer<typeof documentTypeSchema>;
 export const costEstimateModeSchema = z.enum(['AUTO_FROM_ITEMS', 'MANUAL', 'UNSPECIFIED']);
 export type CostEstimateMode = z.infer<typeof costEstimateModeSchema>;
 
+/** Canonical 8-stage Phase 1 workflow map (docs/project-document.md v2.1.0) */
 export const workflowStageCodeSchema = z.enum([
   'NEED_REGISTRATION',
-  'PRIORITY_EVALUATION',
-  'OPERATIONAL_REVIEW',
-  'STRUCTURE_DESIGN',
-  'STRUCTURE_APPROVAL',
+  'EVALUATION_PRIORITIZATION',
+  'OPERATIONAL_COMPLIANCE',
+  'STRUCTURE_REVIEW',
+  'STRUCTURE_APPROVAL_PLANNING',
+  'FINAL_OPERATIONAL_APPROVAL',
   'DOCUMENT_COMPLETION',
-  'SUPPLY_DOSSIER_COMMITTEE',
-  'JAHAD_VERIFICATION',
-  'SUPPORT_COMPLIANCE',
-  'READY_FOR_CONTRACT',
-  'ARCHIVED_IN_DATABASE',
-  'FULFILLED_FROM_STOCK',
+  'TECHNICAL_LIAISON_REVIEW',
+  'PHASE1_COMPLETED',
 ]);
 export type WorkflowStageCode = z.infer<typeof workflowStageCodeSchema>;
 
@@ -67,11 +65,46 @@ export const dossierStatusSchema = z.enum([
   'DRAFT',
   'IN_PROGRESS',
   'RETURNED',
+  'APPROVED',
+  'REJECTED',
+  'COMPLETED',
   'READY_FOR_CONTRACT',
   'CLOSED_BY_STOCK',
   'ARCHIVED',
 ]);
 export type DossierStatus = z.infer<typeof dossierStatusSchema>;
+
+export const importanceLevelSchema = z.enum([
+  'CRITICAL',
+  'VERY_IMPORTANT',
+  'MODERATELY_IMPORTANT',
+  'LOW_IMPORTANCE',
+]);
+export type ImportanceLevel = z.infer<typeof importanceLevelSchema>;
+
+export const priorityRankSchema = z.enum(['P1', 'P2', 'P3', 'P4']);
+export type PriorityRank = z.infer<typeof priorityRankSchema>;
+
+export const evaluationDecisionSchema = z.enum(['APPROVE_NEXT', 'RETURN_FOR_REVISION', 'REJECT']);
+export type EvaluationDecision = z.infer<typeof evaluationDecisionSchema>;
+
+export const questionAnswerSchema = z.object({
+  questionCode: z.string().min(1),
+  questionVersion: z.number().int().min(1),
+  questionTextSnapshot: z.string().min(1),
+  answerText: z.string().trim().max(4000),
+});
+export type QuestionAnswer = z.infer<typeof questionAnswerSchema>;
+
+export const evaluationDataSchema = z.object({
+  operationalNeedLevel: importanceLevelSchema.nullable().optional(),
+  missionImportanceLevel: importanceLevelSchema.nullable().optional(),
+  suggestedPriorityRank: priorityRankSchema.nullable().optional(),
+  evaluationJustification: z.string().trim().max(4000).nullable().optional(),
+  finalOpinion: z.string().trim().min(5, 'validation.finalOpinionMin').max(4000),
+  decision: evaluationDecisionSchema,
+});
+export type EvaluationData = z.infer<typeof evaluationDataSchema>;
 
 export const needRequestItemSchema = z.object({
   id: z.string().optional(),
@@ -90,7 +123,11 @@ export const needRequestAttachmentSchema = z.object({
   fileId: z.string().min(1),
   fileName: z.string().min(1).max(255),
   documentType: documentTypeSchema,
-  fileSizeBytes: z.number().int().min(0),
+  fileSizeBytes: z
+    .number()
+    .int()
+    .min(0)
+    .max(20 * 1024 * 1024),
   mimeType: z.string().min(1),
   stageCode: workflowStageCodeSchema,
   version: z.number().int().min(1),
@@ -114,6 +151,8 @@ export const stageSubmissionSchema = z.object({
   returnTargetStage: workflowStageCodeSchema.optional(),
   returnSummary: z.string().optional(),
   payload: z.record(z.string(), z.string()),
+  evaluationData: evaluationDataSchema.optional(),
+  questionAnswers: z.array(questionAnswerSchema).optional(),
   actor: stageSubmissionActorSchema,
   signedAt: z.string(),
   signatureReceiptId: z.string(),
@@ -138,6 +177,26 @@ export const createNeedRequestSchema = z.object({
   attachments: z.array(needRequestAttachmentSchema).default([]),
 });
 export type CreateNeedRequestInput = z.infer<typeof createNeedRequestSchema>;
+
+export const evaluationPrioritizationInputSchema = z.object({
+  operationalNeedLevel: importanceLevelSchema,
+  missionImportanceLevel: importanceLevelSchema,
+  suggestedPriorityRank: priorityRankSchema.nullable().optional(),
+  evaluationJustification: z.string().trim().min(1, 'validation.required').max(4000),
+  finalOpinion: z.string().trim().min(1, 'validation.required').max(4000),
+  decision: evaluationDecisionSchema,
+  questionAnswers: z.array(questionAnswerSchema).default([]),
+  lockVersion: z.number().int().min(1),
+});
+export type EvaluationPrioritizationInput = z.infer<typeof evaluationPrioritizationInputSchema>;
+
+export const resubmitNeedRequestInputSchema = z.object({
+  title: z.string().trim().min(3, 'validation.titleMin').max(300).optional(),
+  initialDescription: z.string().trim().min(5, 'validation.descriptionMin').max(4000).optional(),
+  necessity: z.string().trim().min(5, 'validation.necessityMin').max(4000).optional(),
+  lockVersion: z.number().int().min(1),
+});
+export type ResubmitNeedRequestInput = z.infer<typeof resubmitNeedRequestInputSchema>;
 
 export const needRequestDossierSchema = z.object({
   id: z.string(),

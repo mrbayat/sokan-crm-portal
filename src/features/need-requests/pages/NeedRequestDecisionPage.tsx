@@ -30,10 +30,16 @@ import {
 } from '../api/needRequestApi';
 import { DeskInsightsRail } from '../components/DeskInsightsRail';
 import { DeskWorkflowRail } from '../components/DeskWorkflowRail';
+import { Phase1CompletedView } from '../components/Phase1CompletedView';
 import { PrintPreviewModal } from '../components/PrintPreviewModal';
 import { SignatureModal } from '../components/SignatureModal';
 import { StageHistoryDrawer } from '../components/StageHistoryDrawer';
+import { StageWorkflowForm } from '../components/StageWorkflowForm';
 import type { NeedRequestDossier, WorkflowStageCode } from '../schemas/needRequestSchemas';
+import {
+  STAGE_FORM_CONFIGS,
+  type ActionablePhase1StageCode,
+} from '../schemas/stageWorkflowSchemas';
 import {
   canUserActOnDossier,
   DOCUMENT_TYPE_OPTIONS,
@@ -52,14 +58,24 @@ import {
 type DeskTab = 'summary' | 'defects' | 'items' | 'docs' | 'log';
 
 function getStatusPill(dossier: NeedRequestDossier, isFa: boolean): { cls: string; label: string } {
+  if (dossier.status === 'REJECTED') {
+    return { cls: 'sokan-pill--bad', label: isFa ? 'عدم تأیید' : 'Rejected' };
+  }
   if (dossier.status === 'RETURNED') {
-    return { cls: 'sokan-pill--warn', label: isFa ? 'بازگشتی' : 'Returned' };
+    return { cls: 'sokan-pill--warn', label: isFa ? 'برگشتی' : 'Returned' };
+  }
+  if (dossier.status === 'APPROVED') {
+    return { cls: 'sokan-pill--ok', label: isFa ? 'تأییدشده' : 'Approved' };
+  }
+  if (
+    dossier.status === 'COMPLETED' ||
+    isTerminalStage(dossier.currentStage) ||
+    dossier.status === 'READY_FOR_CONTRACT'
+  ) {
+    return { cls: 'sokan-pill--ok', label: isFa ? 'تکمیل‌شده' : 'Completed' };
   }
   if (dossier.reviewDeadline.isOverdue) {
     return { cls: 'sokan-pill--bad', label: isFa ? 'تأخیردار' : 'Overdue' };
-  }
-  if (isTerminalStage(dossier.currentStage) || dossier.status === 'READY_FOR_CONTRACT') {
-    return { cls: 'sokan-pill--ok', label: isFa ? 'آماده قرارداد' : 'Ready' };
   }
   if (dossier.status === 'ARCHIVED') {
     return { cls: 'sokan-pill--muted', label: isFa ? 'بایگانی' : 'Archived' };
@@ -184,9 +200,21 @@ export function NeedRequestDecisionPage() {
   const fmtNum = (n: number | string) => (isFa ? toFaDigits(n) : String(n));
   const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
 
-  const activeSubmission = historyStage
-    ? ([...dossier.submissions].reverse().find((s) => s.stage === historyStage) ?? null)
-    : null;
+  const isPhase1Completed =
+    dossier.currentStage === 'PHASE1_COMPLETED' || dossier.status === 'COMPLETED';
+  const actionableStageCode: ActionablePhase1StageCode | null =
+    dossier.currentStage in STAGE_FORM_CONFIGS
+      ? (dossier.currentStage as ActionablePhase1StageCode)
+      : null;
+  const isModularStageActionable =
+    Boolean(actionableStageCode) && perm.allowed && Boolean(user) && !isPhase1Completed;
+
+  const stageHistorySubmissions = historyStage
+    ? dossier.submissions
+        .filter((s) => s.stage === historyStage)
+        .sort((a, b) => b.revision - a.revision)
+    : [];
+  const activeSubmission = stageHistorySubmissions[0] ?? null;
 
   const unitLabel = (code: string) =>
     ITEM_UNIT_OPTIONS.find((u) => u.value === code)?.label ?? code;
@@ -635,7 +663,36 @@ export function NeedRequestDecisionPage() {
             </div>
 
             <div className="sokan-card-body">
-              {perm.allowed ? (
+              {dossier.status === 'RETURNED' && latestReturn ? (
+                <div className="sokan-note sokan-note--warn mb-4">
+                  <RollbackOutlined className="mt-1 shrink-0" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <b className="block font-semibold">
+                      {STAGE_MAP[latestReturn.stage]?.title ?? latestReturn.stage}
+                    </b>
+                    <span>
+                      {latestReturn.evaluationData?.finalOpinion ?? latestReturn.returnSummary}
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+
+              {isPhase1Completed ? (
+                <Phase1CompletedView
+                  dossier={dossier}
+                  isFa={isFa}
+                  onPrint={() => setPrintOpen(true)}
+                  onDownloadAttachment={handleDownloadAttachment}
+                />
+              ) : isModularStageActionable && actionableStageCode && user ? (
+                <StageWorkflowForm
+                  key={`${dossier.id}-${actionableStageCode}`}
+                  stageCode={actionableStageCode}
+                  dossier={dossier}
+                  user={user}
+                  onRefreshDossier={() => void detailQuery.refetch()}
+                />
+              ) : perm.allowed ? (
                 <div>
                   <label className="mb-2 block text-[13px] font-medium text-text-primary">
                     {t('needRequests.expertNoteLabel')}
@@ -657,7 +714,7 @@ export function NeedRequestDecisionPage() {
           </section>
 
           {/* Sticky Bottom Action Bar */}
-          {perm.allowed && user ? (
+          {perm.allowed && user && !isModularStageActionable && !isPhase1Completed ? (
             <div
               className="sokan-actionbar no-print"
               role="region"
@@ -710,6 +767,7 @@ export function NeedRequestDecisionPage() {
         open={Boolean(historyStage)}
         stageCode={historyStage}
         submission={activeSubmission}
+        submissions={stageHistorySubmissions}
         onClose={() => setHistoryStage(null)}
       />
 

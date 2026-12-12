@@ -24,14 +24,24 @@ import {
 } from '@/features/need-requests';
 
 function getStatusPill(dossier: NeedRequestDossier, isFa: boolean): { cls: string; label: string } {
+  if (dossier.status === 'REJECTED') {
+    return { cls: 'sokan-pill--bad', label: isFa ? 'عدم تأیید' : 'Rejected' };
+  }
   if (dossier.status === 'RETURNED') {
     return { cls: 'sokan-pill--warn', label: isFa ? 'بازگشتی' : 'Returned' };
   }
   if (dossier.reviewDeadline.isOverdue) {
     return { cls: 'sokan-pill--bad', label: isFa ? 'تأخیردار' : 'Overdue' };
   }
-  if (isTerminalStage(dossier.currentStage) || dossier.status === 'READY_FOR_CONTRACT') {
-    return { cls: 'sokan-pill--ok', label: isFa ? 'آماده قرارداد' : 'Ready' };
+  if (dossier.status === 'APPROVED') {
+    return { cls: 'sokan-pill--ok', label: isFa ? 'تأییدشده' : 'Approved' };
+  }
+  if (
+    dossier.status === 'COMPLETED' ||
+    isTerminalStage(dossier.currentStage) ||
+    dossier.status === 'READY_FOR_CONTRACT'
+  ) {
+    return { cls: 'sokan-pill--ok', label: isFa ? 'تکمیل‌شده' : 'Completed' };
   }
   if (dossier.status === 'ARCHIVED') {
     return { cls: 'sokan-pill--muted', label: isFa ? 'مختومه' : 'Archived' };

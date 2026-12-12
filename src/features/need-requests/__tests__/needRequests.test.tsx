@@ -1,5 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -60,21 +59,21 @@ describe('needRequests domain utilities (v2.0 contract)', () => {
 
     expect(
       canUserActOnDossier(
-        { currentStage: 'PRIORITY_EVALUATION', createdByUserId: applicant.userId },
+        { currentStage: 'EVALUATION_PRIORITIZATION', createdByUserId: applicant.userId },
         applicant,
       ).allowed,
     ).toBe(false);
 
     expect(
       canUserActOnDossier(
-        { currentStage: 'PRIORITY_EVALUATION', createdByUserId: applicant.userId },
+        { currentStage: 'EVALUATION_PRIORITIZATION', createdByUserId: applicant.userId },
         opsUser,
       ).allowed,
     ).toBe(true);
 
     expect(
       canUserActOnDossier(
-        { currentStage: 'PRIORITY_EVALUATION', createdByUserId: opsUser.userId },
+        { currentStage: 'EVALUATION_PRIORITIZATION', createdByUserId: opsUser.userId },
         opsUser,
       ).allowed,
     ).toBe(false);
@@ -97,33 +96,22 @@ describe('CartablePage & NeedRequestDecisionPage', () => {
     expect(screen.getByText('ثبت درخواست نیاز جدید')).toBeInTheDocument();
   });
 
-  it('allows stage owner to e-sign and advance dossier on NeedRequestDecisionPage', async () => {
-    const opsUser = MOCK_SOKAN_USERS[1]!;
-    server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(opsUser)));
+  it('renders Stage 8 technical liaison form for logistics role on NeedRequestDecisionPage', async () => {
+    const logisticsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_LOGISTICS_DEP')!;
+    server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(logisticsUser)));
 
-    const user = userEvent.setup();
     renderWithProviders(
       <Routes>
         <Route path="/need-requests/:id" element={<NeedRequestDecisionPage />} />
       </Routes>,
-      { locale: 'fa', initialEntries: ['/need-requests/d-101'] },
+      { locale: 'fa', initialEntries: ['/need-requests/d-105'] },
     );
 
-    const matches = await screen.findAllByText('DOM-PRV-05-D01-000001');
+    const matches = await screen.findAllByText('FOR-PRV-05-D04-000005');
     expect(matches.length).toBeGreaterThanOrEqual(1);
-
-    await user.type(
-      screen.getByPlaceholderText('شرح بررسی و تصمیم کارشناسی...'),
-      'اولویت عملیاتی تأیید شد.',
-    );
-    await user.click(screen.getByRole('button', { name: /امضای الکترونیکی و ارسال به گام بعد/ }));
-
-    expect(await screen.findByText('تصویر امضای فرد')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /امضای الکترونیکی و ثبت نهایی/ }));
-
-    await waitFor(() => {
-      expect(screen.getByText('فرم اقدام · بررسی عملیاتی نیاز')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('بررسی فنی تخصصی معاونت آماد')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /ثبت نظریه و ارجاع/ })).toBeInTheDocument();
+    expect(screen.queryByText(/بارگذاری مدارک تکمیلی/)).toBeNull();
   });
 
   it('renders empty state when dossier is not found (404)', async () => {

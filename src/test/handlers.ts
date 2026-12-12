@@ -6,14 +6,23 @@ import {
 } from '@/features/need-requests/data/mockNeedRequests';
 import {
   createNeedRequestSchema,
+  resubmitNeedRequestInputSchema,
   stageDecisionInputSchema,
   type NeedRequestDossier,
+  type StageSubmission,
   type WorkflowStageCode,
 } from '@/features/need-requests/schemas/needRequestSchemas';
+import {
+  STAGE_SCHEMA_BY_CODE,
+  STAGE_SLUG_BY_CODE,
+  type ActionablePhase1StageCode,
+} from '@/features/need-requests/schemas/stageWorkflowSchemas';
+import { StageQuestionsService } from '@/features/need-requests/services/stageQuestionsService';
 import {
   buildTrackingCode,
   computeItemsHybridCost,
   normalizeDigits,
+  STAGE_MAP,
 } from '@/features/need-requests/utils/needRequestFormatters';
 
 const SESSION_KEY = 'sokan.mock.userId';
@@ -169,7 +178,7 @@ export const handlers = [
       initialDescription: input.initialDescription,
       necessity: input.necessity,
       createdByUserId: actor.userId,
-      currentStage: 'PRIORITY_EVALUATION',
+      currentStage: 'EVALUATION_PRIORITIZATION',
       status: 'IN_PROGRESS',
       urgency: input.urgency,
       requiresJahadVerification: false,
@@ -217,6 +226,349 @@ export const handlers = [
     return HttpResponse.json(created, { status: 201 });
   }),
 
+  http.post('/api/v1/need-requests/:id/stages/:stageSlug', async ({ params, request }) => {
+    const actor = getCurrentMockUser();
+    if (!actor) {
+      return HttpResponse.json(
+        { title: 'Unauthorized', status: 401, detail: 'احراز هویت الزامی است.' },
+        { status: 401 },
+      );
+    }
+
+    const stageSlug = String(params.stageSlug ?? '');
+    const stageEntry = (
+      Object.entries(STAGE_SLUG_BY_CODE) as [ActionablePhase1StageCode, string][]
+    ).find(([, slug]) => slug === stageSlug);
+
+    if (!stageEntry) {
+      return HttpResponse.json(
+        { title: 'Not Found', status: 404, detail: 'مرحله مورد نظر یافت نشد.' },
+        { status: 404 },
+      );
+    }
+
+    const stageCode = stageEntry[0];
+    const stageMeta = STAGE_MAP[stageCode];
+    if (!stageMeta || actor.roleCode !== stageMeta.role) {
+      return HttpResponse.json(
+        {
+          title: 'Forbidden',
+          status: 403,
+          detail: `تنها نقش «${stageMeta?.roleLabel ?? stageCode}» مجاز به ثبت اقدام در این مرحله است.`,
+        },
+        { status: 403 },
+      );
+    }
+
+    const idx = mockDossiers.findIndex((d) => d.id === params.id);
+    if (idx === -1) {
+      return HttpResponse.json(
+        { title: 'Not Found', status: 404, detail: 'پرونده مورد نظر یافت نشد.' },
+        { status: 404 },
+      );
+    }
+
+    const current = mockDossiers[idx]!;
+    if (
+      current.currentStage !== stageCode ||
+      current.status === 'REJECTED' ||
+      current.status === 'COMPLETED'
+    ) {
+      return HttpResponse.json(
+        {
+          title: 'Conflict',
+          status: 409,
+          detail: 'پرونده در وضعیت قابل اقدام برای این مرحله قرار ندارد.',
+        },
+        { status: 409 },
+      );
+    }
+
+    const raw = await request.json().catch(() => null);
+    const schema = STAGE_SCHEMA_BY_CODE[stageCode];
+    const parsed = schema.safeParse(raw);
+    if (!parsed.success) {
+      const errors = parsed.error.issues.map((issue) => ({
+        field: issue.path.join('.'),
+        message: issue.message,
+      }));
+      return HttpResponse.json(
+        {
+          title: 'Validation Failed',
+          status: 422,
+          detail: 'اطلاعات فرم نامعتبر است. تکمیل فیلدهای اجباری الزامی است.',
+          errors,
+        },
+        { status: 422 },
+      );
+    }
+
+    const data = parsed.data as Record<string, unknown> & { lockVersion: number };
+    if (data.lockVersion !== current.lockVersion) {
+      return HttpResponse.json(
+        {
+          title: 'Conflict',
+          status: 409,
+          detail: 'پرونده توسط کاربر دیگری تغییر یافته است. لطفاً صفحه را تازه‌سازی کنید.',
+        },
+        { status: 409 },
+      );
+    }
+
+    const prevStageSubs = current.submissions.filter((s) => s.stage === stageCode);
+    const nextRevision = prevStageSubs.length
+      ? Math.max(...prevStageSubs.map((s) => s.revision)) + 1
+      : 1;
+
+    let nextStage: WorkflowStageCode;
+    let nextStatus: NeedRequestDossier['status'];
+    let subDecision: StageSubmission['decision'];
+    let returnTargetStage: WorkflowStageCode | undefined;
+    let returnSummary: string | undefined;
+    let deadlineLabel = '۵ روز باقی‌مانده';
+    let daysRemaining = 5;
+
+    const actionResult = String(data['actionResult'] ?? 'APPROVE_NEXT');
+    const finalOpinion =
+      typeof data['finalOpinion'] === 'string' ? data['finalOpinion'] : undefined;
+
+    if (stageCode === 'FINAL_OPERATIONAL_APPROVAL') {
+      const opsDecision = String(data['operationsFinalDecision'] ?? 'APPROVE_TO_UNIT');
+      if (opsDecision === 'APPROVE_TO_UNIT') {
+        nextStage = 'DOCUMENT_COMPLETION';
+        nextStatus = 'APPROVED';
+        subDecision = 'APPROVE';
+      } else if (opsDecision === 'RETURN_TO_PLANNING') {
+        nextStage = 'STRUCTURE_APPROVAL_PLANNING';
+        nextStatus = 'RETURNED';
+        subDecision = 'RETURN';
+        returnTargetStage = 'STRUCTURE_APPROVAL_PLANNING';
+        returnSummary = finalOpinion;
+        deadlineLabel = 'برگشتی — نیازمند بررسی معاونت طرح و برنامه';
+        daysRemaining = 3;
+      } else if (opsDecision === 'RETURN_TO_COMPLIANCE') {
+        nextStage = 'OPERATIONAL_COMPLIANCE';
+        nextStatus = 'RETURNED';
+        subDecision = 'RETURN';
+        returnTargetStage = 'OPERATIONAL_COMPLIANCE';
+        returnSummary = finalOpinion;
+        deadlineLabel = 'برگشتی — نیازمند بررسی انطباق عملیاتی';
+        daysRemaining = 3;
+      } else {
+        nextStage = 'FINAL_OPERATIONAL_APPROVAL';
+        nextStatus = 'REJECTED';
+        subDecision = 'REJECT';
+        deadlineLabel = 'مختومه — عدم تأیید';
+        daysRemaining = 0;
+      }
+    } else if (stageCode === 'DOCUMENT_COMPLETION') {
+      nextStage = 'TECHNICAL_LIAISON_REVIEW';
+      nextStatus = 'IN_PROGRESS';
+      subDecision = 'SUBMIT';
+      deadlineLabel = '۵ روز باقی‌مانده';
+    } else if (stageCode === 'TECHNICAL_LIAISON_REVIEW') {
+      nextStage = 'PHASE1_COMPLETED';
+      nextStatus = 'COMPLETED';
+      subDecision = 'APPROVE';
+      deadlineLabel = 'تکمیل فرآیند فاز اول';
+      daysRemaining = 0;
+    } else {
+      const forwardMap: Partial<Record<ActionablePhase1StageCode, WorkflowStageCode>> = {
+        EVALUATION_PRIORITIZATION: 'OPERATIONAL_COMPLIANCE',
+        OPERATIONAL_COMPLIANCE: 'STRUCTURE_REVIEW',
+        STRUCTURE_REVIEW: 'STRUCTURE_APPROVAL_PLANNING',
+        STRUCTURE_APPROVAL_PLANNING: 'FINAL_OPERATIONAL_APPROVAL',
+      };
+      if (actionResult === 'APPROVE_NEXT') {
+        nextStage = forwardMap[stageCode] ?? 'PHASE1_COMPLETED';
+        nextStatus = 'IN_PROGRESS';
+        subDecision = 'APPROVE';
+      } else if (actionResult === 'RETURN_FOR_REVISION') {
+        nextStage = 'DOCUMENT_COMPLETION';
+        nextStatus = 'RETURNED';
+        subDecision = 'RETURN';
+        returnTargetStage = 'DOCUMENT_COMPLETION';
+        returnSummary = finalOpinion;
+        deadlineLabel = 'برگشتی — نیازمند تکمیل مدارک';
+        daysRemaining = 3;
+      } else {
+        nextStage = stageCode;
+        nextStatus = 'REJECTED';
+        subDecision = 'REJECT';
+        deadlineLabel = 'مختومه — عدم تأیید';
+        daysRemaining = 0;
+      }
+    }
+
+    const payloadRecord: Record<string, string> = {};
+    for (const [key, val] of Object.entries(data)) {
+      if (key === 'lockVersion' || key === 'attachments' || key === 'answers') continue;
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        payloadRecord[key] = String(val);
+      }
+    }
+
+    const rawAnswers = (data['answers'] ?? {}) as Record<string, string | undefined>;
+    const questionAnswers = StageQuestionsService.buildQuestionSnapshots(stageCode, rawAnswers);
+
+    const newAttachments =
+      stageCode === 'DOCUMENT_COMPLETION' && Array.isArray(data['attachments'])
+        ? (data['attachments'] as NeedRequestDossier['attachments']).map((att) => ({
+            ...att,
+            stageCode: 'DOCUMENT_COMPLETION' as WorkflowStageCode,
+          }))
+        : [];
+
+    const submission: StageSubmission = {
+      id: `sub-${current.id}-${stageSlug}-${nextRevision}-${Date.now()}`,
+      stage: stageCode,
+      revision: nextRevision,
+      decision: subDecision,
+      ...(returnTargetStage ? { returnTargetStage } : {}),
+      ...(returnSummary ? { returnSummary } : {}),
+      payload: payloadRecord,
+      ...(questionAnswers.length > 0 ? { questionAnswers } : {}),
+      actor: {
+        userId: actor.userId,
+        fullName: actor.fullName,
+        rankAndTitle: actor.rankAndTitle,
+        roleCode: actor.roleCode,
+        roleLabel: actor.roleLabel,
+        signatureImageUrl: actor.signatureImageUrl,
+      },
+      signedAt: '۱۴۰۵/۰۹/۲۱ — ۱۱:۱۵',
+      signatureReceiptId: `SIG-1405-${Math.floor(1000 + Math.random() * 9000)}`,
+    };
+
+    const updated: NeedRequestDossier = {
+      ...current,
+      lockVersion: current.lockVersion + 1,
+      currentStage: nextStage,
+      status: nextStatus,
+      reviewDeadline: {
+        daysRemaining,
+        isOverdue: false,
+        label: deadlineLabel,
+        isEscalated: false,
+      },
+      attachments:
+        newAttachments.length > 0
+          ? [...current.attachments, ...newAttachments]
+          : current.attachments,
+      submissions: [...current.submissions, submission],
+    };
+
+    mockDossiers = mockDossiers.map((d, i) => (i === idx ? updated : d));
+    return HttpResponse.json(updated);
+  }),
+
+  http.post('/api/v1/need-requests/:id/resubmit', async ({ params, request }) => {
+    const actor = getCurrentMockUser();
+    if (!actor) {
+      return HttpResponse.json(
+        { title: 'Unauthorized', status: 401, detail: 'احراز هویت الزامی است.' },
+        { status: 401 },
+      );
+    }
+    if (actor.roleCode !== 'ROLE_APPLICANT_UNIT') {
+      return HttpResponse.json(
+        { title: 'Forbidden', status: 403, detail: 'تنها یگان متقاضی مجاز به ارسال مجدد است.' },
+        { status: 403 },
+      );
+    }
+
+    const idx = mockDossiers.findIndex((d) => d.id === params.id);
+    if (idx === -1) {
+      return HttpResponse.json(
+        { title: 'Not Found', status: 404, detail: 'پرونده مورد نظر یافت نشد.' },
+        { status: 404 },
+      );
+    }
+
+    const current = mockDossiers[idx]!;
+    if (current.currentStage !== 'NEED_REGISTRATION' || current.status !== 'RETURNED') {
+      return HttpResponse.json(
+        {
+          title: 'Conflict',
+          status: 409,
+          detail: 'تنها پرونده‌های عودت‌شده به گام ثبت نیاز قابل ارسال مجدد هستند.',
+        },
+        { status: 409 },
+      );
+    }
+
+    const raw = await request.json().catch(() => null);
+    const parsed = resubmitNeedRequestInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return HttpResponse.json(
+        { title: 'Validation Failed', status: 422, detail: 'اطلاعات اصلاحی نامعتبر است.' },
+        { status: 422 },
+      );
+    }
+    if (parsed.data.lockVersion !== current.lockVersion) {
+      return HttpResponse.json(
+        {
+          title: 'Conflict',
+          status: 409,
+          detail: 'پرونده توسط کاربر دیگری تغییر یافته است. لطفاً صفحه را تازه‌سازی کنید.',
+        },
+        { status: 409 },
+      );
+    }
+
+    const prevRegSubs = current.submissions.filter((s) => s.stage === 'NEED_REGISTRATION');
+    const nextRevision = prevRegSubs.length
+      ? Math.max(...prevRegSubs.map((s) => s.revision)) + 1
+      : 1;
+
+    const updatedTitle = parsed.data.title ?? current.title;
+    const updatedDesc = parsed.data.initialDescription ?? current.initialDescription;
+    const updatedNecessity = parsed.data.necessity ?? current.necessity;
+
+    const updated: NeedRequestDossier = {
+      ...current,
+      lockVersion: current.lockVersion + 1,
+      title: updatedTitle,
+      initialDescription: updatedDesc,
+      necessity: updatedNecessity,
+      currentStage: 'EVALUATION_PRIORITIZATION',
+      status: 'IN_PROGRESS',
+      reviewDeadline: {
+        daysRemaining: 5,
+        isOverdue: false,
+        label: '۵ روز باقی‌مانده',
+        isEscalated: false,
+      },
+      submissions: [
+        ...current.submissions,
+        {
+          id: `sub-${current.id}-reg-${nextRevision}-${Date.now()}`,
+          stage: 'NEED_REGISTRATION',
+          revision: nextRevision,
+          decision: 'SUBMIT',
+          payload: {
+            عنوان: updatedTitle,
+            'یگان متقاضی': current.applicantUnitId,
+            'نوع ارسال': 'ارسال مجدد پس از اصلاح',
+          },
+          actor: {
+            userId: actor.userId,
+            fullName: actor.fullName,
+            rankAndTitle: actor.rankAndTitle,
+            roleCode: actor.roleCode,
+            roleLabel: actor.roleLabel,
+            signatureImageUrl: actor.signatureImageUrl,
+          },
+          signedAt: '۱۴۰۵/۰۹/۲۲ — ۰۹:۱۰',
+          signatureReceiptId: `SIG-1405-${Math.floor(1000 + Math.random() * 9000)}`,
+        },
+      ],
+    };
+
+    mockDossiers = mockDossiers.map((d, i) => (i === idx ? updated : d));
+    return HttpResponse.json(updated);
+  }),
+
   http.post('/api/v1/need-requests/:id/decisions', async ({ params, request }) => {
     const idx = mockDossiers.findIndex((d) => d.id === params.id);
     if (idx === -1) {
@@ -246,24 +598,21 @@ export const handlers = [
 
     const actor = getCurrentMockUser() ?? MOCK_SOKAN_USERS[1]!;
     const nextMap: Partial<Record<WorkflowStageCode, WorkflowStageCode>> = {
-      PRIORITY_EVALUATION: 'OPERATIONAL_REVIEW',
-      OPERATIONAL_REVIEW: 'STRUCTURE_DESIGN',
-      STRUCTURE_DESIGN: 'STRUCTURE_APPROVAL',
-      STRUCTURE_APPROVAL: 'DOCUMENT_COMPLETION',
-      DOCUMENT_COMPLETION: 'SUPPLY_DOSSIER_COMMITTEE',
-      SUPPLY_DOSSIER_COMMITTEE: current.requiresJahadVerification
-        ? 'JAHAD_VERIFICATION'
-        : 'SUPPORT_COMPLIANCE',
-      JAHAD_VERIFICATION: 'SUPPORT_COMPLIANCE',
-      SUPPORT_COMPLIANCE: 'READY_FOR_CONTRACT',
+      EVALUATION_PRIORITIZATION: 'OPERATIONAL_COMPLIANCE',
+      OPERATIONAL_COMPLIANCE: 'STRUCTURE_REVIEW',
+      STRUCTURE_REVIEW: 'STRUCTURE_APPROVAL_PLANNING',
+      STRUCTURE_APPROVAL_PLANNING: 'FINAL_OPERATIONAL_APPROVAL',
+      FINAL_OPERATIONAL_APPROVAL: 'DOCUMENT_COMPLETION',
+      DOCUMENT_COMPLETION: 'TECHNICAL_LIAISON_REVIEW',
+      TECHNICAL_LIAISON_REVIEW: 'PHASE1_COMPLETED',
     };
 
-    const nextStage = nextMap[current.currentStage] ?? 'READY_FOR_CONTRACT';
+    const nextStage = nextMap[current.currentStage] ?? 'PHASE1_COMPLETED';
     const updated: NeedRequestDossier = {
       ...current,
       lockVersion: current.lockVersion + 1,
       currentStage: nextStage,
-      status: nextStage === 'READY_FOR_CONTRACT' ? 'READY_FOR_CONTRACT' : 'IN_PROGRESS',
+      status: nextStage === 'PHASE1_COMPLETED' ? 'READY_FOR_CONTRACT' : 'IN_PROGRESS',
       submissions: [
         ...current.submissions,
         {

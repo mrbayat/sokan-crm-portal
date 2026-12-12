@@ -30,15 +30,17 @@ import {
 } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { sessionQueryOptions } from '@/features/auth';
 import { JalaliDatePicker } from '@/shared/components/JalaliDatePicker';
 import { NumericInput } from '@/shared/components/NumericInput';
 import { dayjs } from '@/shared/utils/date';
 import {
+  needRequestDetailQueryOptions,
   needRequestLookupsQueryOptions,
   needRequestsListQueryOptions,
   useCreateNeedRequestMutation,
+  useResubmitNeedRequestMutation,
 } from '../api/needRequestApi';
 import { SignatureModal } from '../components/SignatureModal';
 import {
@@ -56,6 +58,7 @@ import {
   formatFileSize,
   formatRial,
   getJalaliIntervalInfo,
+  getStageMeta,
   ITEM_UNIT_OPTIONS,
   parseJalaliDateString,
   rialToPersianWords,
@@ -105,6 +108,8 @@ export function CreateNeedRequestPage() {
   const { t } = useTranslation('common');
   const { message } = App.useApp();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const resubmitId = searchParams.get('resubmit') ?? '';
   const [form] = Form.useForm<WizardFormValues>();
 
   const [step, setStep] = useState(0);
@@ -114,7 +119,21 @@ export function CreateNeedRequestPage() {
   const sessionQuery = useQuery(sessionQueryOptions);
   const lookupsQuery = useQuery(needRequestLookupsQueryOptions);
   const listQuery = useQuery(needRequestsListQueryOptions);
+  const resubmitQuery = useQuery(needRequestDetailQueryOptions(resubmitId));
   const createMutation = useCreateNeedRequestMutation();
+  const resubmitMutation = useResubmitNeedRequestMutation(resubmitId);
+
+  const returnedDossier =
+    resubmitId && resubmitQuery.data?.status === 'RETURNED' ? resubmitQuery.data : null;
+  const stage2ReturnReason = returnedDossier
+    ? ([...returnedDossier.submissions]
+        .reverse()
+        .find((s) => s.stage === 'EVALUATION_PRIORITIZATION' && s.decision === 'RETURN')
+        ?.evaluationData?.finalOpinion ??
+      [...returnedDossier.submissions].reverse().find((s) => s.decision === 'RETURN')
+        ?.returnSummary ??
+      null)
+    : null;
 
   const user = sessionQuery.data ?? null;
   const lookups = lookupsQuery.data;
@@ -252,6 +271,21 @@ export function CreateNeedRequestPage() {
       return;
     }
 
+    if (returnedDossier) {
+      const updated = await resubmitMutation.mutateAsync({
+        title: parsed.data.title,
+        initialDescription: parsed.data.initialDescription,
+        necessity: parsed.data.necessity,
+        lockVersion: returnedDossier.lockVersion,
+      });
+      setSignModalOpen(false);
+      message.success(
+        t('phase1.common.submitSuccess', { stage: getStageMeta(updated.currentStage).title }),
+      );
+      void navigate(`/need-requests/${updated.id}`);
+      return;
+    }
+
     const created = await createMutation.mutateAsync(parsed.data);
     setSignModalOpen(false);
     message.success(`درخواست ${created.trackingCode} با امضای الکترونیکی ثبت شد.`);
@@ -296,6 +330,15 @@ export function CreateNeedRequestPage() {
           <span>{t('wizard.cancel')}</span>
         </button>
       </header>
+
+      {returnedDossier && stage2ReturnReason ? (
+        <Alert
+          type="warning"
+          showIcon
+          title={t('phase1.tabs.returned')}
+          description={stage2ReturnReason}
+        />
+      ) : null}
 
       <div className="sokan-wiz-grid">
         <aside className="sokan-card lg:sticky lg:top-[88px]">

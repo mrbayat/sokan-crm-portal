@@ -66,10 +66,6 @@ export function SignatureModal({
         </div>
 
         <div className="flex flex-wrap items-center gap-4 rounded-[18px] border border-border-base bg-bg-subtle p-4">
-          <div className="sokan-seal h-[68px] w-[68px] whitespace-pre-line text-[9px]">
-            {'سُکان\nامضای\nدیجیتال'}
-          </div>
-
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="text-[15px] font-bold text-text-primary">{user.fullName}</div>
             <div className="text-[12.5px] text-text-secondary">

@@ -154,7 +154,7 @@ export function StageProgressSegments({ dossier }: { dossier: NeedRequestDossier
       {WORKFLOW_STAGES.map((st) => {
         const visual = getStepVisualState(dossier, st);
         let cls = '';
-        if (terminal && st.code !== 'JAHAD_VERIFICATION') {
+        if (terminal) {
           cls = 'on';
         } else if (visual.status === 'done') {
           cls = 'on';

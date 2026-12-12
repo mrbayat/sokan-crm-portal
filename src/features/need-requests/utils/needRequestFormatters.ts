@@ -3,11 +3,15 @@ import type {
   CostEstimateMode,
   DiscoveryChannel,
   DomesticSupplierType,
+  DossierStatus,
+  EvaluationDecision,
+  ImportanceLevel,
   ItemUnit,
   NeedDocumentType,
   NeedRequestDossier,
   NeedRequestItem,
   NeedUrgency,
+  PriorityRank,
   PurchaseType,
   WorkflowStageCode,
 } from '../schemas/needRequestSchemas';
@@ -207,83 +211,82 @@ export const WORKFLOW_STAGES: WorkflowStageMeta[] = [
   {
     num: 1,
     code: 'NEED_REGISTRATION',
-    title: 'ثبت درخواست نیاز',
-    short: 'ثبت نیاز',
+    title: 'ثبت درخواست',
+    short: 'ثبت درخواست',
     role: 'ROLE_APPLICANT_UNIT',
     roleLabel: 'یگان متقاضی',
     isRequesterAction: true,
   },
   {
     num: 2,
-    code: 'PRIORITY_EVALUATION',
+    code: 'EVALUATION_PRIORITIZATION',
     title: 'ارزیابی و اولویت‌بندی',
-    short: 'اولویت‌بندی',
+    short: 'ارزیابی و اولویت‌بندی',
     role: 'ROLE_OPERATIONS_DEP',
     roleLabel: 'معاونت عملیات',
     isRequesterAction: false,
   },
   {
     num: 3,
-    code: 'OPERATIONAL_REVIEW',
-    title: 'بررسی عملیاتی نیاز',
-    short: 'بررسی عملیاتی',
+    code: 'OPERATIONAL_COMPLIANCE',
+    title: 'انطباق عملیاتی',
+    short: 'انطباق عملیاتی',
     role: 'ROLE_OPERATIONS_DEP',
     roleLabel: 'معاونت عملیات',
     isRequesterAction: false,
   },
   {
     num: 4,
-    code: 'STRUCTURE_DESIGN',
-    title: 'بررسی و طراحی ساختار',
-    short: 'طراحی ساختار',
+    code: 'STRUCTURE_REVIEW',
+    title: 'بررسی ساختار',
+    short: 'بررسی ساختار',
     role: 'ROLE_PLAN_BUDGET_DEP',
-    roleLabel: 'معاونت طرح و برنامه',
+    roleLabel: 'معاونت طرح و برنامه و بودجه نیرو',
     isRequesterAction: false,
   },
   {
     num: 5,
-    code: 'STRUCTURE_APPROVAL',
-    title: 'تأیید نهایی ساختار',
+    code: 'STRUCTURE_APPROVAL_PLANNING',
+    title: 'تأیید ساختار معاون طرح و برنامه',
     short: 'تأیید ساختار',
+    role: 'ROLE_PLAN_BUDGET_DEP',
+    roleLabel: 'معاونت طرح و برنامه و بودجه نیرو',
+    isRequesterAction: false,
+  },
+  {
+    num: 6,
+    code: 'FINAL_OPERATIONAL_APPROVAL',
+    title: 'تأیید انطباق / تأیید ساختار معاون عملیات',
+    short: 'تأیید نهایی عملیات',
     role: 'ROLE_OPERATIONS_DEP',
     roleLabel: 'معاونت عملیات',
     isRequesterAction: false,
   },
   {
-    num: 6,
+    num: 7,
     code: 'DOCUMENT_COMPLETION',
-    title: 'تکمیل مدارک و پیوست فنی',
+    title: 'تکمیل مدارک توسط یگان متقاضی',
     short: 'تکمیل مدارک',
     role: 'ROLE_APPLICANT_UNIT',
     roleLabel: 'یگان متقاضی',
     isRequesterAction: true,
   },
   {
-    num: 7,
-    code: 'SUPPLY_DOSSIER_COMMITTEE',
-    title: 'تشکیل پرونده و کمیته تخصصی',
-    short: 'پرونده و کمیته',
-    role: 'ROLE_LOGISTICS_CMD',
-    roleLabel: 'فرماندهی آماد و پشتیبانی',
-    isRequesterAction: false,
-  },
-  {
     num: 8,
-    code: 'JAHAD_VERIFICATION',
-    title: 'نظریه جهاد خودکفایی',
-    short: 'جهاد خودکفایی',
-    role: 'ROLE_RND_ORG',
-    roleLabel: 'سازمان تحقیقات و جهاد',
+    code: 'TECHNICAL_LIAISON_REVIEW',
+    title: 'رابط فنی تخصصی',
+    short: 'رابط فنی تخصصی',
+    role: 'ROLE_LOGISTICS_DEP',
+    roleLabel: 'معاونت آماد و پشتیبانی',
     isRequesterAction: false,
-    conditional: true,
   },
   {
     num: 9,
-    code: 'SUPPORT_COMPLIANCE',
-    title: 'بررسی انطباق و ارجاع تخصصی',
-    short: 'انطباق معاونت آماد',
+    code: 'PHASE1_COMPLETED',
+    title: 'تکمیل فاز اول',
+    short: 'تکمیل فاز اول',
     role: 'ROLE_LOGISTICS_DEP',
-    roleLabel: 'معاونت آماد و پشتیبانی',
+    roleLabel: 'تکمیل فرآیند فاز اول',
     isRequesterAction: false,
   },
 ];
@@ -292,11 +295,19 @@ export const STAGE_MAP = Object.fromEntries(WORKFLOW_STAGES.map((s) => [s.code, 
   Record<WorkflowStageCode, WorkflowStageMeta>
 >;
 
-const TERMINAL_STAGES: WorkflowStageCode[] = [
-  'READY_FOR_CONTRACT',
-  'ARCHIVED_IN_DATABASE',
-  'FULFILLED_FROM_STOCK',
-];
+/** Role-based menu & stage permissions matching `navByRole` in docs/project-document.md v2.2.0 */
+export const NAV_STAGES_BY_ROLE: Partial<Record<SokanRoleCode, readonly WorkflowStageCode[]>> = {
+  ROLE_APPLICANT_UNIT: ['NEED_REGISTRATION', 'DOCUMENT_COMPLETION'],
+  ROLE_OPERATIONS_DEP: [
+    'EVALUATION_PRIORITIZATION',
+    'OPERATIONAL_COMPLIANCE',
+    'FINAL_OPERATIONAL_APPROVAL',
+  ],
+  ROLE_PLAN_BUDGET_DEP: ['STRUCTURE_REVIEW', 'STRUCTURE_APPROVAL_PLANNING'],
+  ROLE_LOGISTICS_DEP: ['TECHNICAL_LIAISON_REVIEW'],
+};
+
+const TERMINAL_STAGES: WorkflowStageCode[] = ['PHASE1_COMPLETED'];
 
 export function isTerminalStage(code: WorkflowStageCode): boolean {
   return TERMINAL_STAGES.includes(code);
@@ -308,41 +319,67 @@ export function getStageMeta(code: WorkflowStageCode): {
   short: string;
   roleLabel: string;
 } {
-  if (code === 'READY_FOR_CONTRACT') {
+  if (code === 'PHASE1_COMPLETED') {
     return {
-      num: 10,
-      title: 'آماده تشکیل قرارداد (فاز ۲)',
-      short: 'فاز ۲',
-      roleLabel: 'مدنت / مدجام',
+      num: 9,
+      title: 'تکمیل فاز اول',
+      short: 'تکمیل فاز اول',
+      roleLabel: 'تکمیل فرآیند فاز اول',
     };
-  }
-  if (code === 'ARCHIVED_IN_DATABASE') {
-    return {
-      num: 0,
-      title: 'بایگانی‌شده در پایگاه اطلاعاتی',
-      short: 'پایگاه اطلاعاتی',
-      roleLabel: 'آرشیو',
-    };
-  }
-  if (code === 'FULFILLED_FROM_STOCK') {
-    return { num: 10, title: 'تأمین‌شده از موجودی انبار', short: 'انبار', roleLabel: 'مختومه' };
   }
   return STAGE_MAP[code] ?? { num: 1, title: code, short: code, roleLabel: 'نامشخص' };
 }
 
+export function getStageReadOnlyMessage(
+  dossier: Pick<NeedRequestDossier, 'currentStage' | 'status'>,
+): string {
+  const meta = getStageMeta(dossier.currentStage);
+  const owner =
+    dossier.status === 'REJECTED'
+      ? 'مختومه'
+      : dossier.status === 'COMPLETED' || dossier.currentStage === 'PHASE1_COMPLETED'
+        ? 'تکمیل فرآیند فاز اول'
+        : meta.roleLabel;
+  return `این پرونده در مرحله «${meta.title}» قرار دارد و برای واحد «${owner}» ارسال شده است. فرم این مرحله در حالت فقط‌خواندنی است.`;
+}
+
+export function isDossierRelatedToUser(
+  dossier: Pick<NeedRequestDossier, 'currentStage' | 'createdByUserId' | 'submissions'>,
+  user: AuthUser | null | undefined,
+): boolean {
+  if (!user) return false;
+  if (dossier.createdByUserId === user.userId) return true;
+  const stage = STAGE_MAP[dossier.currentStage];
+  if (stage?.role === user.roleCode) return true;
+  return dossier.submissions.some(
+    (s) => s.actor.roleCode === user.roleCode || s.actor.userId === user.userId,
+  );
+}
+
 export function canUserActOnDossier(
-  dossier: Pick<NeedRequestDossier, 'currentStage' | 'createdByUserId'>,
+  dossier: Pick<NeedRequestDossier, 'currentStage' | 'createdByUserId'> &
+    Partial<Pick<NeedRequestDossier, 'status'>>,
   user: AuthUser | null | undefined,
 ): { allowed: boolean; reason: string } {
+  const readOnlyMsg = getStageReadOnlyMessage({
+    currentStage: dossier.currentStage,
+    status: dossier.status ?? 'IN_PROGRESS',
+  });
   if (!user || isTerminalStage(dossier.currentStage)) {
-    return { allowed: false, reason: 'پرونده در وضعیت پایانی است.' };
+    return { allowed: false, reason: readOnlyMsg };
+  }
+  if (
+    dossier.status === 'REJECTED' ||
+    dossier.status === 'COMPLETED' ||
+    dossier.status === 'CLOSED_BY_STOCK' ||
+    dossier.status === 'ARCHIVED' ||
+    dossier.status === 'READY_FOR_CONTRACT'
+  ) {
+    return { allowed: false, reason: readOnlyMsg };
   }
   const stage = STAGE_MAP[dossier.currentStage];
   if (!stage || stage.role !== user.roleCode) {
-    return {
-      allowed: false,
-      reason: `نوبت اقدام این مرحله بر عهده «${stage?.roleLabel ?? '—'}» است.`,
-    };
+    return { allowed: false, reason: readOnlyMsg };
   }
   if (!stage.isRequesterAction && dossier.createdByUserId === user.userId) {
     return {
@@ -367,16 +404,10 @@ export function getStepVisualState(
 } {
   const subs = dossier.submissions.filter((s) => s.stage === step.code);
   const rev = subs.length ? Math.max(...subs.map((s) => s.revision)) : 0;
-  if (
-    step.code === 'JAHAD_VERIFICATION' &&
-    !dossier.requiresJahadVerification &&
-    (dossier.currentStage === 'SUPPORT_COMPLIANCE' || isTerminalStage(dossier.currentStage))
-  ) {
-    return { status: 'skipped', rev: 0, clickable: false };
-  }
   if (dossier.currentStage === step.code) {
     return {
-      status: dossier.status === 'RETURNED' ? 'returned' : 'active',
+      status:
+        dossier.status === 'RETURNED' || dossier.status === 'REJECTED' ? 'returned' : 'active',
       rev,
       clickable: subs.length > 0,
     };
@@ -454,3 +485,49 @@ export const DOCUMENT_TYPE_OPTIONS: { value: NeedDocumentType; label: string }[]
   { value: 'UNIT_OFFICIAL_LETTER', label: 'نامه رسمی یگان' },
   { value: 'OTHER', label: 'سایر' },
 ];
+
+export const IMPORTANCE_LEVEL_OPTIONS: { value: ImportanceLevel; label: string }[] = [
+  { value: 'CRITICAL', label: 'حیاتی' },
+  { value: 'VERY_IMPORTANT', label: 'بسیار مهم' },
+  { value: 'MODERATELY_IMPORTANT', label: 'نسبتاً مهم' },
+  { value: 'LOW_IMPORTANCE', label: 'کم اهمیت' },
+];
+
+export const IMPORTANCE_LEVEL_LABELS: Record<ImportanceLevel, string> = {
+  CRITICAL: 'حیاتی',
+  VERY_IMPORTANT: 'بسیار مهم',
+  MODERATELY_IMPORTANT: 'نسبتاً مهم',
+  LOW_IMPORTANCE: 'کم اهمیت',
+};
+
+export const PRIORITY_RANK_OPTIONS: { value: PriorityRank; label: string }[] = [
+  { value: 'P1', label: 'اولویت ۱' },
+  { value: 'P2', label: 'اولویت ۲' },
+  { value: 'P3', label: 'اولویت ۳' },
+  { value: 'P4', label: 'اولویت ۴' },
+];
+
+export const PRIORITY_RANK_LABELS: Record<PriorityRank, string> = {
+  P1: 'اولویت ۱',
+  P2: 'اولویت ۲',
+  P3: 'اولویت ۳',
+  P4: 'اولویت ۴',
+};
+
+export const EVALUATION_DECISION_OPTIONS: { value: EvaluationDecision; label: string }[] = [
+  { value: 'APPROVE_NEXT', label: 'تأیید و ارجاع به مرحله بعد' },
+  { value: 'RETURN_FOR_REVISION', label: 'عودت جهت اصلاح' },
+  { value: 'REJECT', label: 'عدم تأیید' },
+];
+
+export const DOSSIER_STATUS_LABELS: Record<DossierStatus, string> = {
+  DRAFT: 'پیش‌نویس',
+  IN_PROGRESS: 'در جریان',
+  RETURNED: 'برگشتی',
+  APPROVED: 'تأییدشده',
+  REJECTED: 'عدم تأیید',
+  COMPLETED: 'تکمیل‌شده',
+  READY_FOR_CONTRACT: 'تکمیل‌شده',
+  CLOSED_BY_STOCK: 'مختومه',
+  ARCHIVED: 'بایگانی',
+};

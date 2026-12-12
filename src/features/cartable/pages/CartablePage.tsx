@@ -24,6 +24,7 @@ import {
   canUserActOnDossier,
   formatRial,
   getStageMeta,
+  isDossierRelatedToUser,
   isTerminalStage,
   needRequestsListQueryOptions,
   PrintPreviewModal,
@@ -41,7 +42,7 @@ import {
   StageProgressSegments,
 } from '../components/CartableVisuals';
 
-type CartableFilter = 'mine' | 'all' | 'returned' | 'late';
+type CartableFilter = 'related' | 'all' | 'awaitingMe' | 'approved' | 'returned' | 'completed';
 
 const JALALI_MONTHS = [
   'فروردین',
@@ -68,7 +69,7 @@ function getStageOwnerInitial(stageCode: NeedRequestDossier['currentStage']): st
 }
 
 function getBarToneClass(dossier: NeedRequestDossier): string {
-  if (dossier.reviewDeadline.isOverdue) return 'bg-danger';
+  if (dossier.status === 'REJECTED' || dossier.reviewDeadline.isOverdue) return 'bg-danger';
   if (dossier.status === 'RETURNED') return 'bg-warning';
   if (isTerminalStage(dossier.currentStage) || dossier.status === 'READY_FOR_CONTRACT') {
     return 'bg-success';
@@ -80,14 +81,24 @@ function getListStatusPill(
   dossier: NeedRequestDossier,
   isFa: boolean,
 ): { cls: string; label: string } {
+  if (dossier.status === 'REJECTED') {
+    return { cls: 'sokan-pill--bad', label: isFa ? 'عدم تأیید' : 'Rejected' };
+  }
   if (dossier.status === 'RETURNED') {
     return { cls: 'sokan-pill--warn', label: isFa ? 'بازگشتی' : 'Returned' };
   }
   if (dossier.reviewDeadline.isOverdue) {
     return { cls: 'sokan-pill--bad', label: isFa ? 'تأخیردار' : 'Overdue' };
   }
-  if (isTerminalStage(dossier.currentStage) || dossier.status === 'READY_FOR_CONTRACT') {
-    return { cls: 'sokan-pill--ok', label: isFa ? 'آماده قرارداد' : 'Ready' };
+  if (dossier.status === 'APPROVED') {
+    return { cls: 'sokan-pill--ok', label: isFa ? 'تأییدشده' : 'Approved' };
+  }
+  if (
+    dossier.status === 'COMPLETED' ||
+    isTerminalStage(dossier.currentStage) ||
+    dossier.status === 'READY_FOR_CONTRACT'
+  ) {
+    return { cls: 'sokan-pill--ok', label: isFa ? 'تکمیل‌شده' : 'Completed' };
   }
   if (dossier.status === 'ARCHIVED') {
     return { cls: 'sokan-pill--muted', label: isFa ? 'بایگانی' : 'Archived' };
@@ -116,12 +127,24 @@ export function CartablePage() {
   const dossiers = useMemo(() => listQuery.data ?? [], [listQuery.data]);
 
   const activeDossiers = useMemo(() => dossiers.filter((d) => d.status !== 'ARCHIVED'), [dossiers]);
+  const relatedList = useMemo(
+    () => activeDossiers.filter((d) => isDossierRelatedToUser(d, user)),
+    [activeDossiers, user],
+  );
   const mineList = useMemo(
     () => activeDossiers.filter((d) => canUserActOnDossier(d, user).allowed),
     [activeDossiers, user],
   );
+  const approvedList = useMemo(
+    () => activeDossiers.filter((d) => d.status === 'APPROVED'),
+    [activeDossiers],
+  );
   const returnedList = useMemo(
     () => activeDossiers.filter((d) => d.status === 'RETURNED'),
+    [activeDossiers],
+  );
+  const completedList = useMemo(
+    () => activeDossiers.filter((d) => d.status === 'COMPLETED' || isTerminalStage(d.currentStage)),
     [activeDossiers],
   );
   const lateList = useMemo(
@@ -141,13 +164,17 @@ export function CartablePage() {
 
   const filteredList = useMemo(() => {
     const base =
-      filter === 'mine'
-        ? mineList
-        : filter === 'returned'
-          ? returnedList
-          : filter === 'late'
-            ? lateList
-            : activeDossiers;
+      filter === 'related'
+        ? relatedList
+        : filter === 'awaitingMe'
+          ? mineList
+          : filter === 'approved'
+            ? approvedList
+            : filter === 'returned'
+              ? returnedList
+              : filter === 'completed'
+                ? completedList
+                : activeDossiers;
 
     const q = searchQuery.trim().toLowerCase();
     if (!q) return base;
@@ -157,7 +184,16 @@ export function CartablePage() {
         d.trackingCode.toLowerCase().includes(q) ||
         d.applicantUnitId.toLowerCase().includes(q),
     );
-  }, [activeDossiers, filter, lateList, mineList, returnedList, searchQuery]);
+  }, [
+    activeDossiers,
+    approvedList,
+    completedList,
+    filter,
+    mineList,
+    relatedList,
+    returnedList,
+    searchQuery,
+  ]);
 
   const selectedDossier = useMemo(() => {
     if (selectedId) {
@@ -176,10 +212,12 @@ export function CartablePage() {
   const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
 
   const filterOptions: { key: CartableFilter; label: string }[] = [
-    { key: 'mine', label: t('cartable.filterMine') },
-    { key: 'all', label: t('cartable.filterAll') },
-    { key: 'returned', label: t('cartable.filterReturned') },
-    { key: 'late', label: t('cartable.filterLate') },
+    { key: 'related', label: t('phase1.tabs.related') },
+    { key: 'all', label: t('phase1.tabs.all') },
+    { key: 'awaitingMe', label: t('phase1.tabs.awaitingMe') },
+    { key: 'approved', label: t('phase1.tabs.approved') },
+    { key: 'returned', label: t('phase1.tabs.returned') },
+    { key: 'completed', label: t('phase1.tabs.completed') },
   ];
 
   const handleOpenDesk = (id: string) => {
@@ -239,8 +277,8 @@ export function CartablePage() {
       >
         <button
           type="button"
-          onClick={() => setFilter('mine')}
-          aria-pressed={filter === 'mine'}
+          onClick={() => setFilter('awaitingMe')}
+          aria-pressed={filter === 'awaitingMe'}
           className="sokan-tile sokan-tile--hero flex flex-col justify-between md:col-span-2 lg:col-span-4 lg:row-span-2"
         >
           <div className="sokan-tile-lbl flex items-center gap-2 text-[13px]">
@@ -322,8 +360,8 @@ export function CartablePage() {
 
         <button
           type="button"
-          onClick={() => setFilter('late')}
-          aria-pressed={filter === 'late'}
+          onClick={() => setFilter('completed')}
+          aria-pressed={filter === 'completed'}
           className="sokan-tile lg:col-span-3"
         >
           <div className="flex items-center gap-2 text-[13px] text-danger">

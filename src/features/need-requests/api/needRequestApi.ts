@@ -5,8 +5,10 @@ import {
   needRequestDossierSchema,
   needRequestLookupsSchema,
   type CreateNeedRequestInput,
+  type EvaluationPrioritizationInput,
   type NeedRequestDossier,
   type NeedRequestLookups,
+  type ResubmitNeedRequestInput,
   type StageDecisionInput,
 } from '../schemas/needRequestSchemas';
 
@@ -71,6 +73,75 @@ export function useSubmitStageDecisionMutation(dossierId: string) {
   return useMutation({
     mutationFn: async (input: StageDecisionInput): Promise<NeedRequestDossier> => {
       const raw = await httpClient.post<unknown>(`/need-requests/${dossierId}/decisions`, input);
+      return needRequestDossierSchema.parse(raw);
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(needRequestKeys.detail(updated.id), updated);
+      queryClient.setQueryData<NeedRequestDossier[]>(needRequestKeys.list(), (prev) =>
+        prev ? prev.map((d) => (d.id === updated.id ? updated : d)) : [updated],
+      );
+      void queryClient.invalidateQueries({ queryKey: needRequestKeys.list() });
+    },
+  });
+}
+
+export function useSubmitEvaluationPrioritizationMutation(dossierId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: EvaluationPrioritizationInput): Promise<NeedRequestDossier> => {
+      const raw = await httpClient.post<unknown>(
+        `/need-requests/${dossierId}/stages/evaluation-prioritization`,
+        input,
+      );
+      return needRequestDossierSchema.parse(raw);
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(needRequestKeys.detail(updated.id), updated);
+      queryClient.setQueryData<NeedRequestDossier[]>(needRequestKeys.list(), (prev) =>
+        prev ? prev.map((d) => (d.id === updated.id ? updated : d)) : [updated],
+      );
+      void queryClient.invalidateQueries({ queryKey: needRequestKeys.list() });
+    },
+  });
+}
+
+import {
+  STAGE_SLUG_BY_CODE,
+  type ActionablePhase1StageCode,
+} from '../schemas/stageWorkflowSchemas';
+
+export function useSubmitStageActionMutation(
+  dossierId: string,
+  stageCode: ActionablePhase1StageCode,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: Record<string, unknown>): Promise<NeedRequestDossier> => {
+      const slug = STAGE_SLUG_BY_CODE[stageCode];
+      const raw = await httpClient.post<unknown>(
+        `/need-requests/${dossierId}/stages/${slug}`,
+        payload,
+      );
+      return needRequestDossierSchema.parse(raw);
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(needRequestKeys.detail(updated.id), updated);
+      queryClient.setQueryData<NeedRequestDossier[]>(needRequestKeys.list(), (prev) =>
+        prev ? prev.map((d) => (d.id === updated.id ? updated : d)) : [updated],
+      );
+      void queryClient.invalidateQueries({ queryKey: needRequestKeys.list() });
+    },
+  });
+}
+
+export function useResubmitNeedRequestMutation(dossierId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: ResubmitNeedRequestInput): Promise<NeedRequestDossier> => {
+      const raw = await httpClient.post<unknown>(`/need-requests/${dossierId}/resubmit`, input);
       return needRequestDossierSchema.parse(raw);
     },
     onSuccess: (updated) => {

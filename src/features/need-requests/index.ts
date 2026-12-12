@@ -4,30 +4,58 @@ export {
   needRequestLookupsQueryOptions,
   needRequestsListQueryOptions,
   useCreateNeedRequestMutation,
+  useResubmitNeedRequestMutation,
+  useSubmitStageActionMutation,
   useSubmitStageDecisionMutation,
 } from './api/needRequestApi';
+export { Phase1CompletedView } from './components/Phase1CompletedView';
 export { PrintPreviewModal } from './components/PrintPreviewModal';
+export { StageWorkflowForm } from './components/StageWorkflowForm';
 export { INITIAL_NEED_REQUEST_DOSSIERS } from './data/mockNeedRequests';
 export { CreateNeedRequestPage } from './pages/CreateNeedRequestPage';
 export { NeedRequestDecisionPage } from './pages/NeedRequestDecisionPage';
+export { StageQuestionsService } from './services/stageQuestionsService';
 export type {
   CreateNeedRequestInput,
+  DossierStatus,
+  EvaluationData,
+  EvaluationDecision,
+  EvaluationPrioritizationInput,
+  ImportanceLevel,
   NeedRequestAttachment,
   NeedRequestDossier,
   NeedRequestItem,
   NeedRequestLookups,
+  PriorityRank,
+  QuestionAnswer,
+  ResubmitNeedRequestInput,
   WorkflowStageCode,
 } from './schemas/needRequestSchemas';
+export {
+  STAGE_FORM_CONFIGS,
+  STAGE_SCHEMA_BY_CODE,
+  STAGE_SLUG_BY_CODE,
+  type ActionablePhase1StageCode,
+} from './schemas/stageWorkflowSchemas';
 export {
   canUserActOnDossier,
   DOCUMENT_TYPE_OPTIONS,
   DOMESTIC_SUPPLIER_LABELS,
+  DOSSIER_STATUS_LABELS,
+  EVALUATION_DECISION_OPTIONS,
   formatFileSize,
   formatRial,
   getJalaliIntervalInfo,
   getStageMeta,
+  getStageReadOnlyMessage,
   getStepVisualState,
+  IMPORTANCE_LEVEL_LABELS,
+  IMPORTANCE_LEVEL_OPTIONS,
+  isDossierRelatedToUser,
   isTerminalStage,
+  NAV_STAGES_BY_ROLE,
+  PRIORITY_RANK_LABELS,
+  PRIORITY_RANK_OPTIONS,
   PURCHASE_TYPE_LABELS,
   rialToPersianWords,
   TODAY_JALALI,

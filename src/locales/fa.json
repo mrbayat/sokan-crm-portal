@@ -76,7 +76,9 @@
     "necessityMin": "علت و ضرورت درخواست باید حداقل ۵ کاراکتر باشد.",
     "invalidDate": "فرمت تاریخ معتبر نیست.",
     "pastDateNotAllowed": "انتخاب تاریخ گذشته مجاز نیست.",
-    "minOneItem": "ثبت حداقل یک قلم الزامی است."
+    "minOneItem": "ثبت حداقل یک قلم الزامی است.",
+    "priorityRankRequired": "انتخاب اولویت پیشنهادی در حالت تأیید الزامی است.",
+    "finalOpinionMin": "نظریه نهایی باید حداقل ۵ کاراکتر باشد."
   },
   "auth": {
     "title": "ورود به میز کار",
@@ -318,5 +320,161 @@
     "colType": "نوع مدرک",
     "colSize": "حجم و نسخه",
     "empty": "سندی با این فیلتر یافت نشد"
+  },
+  "phase1": {
+    "stages": {
+      "NEED_REGISTRATION": "ثبت درخواست",
+      "EVALUATION_PRIORITIZATION": "ارزیابی و اولویت‌بندی",
+      "OPERATIONAL_COMPLIANCE": "انطباق عملیاتی",
+      "STRUCTURE_REVIEW": "بررسی ساختار",
+      "STRUCTURE_APPROVAL_PLANNING": "تأیید ساختار معاون طرح و برنامه",
+      "FINAL_OPERATIONAL_APPROVAL": "تأیید انطباق / تأیید ساختار معاون عملیات",
+      "DOCUMENT_COMPLETION": "تکمیل مدارک توسط یگان متقاضی",
+      "TECHNICAL_LIAISON_REVIEW": "رابط فنی تخصصی",
+      "PHASE1_COMPLETED": "تکمیل فاز اول"
+    },
+    "owners": {
+      "COMPLETED": "تکمیل فرآیند فاز اول"
+    },
+    "tabs": {
+      "related": "درخواست‌های مرتبط با واحد من",
+      "all": "همه درخواست‌ها",
+      "awaitingMe": "در انتظار اقدام من",
+      "approved": "تأییدشده",
+      "returned": "برگشتی",
+      "completed": "تکمیل‌شده"
+    },
+    "readOnlyMessage": "این پرونده در مرحله «{{stage}}» قرار دارد و برای واحد «{{owner}}» ارسال شده است. فرم این مرحله در حالت فقط‌خواندنی است.",
+    "btnSubmitAndRefer": "ثبت نظریه و ارجاع ←",
+    "btnFinalApprove": "ثبت تأیید نهایی و ارسال به یگان",
+    "btnSubmitDocs": "ثبت مدارک و ارسال به رابط فنی",
+    "common": {
+      "sectionTitle": "نظریه نهایی و تصمیم این واحد",
+      "finalOpinion": "نظریه نهایی / جمع‌بندی کارشناس",
+      "actionResult": "نتیجه اقدام",
+      "actionOptions": {
+        "APPROVE_NEXT": "تأیید و ارجاع به مرحله بعد",
+        "RETURN_FOR_REVISION": "عودت جهت اصلاح",
+        "REJECT": "عدم تأیید"
+      },
+      "selectPlaceholder": "انتخاب کنید…",
+      "textPlaceholder": "متن را وارد کنید…",
+      "conflictError": "پرونده توسط کاربر دیگری تغییر یافته است. لطفاً صفحه را تازه‌سازی کنید.",
+      "validationError": "تکمیل فیلدهای اجباری الزامی است.",
+      "unknownError": "خطا در ثبت اطلاعات. مجدداً تلاش کنید.",
+      "refreshDossier": "تازه‌سازی پرونده",
+      "submitSuccess": "ثبت شد و پرونده به مرحله «{{stage}}» منتقل گردید."
+    },
+    "step2": {
+      "sectionCriteria": "ارزیابی معیارها",
+      "operationalNeedLevel": "ضرورت عملیاتی",
+      "missionImportanceLevel": "اهمیت مأموریتی",
+      "suggestedPriorityRank": "رتبه اولویت پیشنهادی",
+      "evaluationJustification": "توجیه ارزیابی",
+      "sectionQuestions": "پرسش‌های ارزیابی و اولویت‌بندی",
+      "evalQ1": "علت درخواست اضافه شدن، ارتقاء یا بهینه‌سازی این محصول به بدنه سازمان و مأموریت آن چیست؟",
+      "evalQ2": "تعداد مورد نیاز و محل دقیق استفاده محصول چیست؟",
+      "evalQ3": "انطباق محصول با الگوی مصوب یا مطالبات عملیاتی ستاد کل چگونه است؟",
+      "evalQ4": "درجه اهمیت محصول در راستای توان عملیاتی و مقابله با تهدیدها چیست؟",
+      "importance": {
+        "CRITICAL": "حیاتی",
+        "VERY_IMPORTANT": "بسیار مهم",
+        "MODERATELY_IMPORTANT": "نسبتاً مهم",
+        "LOW_IMPORTANCE": "کم اهمیت"
+      },
+      "priority": {
+        "P1": "اولویت ۱",
+        "P2": "اولویت ۲",
+        "P3": "اولویت ۳",
+        "P4": "اولویت ۴"
+      }
+    },
+    "step3": {
+      "sectionTitle": "فرم انطباق عملیاتی معاونت عملیات",
+      "complianceQ1": "علت درخواست اضافه شدن و یا ارتقاء و بهینه‌سازی این محصول به بدنه سازمان و مأموریت آن چیست؟",
+      "complianceQ2": "تعداد مورد نیاز و محل دقیق استفاده محصول؟",
+      "generalStaffAlignment": "انطباق محصول با الگوی مصوب یا مطالبات عملیاتی ستاد کل؟",
+      "generalStaffOptions": {
+        "ALIGNED": "منطبق",
+        "NOT_ALIGNED": "عدم انطباق",
+        "NEEDS_REVISION": "نیازمند اصلاح"
+      },
+      "operationalImportance": "درجه اهمیت محصول در راستای توان عملیاتی و مقابله با تهدیدها؟",
+      "importanceOptions": {
+        "CRITICAL": "حیاتی",
+        "VERY_IMPORTANT": "بسیار مهم",
+        "IMPORTANT": "مهم",
+        "LOW_IMPORTANCE": "کم اهمیت"
+      },
+      "operationalImpactPercent": "درصد تأثیر بر توان عملیاتی"
+    },
+    "step4": {
+      "sectionTitle": "بررسی ساختار و سازمان",
+      "designedStructureSummary": "ساختار / سازمان طراحی‌شده؛ رکن یا یگان بهره‌بردار و محل استقرار چیست؟",
+      "structureApprovalRef": "شماره و تاریخ مستند / مصوبه ساختاری",
+      "proposedDeploymentLocation": "محل استقرار پیشنهادی",
+      "proposedOrganization": "ساختار و سازمان پیشنهادی"
+    },
+    "step5": {
+      "sectionTitle": "تأیید ساختار معاون طرح و برنامه",
+      "coversOperationalNeed": "آیا ساختار و سازمان طراحی‌شده، نیاز عملیاتی تأییدشده و مأموریت مورد نظر را پوشش می‌دهد؟",
+      "coversOptions": {
+        "YES": "بله",
+        "NO": "خیر",
+        "NEEDS_REVISION": "نیازمند اصلاح"
+      },
+      "beneficiaryAndDeploymentConfirm": "آیا رکن / یگان بهره‌بردار، محل استقرار و نحوه به‌کارگیری پیشنهادی مشخص و تأیید است؟",
+      "planningDeputyOpinion": "نظریه معاون طرح و برنامه و بودجه نیرو"
+    },
+    "step6": {
+      "sectionCompliance": "تأیید انطباق عملیاتی",
+      "complianceApprovalResult": "نتیجه تأیید انطباق عملیاتی",
+      "complianceApprovalOpinion": "نظریه معاون عملیات درباره انطباق عملیاتی",
+      "sectionStructure": "تأیید ساختار معاون طرح و برنامه",
+      "structureApprovalResult": "نتیجه تأیید ساختار معاون طرح و برنامه",
+      "structureApprovalOpinion": "نظریه معاون عملیات درباره ساختار تأییدشده",
+      "approvalOptions": {
+        "APPROVED": "تأیید",
+        "NOT_APPROVED": "عدم تأیید",
+        "NEEDS_REVISION": "نیازمند اصلاح"
+      },
+      "operationsFinalDecision": "تصمیم نهایی معاون عملیات",
+      "finalDecisionOptions": {
+        "APPROVE_TO_UNIT": "تأیید نهایی و بازگشت به یگان متقاضی جهت تکمیل مدارک",
+        "RETURN_TO_PLANNING": "عودت به معاونت طرح و برنامه",
+        "RETURN_TO_COMPLIANCE": "عودت به مرحله انطباق عملیاتی",
+        "REJECT": "عدم تأیید"
+      }
+    },
+    "step7": {
+      "sectionTitle": "تکمیل مدارک توسط یگان متقاضی",
+      "supplementaryNotes": "توضیحات تکمیلی یگان متقاضی",
+      "attachments": "بارگذاری مدارک تکمیلی (امکان انتخاب چند فایل)",
+      "uploadButton": "انتخاب فایل‌ها",
+      "attachmentHint": "فرمت‌های مجاز: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG",
+      "attachmentInvalidExt": "فرمت فایل انتخاب‌شده مجاز نیست.",
+      "attachmentTooLarge": "حجم فایل نباید بیشتر از ۲۰ مگابایت باشد."
+    },
+    "step8": {
+      "sectionTitle": "بررسی فنی تخصصی معاونت آماد",
+      "technicalAnnexAligned": "آیا پیوست‌ها و مشخصات فنی با نیاز تأییدشده و ساختار مصوب انطباق دارد؟",
+      "technicalNotesAndDiscrepancies": "توضیحات فنی و مغایرت‌های احتمالی",
+      "itemsAndQuantitiesClear": "اقلام، مقادیر و خروجی‌های مورد نیاز به‌صورت روشن و قابل ردیابی مشخص شده‌اند؟",
+      "deliveryCriteriaClear": "معیارهای تحویل و پذیرش هر قلم / محصول / خروجی روشن است؟",
+      "costEstimateBasisSufficient": "مستندات و مبانی برآورد قیمت برای ادامه گردش قرارداد کفایت دارد؟",
+      "clarityOptions": {
+        "YES": "بله",
+        "NO": "خیر",
+        "NEEDS_COMPLETION": "نیازمند تکمیل"
+      }
+    },
+    "step9": {
+      "bannerTitle": "تکمیل فاز اول",
+      "bannerSub": "تکمیل فرآیند فاز اول",
+      "historyTitle": "سوابق کامل مراحل ۱ تا ۸",
+      "itemsTitle": "جدول ریز اقلام",
+      "attachmentsTitle": "مدارک پیوست‌شده",
+      "noAttachments": "مدرکی پیوست نشده است."
+    }
   }
 }

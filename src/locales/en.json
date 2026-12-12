@@ -76,7 +76,9 @@
     "necessityMin": "Necessity must be at least 5 characters.",
     "invalidDate": "Invalid date format.",
     "pastDateNotAllowed": "Past dates are not allowed.",
-    "minOneItem": "At least one item is required."
+    "minOneItem": "At least one item is required.",
+    "priorityRankRequired": "Suggested priority rank is required when approving.",
+    "finalOpinionMin": "Final opinion must be at least 5 characters."
   },
   "auth": {
     "title": "Sign in to Workspace",
@@ -318,5 +320,161 @@
     "colType": "Document Type",
     "colSize": "Size & Version",
     "empty": "No documents match this filter"
+  },
+  "phase1": {
+    "stages": {
+      "NEED_REGISTRATION": "Need Registration",
+      "EVALUATION_PRIORITIZATION": "Evaluation & Prioritization",
+      "OPERATIONAL_COMPLIANCE": "Operational Compliance",
+      "STRUCTURE_REVIEW": "Structure Review",
+      "STRUCTURE_APPROVAL_PLANNING": "Planning Deputy Structure Approval",
+      "FINAL_OPERATIONAL_APPROVAL": "Operations Deputy Final Approval",
+      "DOCUMENT_COMPLETION": "Document Completion by Applicant Unit",
+      "TECHNICAL_LIAISON_REVIEW": "Technical Liaison Review",
+      "PHASE1_COMPLETED": "Phase 1 Completed"
+    },
+    "owners": {
+      "COMPLETED": "Phase 1 Process Completed"
+    },
+    "tabs": {
+      "related": "Related to My Unit",
+      "all": "All Requests",
+      "awaitingMe": "Awaiting My Action",
+      "approved": "Approved",
+      "returned": "Returned",
+      "completed": "Completed"
+    },
+    "readOnlyMessage": "This dossier is currently at stage \"{{stage}}\" and assigned to \"{{owner}}\". This form is read-only.",
+    "btnSubmitAndRefer": "Submit Opinion & Refer",
+    "btnFinalApprove": "Submit Final Approval & Send to Unit",
+    "btnSubmitDocs": "Submit Documents & Send to Technical Liaison",
+    "common": {
+      "sectionTitle": "Final Opinion & Unit Decision",
+      "finalOpinion": "Final Opinion / Expert Summary",
+      "actionResult": "Action Result",
+      "actionOptions": {
+        "APPROVE_NEXT": "Approve & Refer to Next Stage",
+        "RETURN_FOR_REVISION": "Return for Revision",
+        "REJECT": "Reject"
+      },
+      "selectPlaceholder": "Select…",
+      "textPlaceholder": "Enter text…",
+      "conflictError": "Dossier was modified by another user. Please refresh.",
+      "validationError": "Please complete all required fields.",
+      "unknownError": "Failed to save stage submission. Please try again.",
+      "refreshDossier": "Refresh Dossier",
+      "submitSuccess": "Saved and moved to \"{{stage}}\"."
+    },
+    "step2": {
+      "sectionCriteria": "Criteria Evaluation",
+      "operationalNeedLevel": "Operational Necessity",
+      "missionImportanceLevel": "Mission Importance",
+      "suggestedPriorityRank": "Suggested Priority Rank",
+      "evaluationJustification": "Evaluation Justification",
+      "sectionQuestions": "Evaluation & Prioritization Questions",
+      "evalQ1": "Reason for adding, upgrading, or optimizing this product for the organization and its mission?",
+      "evalQ2": "Required quantity and exact usage location of the product?",
+      "evalQ3": "How does the product align with the approved model or General Staff operational demands?",
+      "evalQ4": "Level of importance for operational capability and countering threats?",
+      "importance": {
+        "CRITICAL": "Critical",
+        "VERY_IMPORTANT": "Very Important",
+        "MODERATELY_IMPORTANT": "Moderately Important",
+        "LOW_IMPORTANCE": "Low Importance"
+      },
+      "priority": {
+        "P1": "Priority 1",
+        "P2": "Priority 2",
+        "P3": "Priority 3",
+        "P4": "Priority 4"
+      }
+    },
+    "step3": {
+      "sectionTitle": "Operations Deputy Compliance Form",
+      "complianceQ1": "Reason for adding, upgrading, or optimizing this product for the organization and its mission?",
+      "complianceQ2": "Required quantity and exact usage location?",
+      "generalStaffAlignment": "Alignment with approved model or General Staff demands?",
+      "generalStaffOptions": {
+        "ALIGNED": "Aligned",
+        "NOT_ALIGNED": "Not Aligned",
+        "NEEDS_REVISION": "Needs Revision"
+      },
+      "operationalImportance": "Importance level for operational capability and countering threats?",
+      "importanceOptions": {
+        "CRITICAL": "Critical",
+        "VERY_IMPORTANT": "Very Important",
+        "IMPORTANT": "Important",
+        "LOW_IMPORTANCE": "Low Importance"
+      },
+      "operationalImpactPercent": "Operational Capability Impact (%)"
+    },
+    "step4": {
+      "sectionTitle": "Structure & Organization Review",
+      "designedStructureSummary": "Designed structure/organization; operating unit and deployment location?",
+      "structureApprovalRef": "Structure Document / Resolution Number & Date",
+      "proposedDeploymentLocation": "Proposed Deployment Location",
+      "proposedOrganization": "Proposed Structure & Organization"
+    },
+    "step5": {
+      "sectionTitle": "Planning Deputy Structure Approval",
+      "coversOperationalNeed": "Does the designed structure cover the approved operational need and mission?",
+      "coversOptions": {
+        "YES": "Yes",
+        "NO": "No",
+        "NEEDS_REVISION": "Needs Revision"
+      },
+      "beneficiaryAndDeploymentConfirm": "Are the operating unit, deployment location, and proposed usage confirmed?",
+      "planningDeputyOpinion": "Planning & Budget Deputy Opinion"
+    },
+    "step6": {
+      "sectionCompliance": "Operational Compliance Approval",
+      "complianceApprovalResult": "Operational Compliance Approval Result",
+      "complianceApprovalOpinion": "Operations Deputy Opinion on Operational Compliance",
+      "sectionStructure": "Planning Deputy Structure Approval",
+      "structureApprovalResult": "Planning Deputy Structure Approval Result",
+      "structureApprovalOpinion": "Operations Deputy Opinion on Approved Structure",
+      "approvalOptions": {
+        "APPROVED": "Approved",
+        "NOT_APPROVED": "Not Approved",
+        "NEEDS_REVISION": "Needs Revision"
+      },
+      "operationsFinalDecision": "Operations Deputy Final Decision",
+      "finalDecisionOptions": {
+        "APPROVE_TO_UNIT": "Final Approval & Return to Applicant Unit for Documents",
+        "RETURN_TO_PLANNING": "Return to Planning Deputy",
+        "RETURN_TO_COMPLIANCE": "Return to Operational Compliance",
+        "REJECT": "Reject"
+      }
+    },
+    "step7": {
+      "sectionTitle": "Document Completion by Applicant Unit",
+      "supplementaryNotes": "Applicant Unit Supplementary Notes",
+      "attachments": "Upload Supplementary Documents (multiple allowed)",
+      "uploadButton": "Select Files",
+      "attachmentHint": "Allowed formats: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG",
+      "attachmentInvalidExt": "File format is not allowed.",
+      "attachmentTooLarge": "File size must not exceed 20 MB."
+    },
+    "step8": {
+      "sectionTitle": "Logistics Deputy Technical Review",
+      "technicalAnnexAligned": "Do technical annexes align with the approved need and structure?",
+      "technicalNotesAndDiscrepancies": "Technical Notes & Potential Discrepancies",
+      "itemsAndQuantitiesClear": "Are items, quantities, and required outputs clearly defined?",
+      "deliveryCriteriaClear": "Are delivery and acceptance criteria clear for each item?",
+      "costEstimateBasisSufficient": "Are cost estimate documents sufficient to proceed to contract?",
+      "clarityOptions": {
+        "YES": "Yes",
+        "NO": "No",
+        "NEEDS_COMPLETION": "Needs Completion"
+      }
+    },
+    "step9": {
+      "bannerTitle": "Phase 1 Completed",
+      "bannerSub": "Phase 1 Process Completed",
+      "historyTitle": "Complete History (Stages 1 to 8)",
+      "itemsTitle": "Requested Items",
+      "attachmentsTitle": "Attached Documents",
+      "noAttachments": "No documents attached."
+    }
   }
 }

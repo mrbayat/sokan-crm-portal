@@ -1,0 +1,475 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { Route, Routes } from 'react-router';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { MOCK_SOKAN_USERS } from '@/features/auth';
+import { resetSokanMockStore } from '@/test/handlers';
+import { renderWithProviders } from '@/test/renderWithProviders';
+import { server } from '@/test/server';
+import { NeedRequestDecisionPage } from '../pages/NeedRequestDecisionPage';
+import {
+  STAGE_FORM_CONFIGS,
+  stage2InputSchema,
+  stage6InputSchema,
+  stage7InputSchema,
+} from '../schemas/stageWorkflowSchemas';
+import { StageQuestionsService } from '../services/stageQuestionsService';
+import { getStageReadOnlyMessage } from '../utils/needRequestFormatters';
+
+async function loginAs(roleCode: string) {
+  const user = MOCK_SOKAN_USERS.find((u) => u.roleCode === roleCode)!;
+  await fetch('/api/v1/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: user.username, password: user.password }),
+  });
+  return user;
+}
+
+describe('Phase 1 v2.2.0 schema & structure rules', () => {
+  it('enforces file upload ONLY in stage 7 and NO common final section in stage 7', () => {
+    for (const [code, cfg] of Object.entries(STAGE_FORM_CONFIGS)) {
+      if (code === 'DOCUMENT_COMPLETION') {
+        expect(cfg.hasFileUpload).toBe(true);
+        expect(cfg.hasCommonFinalSection).toBe(false);
+        expect(cfg.fields).toHaveLength(2);
+      } else {
+        expect(cfg.hasFileUpload).toBe(false);
+        expect(cfg.hasCommonFinalSection).toBe(true);
+      }
+    }
+  });
+
+  it('keeps suggestedPriorityRank optional in stage 2 and requires the other 9 fields', () => {
+    const validWithoutPriority = stage2InputSchema.safeParse({
+      operationalNeedLevel: 'CRITICAL',
+      missionImportanceLevel: 'VERY_IMPORTANT',
+      suggestedPriorityRank: null,
+      evaluationJustification: 'توجیه ارزیابی معتبر',
+      answers: {
+        evalQ1: 'پاسخ ۱',
+        evalQ2: 'پاسخ ۲',
+        evalQ3: 'پاسخ ۳',
+        evalQ4: 'پاسخ ۴',
+      },
+      finalOpinion: 'نظریه نهایی',
+      actionResult: 'APPROVE_NEXT',
+      lockVersion: 2,
+    });
+    expect(validWithoutPriority.success).toBe(true);
+
+    const missingJustification = stage2InputSchema.safeParse({
+      operationalNeedLevel: 'CRITICAL',
+      missionImportanceLevel: 'VERY_IMPORTANT',
+      evaluationJustification: '',
+      answers: {
+        evalQ1: 'پاسخ ۱',
+        evalQ2: 'پاسخ ۲',
+        evalQ3: 'پاسخ ۳',
+        evalQ4: 'پاسخ ۴',
+      },
+      finalOpinion: 'نظریه نهایی',
+      actionResult: 'APPROVE_NEXT',
+      lockVersion: 2,
+    });
+    expect(missingJustification.success).toBe(false);
+  });
+
+  it('allows empty optional stage 7 submission and validates stage 6 operationsFinalDecision', () => {
+    expect(stage7InputSchema.safeParse({ attachments: [], lockVersion: 1 }).success).toBe(true);
+    expect(
+      stage6InputSchema.safeParse({
+        complianceApprovalResult: 'APPROVED',
+        complianceApprovalOpinion: 'تأیید انطباق',
+        structureApprovalResult: 'APPROVED',
+        structureApprovalOpinion: 'تأیید ساختار',
+        operationsFinalDecision: 'INVALID_OPTION',
+        finalOpinion: 'نظریه نهایی',
+        actionResult: 'APPROVE_NEXT',
+        lockVersion: 6,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('loads verbatim stage 2 questions referencing بدنه سازمان', () => {
+    const q = StageQuestionsService.getQuestionsForStage('EVALUATION_PRIORITIZATION');
+    expect(q).toHaveLength(4);
+    expect(q[0]?.questionText).toContain('بدنه سازمان');
+  });
+});
+
+describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
+  beforeEach(() => {
+    resetSokanMockStore();
+  });
+
+  it('advances dossier d-101 end-to-end from Stage 2 through Stage 8 to PHASE1_COMPLETED with append-only history', async () => {
+    let lock = 2;
+
+    // Stage 2 (operations)
+    await loginAs('ROLE_OPERATIONS_DEP');
+    let res = await fetch('/api/v1/need-requests/d-101/stages/evaluation-prioritization', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        operationalNeedLevel: 'CRITICAL',
+        missionImportanceLevel: 'VERY_IMPORTANT',
+        evaluationJustification: 'توجیه کامل گام ۲',
+        answers: {
+          evalQ1: 'پاسخ ۱',
+          evalQ2: 'پاسخ ۲',
+          evalQ3: 'پاسخ ۳',
+          evalQ4: 'پاسخ ۴',
+        },
+        finalOpinion: 'تأیید گام ۲',
+        actionResult: 'APPROVE_NEXT',
+        lockVersion: lock,
+      }),
+    });
+    expect(res.status).toBe(200);
+    let data = (await res.json()) as {
+      currentStage: string;
+      status: string;
+      lockVersion: number;
+      submissions: unknown[];
+    };
+    expect(data.currentStage).toBe('OPERATIONAL_COMPLIANCE');
+    expect(data.status).toBe('IN_PROGRESS');
+    lock = data.lockVersion;
+
+    // Stage 3 (operations)
+    res = await fetch('/api/v1/need-requests/d-101/stages/operational-compliance', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        answers: { complianceQ1: 'پاسخ انطباق ۱', complianceQ2: 'پاسخ انطباق ۲' },
+        generalStaffAlignment: 'ALIGNED',
+        operationalImportance: 'CRITICAL',
+        operationalImpactPercent: 85,
+        finalOpinion: 'تأیید گام ۳',
+        actionResult: 'APPROVE_NEXT',
+        lockVersion: lock,
+      }),
+    });
+    expect(res.status).toBe(200);
+    data = (await res.json()) as typeof data;
+    expect(data.currentStage).toBe('STRUCTURE_REVIEW');
+    lock = data.lockVersion;
+
+    // Stage 4 (planning)
+    await loginAs('ROLE_PLAN_BUDGET_DEP');
+    res = await fetch('/api/v1/need-requests/d-101/stages/structure-review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        designedStructureSummary: 'ساختار طراحی‌شده ناوشکن',
+        structureApprovalRef: 'مصوبه ۱۴۰۵/۴۱۲',
+        proposedDeploymentLocation: 'پایگاه دریایی بندرعباس',
+        proposedOrganization: 'سازمان مصوب سطحی',
+        finalOpinion: 'تأیید گام ۴',
+        actionResult: 'APPROVE_NEXT',
+        lockVersion: lock,
+      }),
+    });
+    expect(res.status).toBe(200);
+    data = (await res.json()) as typeof data;
+    expect(data.currentStage).toBe('STRUCTURE_APPROVAL_PLANNING');
+    lock = data.lockVersion;
+
+    // Stage 5 (planning)
+    res = await fetch('/api/v1/need-requests/d-101/stages/structure-approval-planning', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        coversOperationalNeed: 'YES',
+        beneficiaryAndDeploymentConfirm: 'تأیید استقرار و بهره‌بردار',
+        planningDeputyOpinion: 'نظریه معاون طرح و برنامه',
+        finalOpinion: 'تأیید گام ۵',
+        actionResult: 'APPROVE_NEXT',
+        lockVersion: lock,
+      }),
+    });
+    expect(res.status).toBe(200);
+    data = (await res.json()) as typeof data;
+    expect(data.currentStage).toBe('FINAL_OPERATIONAL_APPROVAL');
+    lock = data.lockVersion;
+
+    // Stage 6 (operations) -> APPROVE_TO_UNIT
+    await loginAs('ROLE_OPERATIONS_DEP');
+    res = await fetch('/api/v1/need-requests/d-101/stages/final-operational-approval', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        complianceApprovalResult: 'APPROVED',
+        complianceApprovalOpinion: 'تأیید انطباق',
+        structureApprovalResult: 'APPROVED',
+        structureApprovalOpinion: 'تأیید ساختار',
+        operationsFinalDecision: 'APPROVE_TO_UNIT',
+        finalOpinion: 'تأیید نهایی معاون عملیات',
+        actionResult: 'APPROVE_NEXT',
+        lockVersion: lock,
+      }),
+    });
+    expect(res.status).toBe(200);
+    data = (await res.json()) as typeof data;
+    expect(data.currentStage).toBe('DOCUMENT_COMPLETION');
+    expect(data.status).toBe('APPROVED');
+    lock = data.lockVersion;
+
+    // Stage 7 (requester) -> optional notes + attachments
+    await loginAs('ROLE_APPLICANT_UNIT');
+    res = await fetch('/api/v1/need-requests/d-101/stages/document-completion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        supplementaryNotes: 'مدارک تکمیلی پیوست شد.',
+        attachments: [
+          {
+            fileId: 's7-1',
+            fileName: 'final-annex.pdf',
+            documentType: 'OTHER',
+            fileSizeBytes: 1024,
+            mimeType: 'application/pdf',
+            stageCode: 'DOCUMENT_COMPLETION',
+            version: 1,
+          },
+        ],
+        lockVersion: lock,
+      }),
+    });
+    expect(res.status).toBe(200);
+    data = (await res.json()) as typeof data;
+    expect(data.currentStage).toBe('TECHNICAL_LIAISON_REVIEW');
+    expect(data.status).toBe('IN_PROGRESS');
+    lock = data.lockVersion;
+
+    // Stage 8 (support) -> PHASE1_COMPLETED
+    await loginAs('ROLE_LOGISTICS_DEP');
+    res = await fetch('/api/v1/need-requests/d-101/stages/technical-liaison-review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        technicalAnnexAligned: 'YES',
+        technicalNotesAndDiscrepancies: 'مغایرتی مشاهده نشد.',
+        itemsAndQuantitiesClear: 'YES',
+        deliveryCriteriaClear: 'YES',
+        costEstimateBasisSufficient: 'YES',
+        finalOpinion: 'تأیید رابط فنی تخصصی',
+        actionResult: 'APPROVE_NEXT',
+        lockVersion: lock,
+      }),
+    });
+    expect(res.status).toBe(200);
+    data = (await res.json()) as typeof data;
+    expect(data.currentStage).toBe('PHASE1_COMPLETED');
+    expect(data.status).toBe('COMPLETED');
+    // 1 initial submission + 7 stage submissions = 8 immutable entries
+    expect(data.submissions).toHaveLength(8);
+  });
+
+  it('routes Stage 2 RETURN_FOR_REVISION to DOCUMENT_COMPLETION (RETURNED) and REJECT to REJECTED', async () => {
+    await loginAs('ROLE_OPERATIONS_DEP');
+
+    const retRes = await fetch('/api/v1/need-requests/d-101/stages/evaluation-prioritization', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        operationalNeedLevel: 'CRITICAL',
+        missionImportanceLevel: 'VERY_IMPORTANT',
+        evaluationJustification: 'نیاز به تکمیل مدارک',
+        answers: { evalQ1: '۱', evalQ2: '۲', evalQ3: '۳', evalQ4: '۴' },
+        finalOpinion: 'عودت جهت اصلاح',
+        actionResult: 'RETURN_FOR_REVISION',
+        lockVersion: 2,
+      }),
+    });
+    expect(retRes.status).toBe(200);
+    const retData = (await retRes.json()) as { currentStage: string; status: string };
+    expect(retData.currentStage).toBe('DOCUMENT_COMPLETION');
+    expect(retData.status).toBe('RETURNED');
+
+    resetSokanMockStore();
+    await loginAs('ROLE_OPERATIONS_DEP');
+    const rejRes = await fetch('/api/v1/need-requests/d-101/stages/evaluation-prioritization', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        operationalNeedLevel: 'LOW_IMPORTANCE',
+        missionImportanceLevel: 'LOW_IMPORTANCE',
+        evaluationJustification: 'عدم تطابق با اولویت',
+        answers: { evalQ1: '۱', evalQ2: '۲', evalQ3: '۳', evalQ4: '۴' },
+        finalOpinion: 'عدم تأیید',
+        actionResult: 'REJECT',
+        lockVersion: 2,
+      }),
+    });
+    expect(rejRes.status).toBe(200);
+    const rejData = (await rejRes.json()) as { status: string };
+    expect(rejData.status).toBe('REJECTED');
+  });
+
+  it('supports all 4 operationsFinalDecision routes in Stage 6', async () => {
+    const cases: {
+      decision: string;
+      expectedStage: string;
+      expectedStatus: string;
+    }[] = [
+      {
+        decision: 'APPROVE_TO_UNIT',
+        expectedStage: 'DOCUMENT_COMPLETION',
+        expectedStatus: 'APPROVED',
+      },
+      {
+        decision: 'RETURN_TO_PLANNING',
+        expectedStage: 'STRUCTURE_APPROVAL_PLANNING',
+        expectedStatus: 'RETURNED',
+      },
+      {
+        decision: 'RETURN_TO_COMPLIANCE',
+        expectedStage: 'OPERATIONAL_COMPLIANCE',
+        expectedStatus: 'RETURNED',
+      },
+      {
+        decision: 'REJECT',
+        expectedStage: 'FINAL_OPERATIONAL_APPROVAL',
+        expectedStatus: 'REJECTED',
+      },
+    ];
+
+    for (const c of cases) {
+      resetSokanMockStore();
+      await loginAs('ROLE_OPERATIONS_DEP');
+      // Move d-101 rapidly to Stage 6 via 4 valid calls
+      const s2 = await (
+        await fetch('/api/v1/need-requests/d-101/stages/evaluation-prioritization', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operationalNeedLevel: 'CRITICAL',
+            missionImportanceLevel: 'CRITICAL',
+            evaluationJustification: 'ج',
+            answers: { evalQ1: '۱', evalQ2: '۲', evalQ3: '۳', evalQ4: '۴' },
+            finalOpinion: 'ن',
+            actionResult: 'APPROVE_NEXT',
+            lockVersion: 2,
+          }),
+        })
+      ).json();
+      const s3 = await (
+        await fetch('/api/v1/need-requests/d-101/stages/operational-compliance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            answers: { complianceQ1: '۱', complianceQ2: '۲' },
+            generalStaffAlignment: 'ALIGNED',
+            operationalImportance: 'CRITICAL',
+            operationalImpactPercent: 75,
+            finalOpinion: 'ن',
+            actionResult: 'APPROVE_NEXT',
+            lockVersion: (s2 as { lockVersion: number }).lockVersion,
+          }),
+        })
+      ).json();
+      await loginAs('ROLE_PLAN_BUDGET_DEP');
+      const s4 = await (
+        await fetch('/api/v1/need-requests/d-101/stages/structure-review', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            designedStructureSummary: 'س',
+            structureApprovalRef: 'ش',
+            proposedDeploymentLocation: 'م',
+            proposedOrganization: 'س',
+            finalOpinion: 'ن',
+            actionResult: 'APPROVE_NEXT',
+            lockVersion: (s3 as { lockVersion: number }).lockVersion,
+          }),
+        })
+      ).json();
+      const s5 = await (
+        await fetch('/api/v1/need-requests/d-101/stages/structure-approval-planning', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            coversOperationalNeed: 'YES',
+            beneficiaryAndDeploymentConfirm: 'ب',
+            planningDeputyOpinion: 'ن',
+            finalOpinion: 'ن',
+            actionResult: 'APPROVE_NEXT',
+            lockVersion: (s4 as { lockVersion: number }).lockVersion,
+          }),
+        })
+      ).json();
+      await loginAs('ROLE_OPERATIONS_DEP');
+      const s6Res = await fetch('/api/v1/need-requests/d-101/stages/final-operational-approval', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          complianceApprovalResult: 'APPROVED',
+          complianceApprovalOpinion: 'ن',
+          structureApprovalResult: 'APPROVED',
+          structureApprovalOpinion: 'ن',
+          operationsFinalDecision: c.decision,
+          finalOpinion: 'ن',
+          actionResult: 'APPROVE_NEXT',
+          lockVersion: (s5 as { lockVersion: number }).lockVersion,
+        }),
+      });
+      expect(s6Res.status).toBe(200);
+      const s6 = (await s6Res.json()) as { currentStage: string; status: string };
+      expect(s6.currentStage).toBe(c.expectedStage);
+      expect(s6.status).toBe(c.expectedStatus);
+    }
+  });
+});
+
+describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature modal', () => {
+  beforeEach(() => {
+    resetSokanMockStore();
+  });
+
+  it('shows exact verbatim read-only message for unauthorized role', async () => {
+    const applicant = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_APPLICANT_UNIT')!;
+    server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(applicant)));
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/need-requests/:id" element={<NeedRequestDecisionPage />} />
+      </Routes>,
+      { locale: 'fa', initialEntries: ['/need-requests/d-101'] },
+    );
+
+    const expected = getStageReadOnlyMessage({
+      currentStage: 'EVALUATION_PRIORITIZATION',
+      status: 'IN_PROGRESS',
+    });
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+  });
+
+  it('renders Stage 2 without file upload and opens read-only drawer without clearing form state', async () => {
+    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPERATIONS_DEP')!;
+    server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(opsUser)));
+
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/need-requests/:id" element={<NeedRequestDecisionPage />} />
+      </Routes>,
+      { locale: 'fa', initialEntries: ['/need-requests/d-101'] },
+    );
+
+    expect(await screen.findByText('ضرورت عملیاتی')).toBeInTheDocument();
+    expect(screen.queryByText(/بارگذاری مدارک تکمیلی/)).toBeNull();
+    expect(screen.getByRole('button', { name: /ثبت نظریه و ارجاع/ })).toBeInTheDocument();
+
+    const textareas = screen.getAllByPlaceholderText('متن را وارد کنید…');
+    await user.type(textareas[0]!, 'متن آزمایشی');
+
+    await user.click(screen.getByRole('button', { name: 'ثبت درخواست' }));
+    expect(await screen.findByText('سوابق مرحله')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'بستن' })[0]!);
+
+    expect(textareas[0]).toHaveValue('متن آزمایشی');
+  });
+});
