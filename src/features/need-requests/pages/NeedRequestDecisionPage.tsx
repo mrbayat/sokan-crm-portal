@@ -1,6 +1,6 @@
 import {
   AppstoreOutlined,
-  ArrowRightOutlined,
+  ArrowLeftOutlined,
   BankOutlined,
   ClockCircleOutlined,
   CopyOutlined,
@@ -466,7 +466,7 @@ export function NeedRequestDecisionPage() {
           onClick={() => void navigate('/')}
           className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-transparent px-2.5 text-[13px] font-medium text-white transition-colors hover:bg-white/10"
         >
-          <ArrowRightOutlined className="rtl-mirror" aria-hidden />
+          <ArrowLeftOutlined className="rtl-mirror" aria-hidden />
           <span>{t('needRequests.backToCartable')}</span>
         </button>
         <span className="opacity-50">/</span>

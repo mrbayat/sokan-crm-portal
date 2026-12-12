@@ -1,6 +1,6 @@
 import {
   AppstoreOutlined,
-  ArrowLeftOutlined,
+  ArrowRightOutlined,
   BankOutlined,
   BarChartOutlined,
   ClockCircleOutlined,
@@ -275,7 +275,7 @@ export function CartablePage() {
             </div>
             <div className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-gold-2">
               <span>{t('cartable.viewList')}</span>
-              <ArrowLeftOutlined className="text-[12px] rtl-mirror" aria-hidden />
+              <ArrowRightOutlined className="text-[12px] rtl-mirror" aria-hidden />
             </div>
           </div>
         </button>

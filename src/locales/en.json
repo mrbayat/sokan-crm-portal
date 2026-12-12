@@ -265,5 +265,16 @@
     "fieldDomain": "Request Domain",
     "fieldRequiredDate": "Required Date",
     "fieldUtilizationLocation": "Exact Utilization Location"
+  },
+  "wizard": {
+    "subtitle": "Stage 1 of the 9-stage workflow",
+    "cancel": "Cancel",
+    "progress": "Progress",
+    "itemsCountLabel": "Items Count",
+    "approvalLevelLabel": "Approval Level",
+    "levelCommittee": "Command Committee",
+    "levelLogistics": "Logistics Deputy",
+    "commitNoteTitle": "Submission Commitment",
+    "commitNoteBody": "Once signed, this request becomes immutable and can only be revised via structured return."
   }
 }

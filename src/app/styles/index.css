@@ -266,7 +266,7 @@
       color 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
-  .sokan-mod:hover:not(:disabled):not([aria-disabled='true']) {
+  .sokan-mod:hover:not(:disabled):not([aria-disabled='true']):not([aria-current='page']) {
     background: rgba(255, 255, 255, 0.07);
     color: #ffffff;
   }
@@ -276,6 +276,26 @@
     color: #1e1500;
     font-weight: 600;
     box-shadow: 0 6px 18px -8px rgba(212, 175, 79, 0.8);
+  }
+
+  .sokan-mod[aria-current='page']:hover {
+    background: linear-gradient(180deg, #f5e09e, #d9b65c);
+    color: #1e1500;
+  }
+
+  .sokan-drawer-nav .sokan-mod {
+    color: var(--app-text-secondary);
+  }
+
+  .sokan-drawer-nav
+    .sokan-mod:hover:not(:disabled):not([aria-disabled='true']):not([aria-current='page']) {
+    background: var(--app-chip);
+    color: var(--app-text-primary);
+  }
+
+  .sokan-drawer-nav .sokan-mod .sokan-soon-chip {
+    border-color: var(--app-border-base);
+    color: var(--app-text-muted);
   }
 
   .sokan-mod[aria-disabled='true'],
@@ -332,6 +352,7 @@
   .sokan-kbar:hover {
     background: rgba(255, 255, 255, 0.12);
     border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
   }
 
   .sokan-kbd {
@@ -375,6 +396,7 @@
   .sokan-ib:hover {
     background: rgba(255, 255, 255, 0.12);
     border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
   }
 
   .sokan-ib-cnt {
@@ -413,6 +435,7 @@
   .sokan-mebtn:hover {
     background: rgba(255, 255, 255, 0.12);
     border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
   }
 
   .sokan-mebtn-name {
@@ -441,7 +464,8 @@
   }
 
   .sokan-btn-gold:hover {
-    filter: brightness(1.03);
+    background: linear-gradient(180deg, #f5e09e, #d9b65c);
+    color: #1e1500;
   }
 
   .sokan-btn-band-ghost {
@@ -452,6 +476,7 @@
 
   .sokan-btn-band-ghost:hover {
     background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
   }
 
   .sokan-band-head h1 {
@@ -1085,6 +1110,111 @@
 
   .sokan-table tbody tr:hover {
     background: var(--app-bg-subtle);
+  }
+
+  /* ===== Wizard v4 Command Deck ===== */
+  .sokan-wiz-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (min-width: 1024px) {
+    .sokan-wiz-grid {
+      grid-template-columns: 300px minmax(0, 1fr);
+    }
+  }
+
+  .sokan-wsteps {
+    list-style: none;
+    padding: 8px;
+    margin: 0;
+  }
+
+  .sokan-wsteps li button {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    padding: 12px;
+    border-radius: 14px;
+    min-height: 64px;
+    border: 0;
+    background: transparent;
+    text-align: start;
+    cursor: pointer;
+    color: var(--app-text-primary);
+    transition:
+      background 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .sokan-wsteps li:not(.c) button:hover:not(:disabled) {
+    background: var(--app-bg-subtle);
+    color: var(--app-text-primary);
+  }
+
+  .sokan-wsteps li.c button:hover {
+    background: linear-gradient(135deg, #091b40, #14367d);
+    color: #ffffff;
+  }
+
+  .sokan-wsteps .wn {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-weight: 600;
+    background: var(--app-chip);
+    color: var(--app-text-muted);
+    flex: none;
+  }
+
+  .sokan-wsteps li.d .wn {
+    background: var(--app-success-soft);
+    color: var(--app-success);
+  }
+
+  .sokan-wsteps li.c button {
+    background: linear-gradient(135deg, #06122b, #0f2b66);
+    color: #ffffff;
+    box-shadow: 0 16px 30px -18px #0f2b66;
+  }
+
+  .sokan-wsteps li.c .wn {
+    background: rgba(255, 255, 255, 0.14);
+    color: var(--app-gold-2);
+  }
+
+  .sokan-wsteps li.c .ws-sub {
+    color: #b7c5e6;
+  }
+
+  .sokan-cost-banner {
+    border-radius: 20px;
+    padding: 20px 22px;
+    background:
+      radial-gradient(80% 160% at 100% 0%, rgba(57, 104, 224, 0.45), transparent 60%),
+      linear-gradient(120deg, #06122b, #0f2b66);
+    color: #ffffff;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+
+  @media (min-width: 768px) {
+    .sokan-cost-banner {
+      grid-template-columns: 1.3fr 1fr;
+    }
+  }
+
+  .sokan-cost-glass {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 10px 14px;
   }
 }
 

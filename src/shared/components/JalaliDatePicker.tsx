@@ -6,6 +6,23 @@ import { useTranslation } from 'react-i18next';
 import { dayjs, type AppLocale } from '@/shared/utils/date';
 import type { Dayjs } from 'dayjs';
 
+const JALALI_MONTHS = [
+  'فروردین',
+  'اردیبهشت',
+  'خرداد',
+  'تیر',
+  'مرداد',
+  'شهریور',
+  'مهر',
+  'آبان',
+  'آذر',
+  'دی',
+  'بهمن',
+  'اسفند',
+];
+
+const JALALI_SHORT_WEEKDAYS = ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش'];
+
 const jalaliDayjsGenerateConfig: GenerateConfig<Dayjs> = {
   ...dayjsGenerateConfig,
   getNow: () => dayjs().calendar('jalali').locale('fa'),
@@ -26,6 +43,8 @@ const jalaliDayjsGenerateConfig: GenerateConfig<Dayjs> = {
     ...dayjsGenerateConfig.locale,
     getWeekFirstDay: () => 6, // Saturday in fa-IR
     getWeekFirstDate: (_locale, date) => date.calendar('jalali').locale('fa').startOf('week'),
+    getShortWeekDays: () => JALALI_SHORT_WEEKDAYS,
+    getShortMonths: () => JALALI_MONTHS,
     format: (_locale, date, format) => date.calendar('jalali').locale('fa').format(format),
   },
 };

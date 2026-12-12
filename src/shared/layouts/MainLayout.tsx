@@ -347,7 +347,10 @@ export function MainLayout({
           title={t('nav.menu')}
           className="no-print"
         >
-          <nav className="flex flex-col gap-1.5" aria-label={t('nav.modulesAriaLabel')}>
+          <nav
+            className="sokan-drawer-nav flex flex-col gap-1.5"
+            aria-label={t('nav.modulesAriaLabel')}
+          >
             {navItems.map((item) => (
               <button
                 key={item.key}

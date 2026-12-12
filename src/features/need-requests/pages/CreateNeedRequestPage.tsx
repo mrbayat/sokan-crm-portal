@@ -1,9 +1,15 @@
 import {
+  ArrowLeftOutlined,
+  ArrowRightOutlined,
   CheckOutlined,
+  CloseOutlined,
   CloudUploadOutlined,
   CopyOutlined,
   DeleteOutlined,
   DownloadOutlined,
+  FileTextOutlined,
+  HomeOutlined,
+  LockOutlined,
   PaperClipOutlined,
   PlusOutlined,
   SafetyCertificateOutlined,
@@ -15,7 +21,6 @@ import {
   AutoComplete,
   Button,
   Card,
-  Descriptions,
   Form,
   Input,
   Select,
@@ -260,568 +265,654 @@ export function CreateNeedRequestPage() {
     { title: 'مرور و امضای نهایی', description: 'کنترل نهایی و ارسال به عملیات' },
   ];
 
+  const totalMillionRial = Math.round(costInfo.totalCostRial / 1_000_000);
+  const approvalLevel =
+    totalMillionRial > 100_000 ? t('wizard.levelCommittee') : t('wizard.levelLogistics');
+  const getExtClass = (fileName: string) => {
+    const ext = (fileName.split('.').pop() ?? '').toLowerCase();
+    if (ext === 'pdf') return 'sokan-fx--pdf';
+    if (ext === 'xls' || ext === 'xlsx') return 'sokan-fx--xls';
+    if (ext === 'doc' || ext === 'docx') return 'sokan-fx--doc';
+    if (ext === 'png' || ext === 'jpg' || ext === 'jpeg') return 'sokan-fx--img';
+    return '';
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Typography.Title level={4} className="m-0">
-          {t('needRequests.createTitle')}
-        </Typography.Title>
-        <Button onClick={() => void navigate('/')}>{t('needRequests.backToCartable')}</Button>
-      </div>
-
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-        {stepsItems.map((s, idx) => {
-          const isActive = idx === step;
-          const isDone = idx < step;
-          return (
-            <button
-              key={s.title}
-              type="button"
-              onClick={() => setStep(idx)}
-              className={`flex items-center gap-2.5 rounded-[10px] border-[1.5px] px-3.5 py-2.5 text-start transition-colors ${
-                isActive
-                  ? 'border-brand bg-primary-soft'
-                  : isDone
-                    ? 'border-success-border bg-success-soft'
-                    : 'border-border-base bg-bg-surface hover:border-brand/50'
-              }`}
-            >
-              <span
-                className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold tabular-nums ${
-                  isActive
-                    ? 'bg-brand text-white'
-                    : isDone
-                      ? 'bg-success text-white'
-                      : 'bg-border-base text-text-secondary'
-                }`}
-              >
-                {isDone ? <CheckOutlined /> : toFaDigits(idx + 1)}
-              </span>
-              <div className="min-w-0">
-                <div className="truncate text-[12.5px] font-bold text-text-primary">{s.title}</div>
-                <div className="truncate text-[11px] text-text-secondary">{s.description}</div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      <Form<WizardFormValues>
-        form={form}
-        layout="vertical"
-        initialValues={{
-          applicantUnitId: 'یگان ۱',
-          requestDomainId: 'حوزه ۱',
-          urgency: 'URGENT',
-          purchaseType: 'DOMESTIC',
-          domesticSupplierType: 'INDUSTRY',
-          discoveryChannel: 'KNOWLEDGE_BASED',
-          requiredDate: '1406-03-01',
-          targetUtilizationLocation: '',
-          items: [
-            {
-              name: '',
-              model: '',
-              partNumber: '',
-              quantity: 1,
-              unit: 'DEVICE',
-              unitPriceRial: undefined,
-              specifications: '',
-            },
-          ],
-        }}
-      >
-        <Card
-          variant="outlined"
-          title={stepsItems[step]?.title}
-          extra={
-            <Tag color="blue">{t('needRequests.stepOf', { current: toFaDigits(step + 1) })}</Tag>
-          }
-        >
-          {/* STEP 1 */}
-          <div className={step === 0 ? 'grid grid-cols-1 gap-x-4 md:grid-cols-2' : 'hidden'}>
-            <Form.Item
-              name="title"
-              label="عنوان محصول / سامانه / تجهیز مورد درخواست"
-              className="md:col-span-2"
-              rules={[
-                { required: true, message: t('validation.required') },
-                { min: 3, message: t('validation.titleMin') },
-              ]}
-            >
-              <Input placeholder={t('needRequests.titlePlaceholder')} maxLength={300} />
-            </Form.Item>
-
-            <Form.Item
-              name="applicantUnitId"
-              label="یگان متقاضی"
-              rules={[{ required: true, message: t('validation.required') }]}
-            >
-              <Select
-                options={(lookups?.applicantUnits ?? []).map((u) => ({
-                  value: u.id,
-                  label: u.label,
-                }))}
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="requestDomainId"
-              label="حوزه / محور درخواست"
-              rules={[{ required: true, message: t('validation.required') }]}
-            >
-              <Select
-                options={(lookups?.requestDomains ?? []).map((d) => ({
-                  value: d.id,
-                  label: d.label,
-                }))}
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="urgency"
-              label="فوریت درخواست"
-              rules={[{ required: true, message: t('validation.required') }]}
-            >
-              <Select
-                options={[
-                  { value: 'URGENT', label: 'ضروری' },
-                  { value: 'IMPORTANT', label: 'مهم' },
-                  { value: 'NORMAL', label: 'عادی' },
-                ]}
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="purchaseType"
-              label="نوع خرید"
-              rules={[{ required: true, message: t('validation.required') }]}
-            >
-              <Select
-                options={[
-                  { value: 'DOMESTIC', label: 'داخل' },
-                  { value: 'FOREIGN', label: 'خارج' },
-                ]}
-              />
-            </Form.Item>
-
-            <Form.Item name="domesticSupplierType" label="نوع تأمین‌کننده داخلی">
-              <Select
-                allowClear
-                options={[
-                  { value: 'INDUSTRY', label: 'صنعت' },
-                  { value: 'PRIVATE_COMPANY', label: 'شرکت خصوصی' },
-                ]}
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="discoveryChannel"
-              label="مسیر / منبع شناسایی"
-              rules={[{ required: true, message: t('validation.required') }]}
-            >
-              <Select options={DISCOVERY_CHANNEL_OPTIONS} />
-            </Form.Item>
-
-            <Form.Item
-              name="requiredDate"
-              label="زمان مورد نیاز (تقویم جلالی)"
-              rules={[{ required: true, message: t('validation.required') }]}
-              extra={
-                <span
-                  className={`text-xs font-semibold ${
-                    !dateInterval.valid || dateInterval.isPast ? 'text-danger' : 'text-success'
-                  }`}
-                >
-                  {dateInterval.text}
-                </span>
-              }
-            >
-              <JalaliDatePicker
-                className="w-full"
-                allowClear={false}
-                value={jalaliYmdToIso(requiredDateWatch)}
-                onChange={(iso) => {
-                  form.setFieldValue('requiredDate', isoToJalaliYmd(iso));
-                }}
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="targetUtilizationLocation"
-              label="محل دقیق بهره‌برداری و یگان استفاده‌کننده"
-              rules={[{ required: true, message: t('validation.required') }]}
-            >
-              <AutoComplete
-                options={(lookups?.utilizationLocations ?? []).map((loc) => ({ value: loc }))}
-                filterOption={(inputValue, option) =>
-                  (option?.value ?? '').includes(inputValue.trim())
-                }
-                placeholder={t('needRequests.locationPlaceholder')}
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="initialDescription"
-              label="شرح و مشخصات اولیه محصول / سامانه / تجهیز"
-              className="md:col-span-2"
-              rules={[
-                { required: true, message: t('validation.required') },
-                { min: 5, message: t('validation.descriptionMin') },
-              ]}
-            >
-              <Input.TextArea rows={3} maxLength={4000} />
-            </Form.Item>
-
-            <Form.Item
-              name="discoveryNotes"
-              label="توضیحات و مستندات اولیه شناسایی"
-              className="md:col-span-2"
-            >
-              <Input.TextArea rows={2} maxLength={4000} />
-            </Form.Item>
-
-            <Form.Item
-              name="necessity"
-              label="علت و ضرورت درخواست"
-              className="md:col-span-2"
-              rules={[
-                { required: true, message: t('validation.required') },
-                { min: 5, message: t('validation.necessityMin') },
-              ]}
-            >
-              <Input.TextArea rows={3} maxLength={4000} />
-            </Form.Item>
+    <div className="space-y-5">
+      <header className="sokan-band-head flex min-h-[96px] flex-wrap items-end justify-between gap-4 pb-2">
+        <div>
+          <div className="sokan-band-crumbs mb-1 flex items-center gap-1.5 text-[12.5px]">
+            <HomeOutlined className="text-[13px]" aria-hidden />
+            <span>{t('app.name')}</span>
+            <span>/</span>
+            <span>{t('nav.createNeedShort')}</span>
           </div>
+          <h1 className="m-0 text-[28px] leading-[1.35] font-bold sm:text-[32px]">
+            {t('needRequests.createTitle')}
+          </h1>
+          <p className="m-0 mt-0.5 text-[14px]">{t('wizard.subtitle')}</p>
+        </div>
 
-          {/* STEP 2 */}
-          <div className={step === 1 ? 'space-y-4' : 'hidden'}>
-            <Form.List name="items">
-              {(fields, { add, remove }) => (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Typography.Text type="secondary" className="text-xs">
-                      {t('needRequests.amountsInRial')}
-                    </Typography.Text>
-                    <Button
-                      type="primary"
-                      size="small"
-                      icon={<PlusOutlined />}
-                      onClick={() =>
-                        add({
-                          name: '',
-                          model: '',
-                          partNumber: '',
-                          quantity: 1,
-                          unit: 'DEVICE',
-                          unitPriceRial: undefined,
-                          specifications: '',
-                        })
-                      }
-                    >
-                      افزودن قلم جدید
-                    </Button>
-                  </div>
+        <button
+          type="button"
+          onClick={() => void navigate('/')}
+          className="sokan-btn-band-ghost inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] px-4 text-[13.5px] font-medium transition-colors"
+        >
+          <CloseOutlined aria-hidden />
+          <span>{t('wizard.cancel')}</span>
+        </button>
+      </header>
 
-                  {fields.map((field, index) => {
-                    const currentItem = itemsWatch[index];
-                    const unitPrice = Number(currentItem?.unitPriceRial || 0);
-                    return (
-                      <Card
-                        key={field.key}
-                        size="small"
-                        className="bg-bg-elevated"
-                        title={<Tag color="blue">قلم {toFaDigits(index + 1)}</Tag>}
-                        extra={
-                          <div className="flex gap-1.5">
-                            <Button
-                              size="small"
-                              icon={<CopyOutlined />}
-                              onClick={() => add({ ...currentItem })}
-                            >
-                              کپی
-                            </Button>
-                            {fields.length > 1 ? (
-                              <Button
-                                size="small"
-                                danger
-                                icon={<DeleteOutlined />}
-                                onClick={() => remove(field.name)}
-                              >
-                                حذف
-                              </Button>
-                            ) : null}
-                          </div>
-                        }
-                      >
-                        <div className="grid grid-cols-1 gap-x-3 md:grid-cols-6">
-                          <Form.Item
-                            name={[field.name, 'name']}
-                            label="نام قلم"
-                            className="md:col-span-2"
-                            rules={[{ required: true, message: t('validation.required') }]}
-                          >
-                            <Input maxLength={300} />
-                          </Form.Item>
+      <div className="sokan-wiz-grid">
+        <aside className="sokan-card lg:sticky lg:top-[88px]">
+          <ol className="sokan-wsteps">
+            {stepsItems.map((s, idx) => {
+              const isActive = idx === step;
+              const isDone = idx < step;
+              const cls = isDone ? 'd' : isActive ? 'c' : 'u';
+              return (
+                <li key={s.title} className={cls}>
+                  <button
+                    type="button"
+                    disabled={idx > step}
+                    aria-current={isActive ? 'step' : undefined}
+                    onClick={() => idx <= step && setStep(idx)}
+                  >
+                    <span className="wn">{isDone ? <CheckOutlined /> : toFaDigits(idx + 1)}</span>
+                    <span className="min-w-0">
+                      <b className="block truncate text-[14px] font-medium">{s.title}</b>
+                      <small className="ws-sub block truncate text-[12px] text-text-muted">
+                        {s.description}
+                      </small>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
 
-                          <Form.Item name={[field.name, 'model']} label="مدل">
-                            <Input dir="ltr" maxLength={120} />
-                          </Form.Item>
-
-                          <Form.Item name={[field.name, 'partNumber']} label="پارت‌نامبر">
-                            <Input dir="ltr" maxLength={120} />
-                          </Form.Item>
-
-                          <Form.Item
-                            name={[field.name, 'quantity']}
-                            label="تعداد"
-                            rules={[{ required: true, message: t('validation.required') }]}
-                          >
-                            <NumericInput min={1} />
-                          </Form.Item>
-
-                          <Form.Item
-                            name={[field.name, 'unit']}
-                            label="واحد شمارش"
-                            rules={[{ required: true, message: t('validation.required') }]}
-                          >
-                            <Select options={ITEM_UNIT_OPTIONS} />
-                          </Form.Item>
-
-                          <Form.Item
-                            name={[field.name, 'unitPriceRial']}
-                            label="برآورد قیمت واحد (ریال)"
-                            className="md:col-span-3"
-                            extra={
-                              <span className="text-[11px] font-semibold text-brand">
-                                {unitPrice > 0
-                                  ? rialToPersianWords(unitPrice)
-                                  : 'اختیاری — معادل به حروف فارسی (ریال)'}
-                              </span>
-                            }
-                          >
-                            <NumericInput thousandSeparator min={0} />
-                          </Form.Item>
-
-                          <Form.Item
-                            name={[field.name, 'specifications']}
-                            label="مشخصات"
-                            className="md:col-span-3"
-                          >
-                            <Input maxLength={2000} />
-                          </Form.Item>
-                        </div>
-                      </Card>
-                    );
-                  })}
-                </div>
-              )}
-            </Form.List>
-
-            <div className="space-y-3 rounded-xl border border-primary-border bg-primary-soft p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-sm font-bold text-text-primary">
-                    برآورد اولیه کل هزینه (ریال) — مدل هیبریدی
-                  </div>
-                  <div className="text-xs text-text-secondary">
-                    {costInfo.mode === 'AUTO_FROM_ITEMS'
-                      ? 'چون قیمت واحد برای حداقل یک قلم ثبت شده، مبلغ کل به‌صورت خودکار محاسبه و قفل شده است.'
-                      : 'در صورت ندانستن قیمت جزءبه‌جزء اقلام، می‌توانید برآورد اولیه کل هزینه را مستقیماً اینجا وارد کنید.'}
-                  </div>
-                </div>
-                <Tag color={costInfo.mode === 'AUTO_FROM_ITEMS' ? 'success' : 'blue'}>
-                  {costInfo.mode === 'AUTO_FROM_ITEMS'
-                    ? 'محاسبه خودکار از ریز اقلام'
-                    : 'ورود دستی برآورد کلی'}
-                </Tag>
-              </div>
-
-              <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-2">
-                {costInfo.mode === 'AUTO_FROM_ITEMS' ? (
-                  <Input
-                    readOnly
-                    dir="ltr"
-                    value={costInfo.totalCostRial.toLocaleString('en-US')}
-                  />
-                ) : (
-                  <Form.Item name="manualCostEstimate" className="mb-0">
-                    <NumericInput
-                      thousandSeparator
-                      min={0}
-                      placeholder={t('needRequests.manualCostPlaceholder')}
-                    />
-                  </Form.Item>
-                )}
-                <div className="text-xs font-semibold text-brand">
-                  {costInfo.totalCostRial > 0
-                    ? `معادل به حروف: ${rialToPersianWords(costInfo.totalCostRial)}`
-                    : 'مبلغی وارد نشده است'}
-                </div>
-              </div>
+          <div className="px-[18px] pb-[18px]">
+            <div className="my-2 h-px bg-border-subtle" />
+            <small className="block text-[12px] text-text-muted">{t('wizard.progress')}</small>
+            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-chip">
+              <div
+                className="h-full rounded-full bg-text-primary transition-all duration-200"
+                style={{ width: `${(step / 3) * 100}%` }}
+              />
             </div>
           </div>
+        </aside>
 
-          {/* STEP 3 */}
-          {step === 2 ? (
-            <div className="space-y-4">
-              <Upload.Dragger
-                multiple
-                showUploadList={false}
-                beforeUpload={(file) => {
-                  setAttachments((prev) => [
-                    ...prev,
-                    {
-                      fileId: `att-${Date.now()}-${prev.length + 1}`,
-                      fileName: file.name,
-                      documentType: 'TECHNICAL_ANNEX',
-                      fileSizeBytes: file.size,
-                      mimeType: file.type || 'application/octet-stream',
-                      stageCode: 'NEED_REGISTRATION',
-                      version: 1,
-                      fileObj: file,
-                    },
-                  ]);
-                  return false;
-                }}
-              >
-                <p className="ant-upload-drag-icon">
-                  <CloudUploadOutlined />
-                </p>
-                <p className="ant-upload-text">
-                  فایل‌های پیوست را اینجا بکشید و رها کنید یا کلیک کنید
-                </p>
-                <p className="ant-upload-hint">
-                  فرمت‌های مجاز: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG (حداکثر ۲۰ مگابایت)
-                </p>
-              </Upload.Dragger>
-
-              <div className="flex justify-end">
-                <Button size="small" icon={<PaperClipOutlined />} onClick={handleAddMockFile}>
-                  افزودن فایل نمونه
-                </Button>
+        <div className="min-w-0">
+          <Form<WizardFormValues>
+            form={form}
+            layout="vertical"
+            initialValues={{
+              applicantUnitId: 'یگان ۱',
+              requestDomainId: 'حوزه ۱',
+              urgency: 'URGENT',
+              purchaseType: 'DOMESTIC',
+              domesticSupplierType: 'INDUSTRY',
+              discoveryChannel: 'KNOWLEDGE_BASED',
+              requiredDate: '1406-03-01',
+              targetUtilizationLocation: '',
+              items: [
+                {
+                  name: '',
+                  model: '',
+                  partNumber: '',
+                  quantity: 1,
+                  unit: 'DEVICE',
+                  unitPriceRial: undefined,
+                  specifications: '',
+                },
+              ],
+            }}
+          >
+            <section className="sokan-card overflow-hidden">
+              <div className="sokan-card-header">
+                <h2 className="m-0 flex items-center gap-2.5 text-[15.5px] font-semibold text-text-primary">
+                  <span className="sokan-icon-tile bg-brand text-on-primary" aria-hidden>
+                    <FileTextOutlined />
+                  </span>
+                  <span>{stepsItems[step]?.title}</span>
+                </h2>
+                <small className="text-[12.5px] text-text-muted">
+                  {t('needRequests.stepOf', { current: toFaDigits(step + 1) })}
+                </small>
               </div>
-
-              <div className="space-y-2">
-                {attachments.map((att, idx) => (
-                  <div
-                    key={att.fileId}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-base bg-bg-surface px-3 py-2"
+              <div className="sokan-card-body p-5 sm:p-6">
+                {/* STEP 1 */}
+                <div className={step === 0 ? 'grid grid-cols-1 gap-x-4 md:grid-cols-2' : 'hidden'}>
+                  <Form.Item
+                    name="title"
+                    label="عنوان محصول / سامانه / تجهیز مورد درخواست"
+                    className="md:col-span-2"
+                    rules={[
+                      { required: true, message: t('validation.required') },
+                      { min: 3, message: t('validation.titleMin') },
+                    ]}
                   >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-bg-hover text-[11px] font-extrabold text-brand">
-                        {(att.fileName.split('.').pop() ?? 'FILE').toUpperCase().slice(0, 4)}
+                    <Input placeholder={t('needRequests.titlePlaceholder')} maxLength={300} />
+                  </Form.Item>
+
+                  <Form.Item
+                    name="applicantUnitId"
+                    label="یگان متقاضی"
+                    rules={[{ required: true, message: t('validation.required') }]}
+                  >
+                    <Select
+                      options={(lookups?.applicantUnits ?? []).map((u) => ({
+                        value: u.id,
+                        label: u.label,
+                      }))}
+                    />
+                  </Form.Item>
+
+                  <Form.Item
+                    name="requestDomainId"
+                    label="حوزه / محور درخواست"
+                    rules={[{ required: true, message: t('validation.required') }]}
+                  >
+                    <Select
+                      options={(lookups?.requestDomains ?? []).map((d) => ({
+                        value: d.id,
+                        label: d.label,
+                      }))}
+                    />
+                  </Form.Item>
+
+                  <Form.Item
+                    name="urgency"
+                    label="فوریت درخواست"
+                    rules={[{ required: true, message: t('validation.required') }]}
+                  >
+                    <Select
+                      options={[
+                        { value: 'URGENT', label: 'ضروری' },
+                        { value: 'IMPORTANT', label: 'مهم' },
+                        { value: 'NORMAL', label: 'عادی' },
+                      ]}
+                    />
+                  </Form.Item>
+
+                  <Form.Item
+                    name="purchaseType"
+                    label="نوع خرید"
+                    rules={[{ required: true, message: t('validation.required') }]}
+                  >
+                    <Select
+                      options={[
+                        { value: 'DOMESTIC', label: 'داخل' },
+                        { value: 'FOREIGN', label: 'خارج' },
+                      ]}
+                    />
+                  </Form.Item>
+
+                  <Form.Item name="domesticSupplierType" label="نوع تأمین‌کننده داخلی">
+                    <Select
+                      allowClear
+                      options={[
+                        { value: 'INDUSTRY', label: 'صنعت' },
+                        { value: 'PRIVATE_COMPANY', label: 'شرکت خصوصی' },
+                      ]}
+                    />
+                  </Form.Item>
+
+                  <Form.Item
+                    name="discoveryChannel"
+                    label="مسیر / منبع شناسایی"
+                    rules={[{ required: true, message: t('validation.required') }]}
+                  >
+                    <Select options={DISCOVERY_CHANNEL_OPTIONS} />
+                  </Form.Item>
+
+                  <Form.Item
+                    name="requiredDate"
+                    label="زمان مورد نیاز (تقویم جلالی)"
+                    rules={[{ required: true, message: t('validation.required') }]}
+                    getValueProps={(val: string | undefined) => ({
+                      value: val ? jalaliYmdToIso(val) : null,
+                    })}
+                    normalize={(iso: string | null) => (iso ? isoToJalaliYmd(iso) : '')}
+                    extra={
+                      <span
+                        className={`text-xs font-semibold ${
+                          !dateInterval.valid || dateInterval.isPast
+                            ? 'text-danger'
+                            : 'text-success'
+                        }`}
+                      >
+                        {dateInterval.text}
                       </span>
-                      <div className="min-w-0">
-                        <div className="truncate text-xs font-bold">{att.fileName}</div>
-                        <div className="text-[11px] text-text-secondary">
-                          {formatFileSize(att.fileSizeBytes)} · نسخه ۱
+                    }
+                  >
+                    <JalaliDatePicker className="w-full" allowClear={false} format="YYYY/MM/DD" />
+                  </Form.Item>
+
+                  <Form.Item
+                    name="targetUtilizationLocation"
+                    label="محل دقیق بهره‌برداری و یگان استفاده‌کننده"
+                    rules={[{ required: true, message: t('validation.required') }]}
+                  >
+                    <AutoComplete
+                      options={(lookups?.utilizationLocations ?? []).map((loc) => ({ value: loc }))}
+                      filterOption={(inputValue, option) =>
+                        (option?.value ?? '').includes(inputValue.trim())
+                      }
+                      placeholder={t('needRequests.locationPlaceholder')}
+                    />
+                  </Form.Item>
+
+                  <Form.Item
+                    name="initialDescription"
+                    label="شرح و مشخصات اولیه محصول / سامانه / تجهیز"
+                    className="md:col-span-2"
+                    rules={[
+                      { required: true, message: t('validation.required') },
+                      { min: 5, message: t('validation.descriptionMin') },
+                    ]}
+                  >
+                    <Input.TextArea rows={3} maxLength={4000} />
+                  </Form.Item>
+
+                  <Form.Item
+                    name="discoveryNotes"
+                    label="توضیحات و مستندات اولیه شناسایی"
+                    className="md:col-span-2"
+                  >
+                    <Input.TextArea rows={2} maxLength={4000} />
+                  </Form.Item>
+
+                  <Form.Item
+                    name="necessity"
+                    label="علت و ضرورت درخواست"
+                    className="md:col-span-2"
+                    rules={[
+                      { required: true, message: t('validation.required') },
+                      { min: 5, message: t('validation.necessityMin') },
+                    ]}
+                  >
+                    <Input.TextArea rows={3} maxLength={4000} />
+                  </Form.Item>
+                </div>
+
+                {/* STEP 2 */}
+                <div className={step === 1 ? 'space-y-4' : 'hidden'}>
+                  <Form.List name="items">
+                    {(fields, { add, remove }) => (
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Typography.Text type="secondary" className="text-xs">
+                            {t('needRequests.amountsInRial')}
+                          </Typography.Text>
+                          <Button
+                            type="primary"
+                            size="small"
+                            icon={<PlusOutlined />}
+                            onClick={() =>
+                              add({
+                                name: '',
+                                model: '',
+                                partNumber: '',
+                                quantity: 1,
+                                unit: 'DEVICE',
+                                unitPriceRial: undefined,
+                                specifications: '',
+                              })
+                            }
+                          >
+                            افزودن قلم جدید
+                          </Button>
                         </div>
+
+                        {fields.map((field, index) => {
+                          const currentItem = itemsWatch[index];
+                          const unitPrice = Number(currentItem?.unitPriceRial || 0);
+                          return (
+                            <Card
+                              key={field.key}
+                              size="small"
+                              className="bg-bg-elevated"
+                              title={<Tag color="blue">قلم {toFaDigits(index + 1)}</Tag>}
+                              extra={
+                                <div className="flex gap-1.5">
+                                  <Button
+                                    size="small"
+                                    icon={<CopyOutlined />}
+                                    onClick={() => add({ ...currentItem })}
+                                  >
+                                    کپی
+                                  </Button>
+                                  {fields.length > 1 ? (
+                                    <Button
+                                      size="small"
+                                      danger
+                                      icon={<DeleteOutlined />}
+                                      onClick={() => remove(field.name)}
+                                    >
+                                      حذف
+                                    </Button>
+                                  ) : null}
+                                </div>
+                              }
+                            >
+                              <div className="grid grid-cols-1 gap-x-3 md:grid-cols-6">
+                                <Form.Item
+                                  name={[field.name, 'name']}
+                                  label="نام قلم"
+                                  className="md:col-span-2"
+                                  rules={[{ required: true, message: t('validation.required') }]}
+                                >
+                                  <Input maxLength={300} />
+                                </Form.Item>
+
+                                <Form.Item name={[field.name, 'model']} label="مدل">
+                                  <Input dir="ltr" maxLength={120} />
+                                </Form.Item>
+
+                                <Form.Item name={[field.name, 'partNumber']} label="پارت‌نامبر">
+                                  <Input dir="ltr" maxLength={120} />
+                                </Form.Item>
+
+                                <Form.Item
+                                  name={[field.name, 'quantity']}
+                                  label="تعداد"
+                                  rules={[{ required: true, message: t('validation.required') }]}
+                                >
+                                  <NumericInput min={1} />
+                                </Form.Item>
+
+                                <Form.Item
+                                  name={[field.name, 'unit']}
+                                  label="واحد شمارش"
+                                  rules={[{ required: true, message: t('validation.required') }]}
+                                >
+                                  <Select options={ITEM_UNIT_OPTIONS} />
+                                </Form.Item>
+
+                                <Form.Item
+                                  name={[field.name, 'unitPriceRial']}
+                                  label="برآورد قیمت واحد (ریال)"
+                                  className="md:col-span-3"
+                                  extra={
+                                    <span className="text-[11px] font-semibold text-brand">
+                                      {unitPrice > 0
+                                        ? rialToPersianWords(unitPrice)
+                                        : 'اختیاری — معادل به حروف فارسی (ریال)'}
+                                    </span>
+                                  }
+                                >
+                                  <NumericInput thousandSeparator min={0} />
+                                </Form.Item>
+
+                                <Form.Item
+                                  name={[field.name, 'specifications']}
+                                  label="مشخصات"
+                                  className="md:col-span-3"
+                                >
+                                  <Input maxLength={2000} />
+                                </Form.Item>
+                              </div>
+                            </Card>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </Form.List>
+
+                  <div className="sokan-cost-banner">
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <small className="text-[12.5px] text-white/75">
+                          برآورد اولیه کل هزینه (ریال) — مدل هیبریدی
+                        </small>
+                        <span className="sokan-pill sokan-pill--gold">
+                          {costInfo.mode === 'AUTO_FROM_ITEMS' ? 'محاسبه خودکار' : 'ورود دستی'}
+                        </span>
+                      </div>
+
+                      {costInfo.mode === 'AUTO_FROM_ITEMS' ? (
+                        <div className="text-[32px] leading-[1.2] font-bold tabular-nums text-white">
+                          {formatRial(totalMillionRial)}{' '}
+                          <small className="text-[13.5px] font-normal text-white/70">
+                            {t('cartable.millionRialShort')}
+                          </small>
+                        </div>
+                      ) : (
+                        <Form.Item name="manualCostEstimate" className="mb-0 max-w-[300px]">
+                          <NumericInput
+                            thousandSeparator
+                            min={0}
+                            placeholder={t('needRequests.manualCostPlaceholder')}
+                          />
+                        </Form.Item>
+                      )}
+
+                      <div className="text-[12.5px] text-white/80">
+                        {costInfo.totalCostRial > 0
+                          ? rialToPersianWords(costInfo.totalCostRial)
+                          : 'مبلغی وارد نشده است'}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Select<NeedDocumentType>
-                        size="small"
-                        className="w-44"
-                        value={att.documentType}
-                        options={DOCUMENT_TYPE_OPTIONS}
-                        onChange={(nextType) => {
-                          setAttachments((prev) =>
-                            prev.map((item, i) =>
-                              i === idx ? { ...item, documentType: nextType } : item,
-                            ),
-                          );
-                        }}
-                      />
-                      <Button
-                        size="small"
-                        icon={<DownloadOutlined />}
-                        onClick={() => handleDownloadAttachment(att)}
-                      >
-                        {t('needRequests.downloadFile')}
-                      </Button>
-                      <Button
-                        size="small"
-                        danger
-                        icon={<DeleteOutlined />}
-                        onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
-                      />
+                    <div className="grid gap-2">
+                      <div className="sokan-cost-glass flex items-center justify-between text-[13px]">
+                        <span className="text-white/75">{t('wizard.itemsCountLabel')}</span>
+                        <b>{toFaDigits(itemsWatch.length)}</b>
+                      </div>
+                      <div className="sokan-cost-glass flex items-center justify-between text-[13px]">
+                        <span className="text-white/75">{t('wizard.approvalLevelLabel')}</span>
+                        <b className="text-[#e7c96b]">{approvalLevel}</b>
+                      </div>
                     </div>
                   </div>
-                ))}
+                </div>
+
+                {/* STEP 3 */}
+                {step === 2 ? (
+                  <div className="space-y-4">
+                    <Upload.Dragger
+                      multiple
+                      showUploadList={false}
+                      beforeUpload={(file) => {
+                        setAttachments((prev) => [
+                          ...prev,
+                          {
+                            fileId: `att-${Date.now()}-${prev.length + 1}`,
+                            fileName: file.name,
+                            documentType: 'TECHNICAL_ANNEX',
+                            fileSizeBytes: file.size,
+                            mimeType: file.type || 'application/octet-stream',
+                            stageCode: 'NEED_REGISTRATION',
+                            version: 1,
+                            fileObj: file,
+                          },
+                        ]);
+                        return false;
+                      }}
+                    >
+                      <p className="ant-upload-drag-icon">
+                        <CloudUploadOutlined />
+                      </p>
+                      <p className="ant-upload-text">
+                        فایل‌های پیوست را اینجا بکشید و رها کنید یا کلیک کنید
+                      </p>
+                      <p className="ant-upload-hint">
+                        فرمت‌های مجاز: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG (حداکثر ۲۰ مگابایت)
+                      </p>
+                    </Upload.Dragger>
+
+                    <div className="flex justify-end">
+                      <Button size="small" icon={<PaperClipOutlined />} onClick={handleAddMockFile}>
+                        افزودن فایل نمونه
+                      </Button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      {attachments.map((att, idx) => (
+                        <div key={att.fileId} className="sokan-file flex-wrap justify-between">
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                            <span className={`sokan-fx ${getExtClass(att.fileName)}`}>
+                              {(att.fileName.split('.').pop() ?? 'FILE').toUpperCase().slice(0, 4)}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="truncate text-[13px] font-semibold text-text-primary">
+                                {att.fileName}
+                              </div>
+                              <div className="text-[11.5px] text-text-muted">
+                                {formatFileSize(att.fileSizeBytes)} · نسخه ۱
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Select<NeedDocumentType>
+                              size="small"
+                              className="w-36"
+                              value={att.documentType}
+                              options={DOCUMENT_TYPE_OPTIONS}
+                              onChange={(nextType) => {
+                                setAttachments((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, documentType: nextType } : item,
+                                  ),
+                                );
+                              }}
+                            />
+                            <Button
+                              size="small"
+                              icon={<DownloadOutlined />}
+                              onClick={() => handleDownloadAttachment(att)}
+                              aria-label={t('needRequests.downloadFile')}
+                            />
+                            <Button
+                              size="small"
+                              danger
+                              icon={<DeleteOutlined />}
+                              onClick={() =>
+                                setAttachments((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* STEP 4 */}
+                {step === 3 ? (
+                  <div className="space-y-4">
+                    <Alert
+                      type="info"
+                      showIcon
+                      title={
+                        <span>
+                          پیش‌نمایش شماره درخواست تخصیصی:{' '}
+                          <span className="sokan-code ms-1 rounded bg-accent-soft px-2 py-0.5 text-accent">
+                            {previewTrackingCode}
+                          </span>
+                        </span>
+                      }
+                    />
+
+                    <div className="sokan-dg">
+                      <div className="sokan-di sokan-di--full">
+                        <small className="block text-[12px] text-text-muted">عنوان</small>
+                        <b className="block text-[13.5px] font-medium text-text-primary">
+                          {watchedValues?.title || '—'}
+                        </b>
+                      </div>
+                      <div className="sokan-di">
+                        <small className="block text-[12px] text-text-muted">یگان متقاضی</small>
+                        <b className="block text-[13.5px] font-medium text-text-primary">
+                          {watchedValues?.applicantUnitId || '—'}
+                        </b>
+                      </div>
+                      <div className="sokan-di">
+                        <small className="block text-[12px] text-text-muted">
+                          حوزه / محور درخواست
+                        </small>
+                        <b className="block text-[13.5px] font-medium text-text-primary">
+                          {watchedValues?.requestDomainId || '—'}
+                        </b>
+                      </div>
+                      <div className="sokan-di">
+                        <small className="block text-[12px] text-text-muted">زمان مورد نیاز</small>
+                        <b className="block text-[13.5px] font-medium text-text-primary">
+                          <span dir="ltr">{requiredDateWatch}</span> ({dateInterval.text})
+                        </b>
+                      </div>
+                      <div className="sokan-di">
+                        <small className="block text-[12px] text-text-muted">
+                          محل دقیق بهره‌برداری
+                        </small>
+                        <b className="block text-[13.5px] font-medium text-text-primary">
+                          {watchedValues?.targetUtilizationLocation || '—'}
+                        </b>
+                      </div>
+                      <div className="sokan-di sokan-di--full">
+                        <small className="block text-[12px] text-text-muted">
+                          برآورد کل هزینه (ریال)
+                        </small>
+                        <b className="block text-[13.5px] font-semibold tabular-nums text-text-primary">
+                          {costInfo.totalCostRial > 0
+                            ? `${formatRial(costInfo.totalCostRial)} ریال (${rialToPersianWords(costInfo.totalCostRial)})`
+                            : 'تعیین نشده'}
+                        </b>
+                      </div>
+                    </div>
+
+                    <div className="sokan-note sokan-note--warn">
+                      <LockOutlined className="mt-1 shrink-0" aria-hidden />
+                      <div>
+                        <b className="block font-semibold">{t('wizard.commitNoteTitle')}</b>
+                        <span>{t('wizard.commitNoteBody')}</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
               </div>
-            </div>
-          ) : null}
 
-          {/* STEP 4 */}
-          {step === 3 ? (
-            <div className="space-y-4">
-              <Alert
-                type="success"
-                showIcon
-                title={
-                  <span>
-                    پیش‌نمایش شماره درخواست تخصیصی:{' '}
-                    <Tag color="blue" className="font-mono font-bold">
-                      <span dir="ltr">{previewTrackingCode}</span>
-                    </Tag>
-                  </span>
-                }
-              />
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-bg-subtle px-5 py-3.5">
+                <div className="text-[12.5px] text-text-muted">
+                  ثبت‌کننده: <strong className="text-text-primary">{user?.fullName ?? '—'}</strong>
+                </div>
 
-              <Descriptions bordered column={{ xs: 1, md: 2 }} size="small">
-                <Descriptions.Item label="عنوان" span={2}>
-                  {watchedValues?.title || '—'}
-                </Descriptions.Item>
-                <Descriptions.Item label="یگان متقاضی">
-                  {watchedValues?.applicantUnitId || '—'}
-                </Descriptions.Item>
-                <Descriptions.Item label="حوزه / محور درخواست">
-                  {watchedValues?.requestDomainId || '—'}
-                </Descriptions.Item>
-                <Descriptions.Item label="زمان مورد نیاز">
-                  <span dir="ltr">{requiredDateWatch}</span> ({dateInterval.text})
-                </Descriptions.Item>
-                <Descriptions.Item label="محل دقیق بهره‌برداری">
-                  {watchedValues?.targetUtilizationLocation || '—'}
-                </Descriptions.Item>
-                <Descriptions.Item label="برآورد کل هزینه (ریال)" span={2}>
-                  {costInfo.totalCostRial > 0
-                    ? `${formatRial(costInfo.totalCostRial)} ریال (${rialToPersianWords(costInfo.totalCostRial)})`
-                    : 'تعیین نشده'}
-                </Descriptions.Item>
-              </Descriptions>
-            </div>
-          ) : null}
-        </Card>
-      </Form>
-
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-border bg-bg-surface px-4 py-3 shadow-md">
-        <div className="text-xs text-text-secondary">
-          ثبت‌کننده: <strong className="text-text-primary">{user?.fullName ?? '—'}</strong>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {step > 0 ? (
-            <Button onClick={() => setStep((s) => Math.max(0, s - 1))}>
-              {t('needRequests.prevStep')}
-            </Button>
-          ) : null}
-          {step < 3 ? (
-            <Button type="primary" onClick={() => void handleNextStep()}>
-              {t('needRequests.nextStep')}
-            </Button>
-          ) : (
-            <Button
-              type="primary"
-              className="bg-success"
-              icon={<SafetyCertificateOutlined />}
-              onClick={() => setSignModalOpen(true)}
-            >
-              {t('needRequests.signAndSubmit')}
-            </Button>
-          )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {step > 0 ? (
+                    <Button
+                      icon={<ArrowLeftOutlined className="rtl-mirror" />}
+                      onClick={() => setStep((s) => Math.max(0, s - 1))}
+                      className="min-h-[42px] rounded-[12px]"
+                    >
+                      {t('needRequests.prevStep')}
+                    </Button>
+                  ) : null}
+                  {step < 3 ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleNextStep()}
+                      className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-[12px] border border-brand bg-brand px-5 text-[13.5px] font-medium text-on-primary transition-opacity hover:opacity-90"
+                    >
+                      <span>{t('needRequests.nextStep')}</span>
+                      <ArrowRightOutlined className="rtl-mirror" aria-hidden />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setSignModalOpen(true)}
+                      className="sokan-btn-gold inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-[14px] px-5 text-[14px] font-semibold transition-all"
+                    >
+                      <SafetyCertificateOutlined aria-hidden />
+                      <span>{t('needRequests.signAndSubmit')}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+          </Form>
         </div>
       </div>
 

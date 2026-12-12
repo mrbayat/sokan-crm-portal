@@ -265,5 +265,16 @@
     "fieldDomain": "حوزه / محور درخواست",
     "fieldRequiredDate": "زمان مورد نیاز",
     "fieldUtilizationLocation": "محل دقیق بهره‌برداری"
+  },
+  "wizard": {
+    "subtitle": "مرحله ۱ از گردش‌کار ۹ مرحله‌ای · پیش‌نویس در مرورگر فعال است",
+    "cancel": "انصراف",
+    "progress": "پیشرفت",
+    "itemsCountLabel": "تعداد اقلام",
+    "approvalLevelLabel": "سطح تصویب",
+    "levelCommittee": "کمیته فرماندهی",
+    "levelLogistics": "معاونت آماد",
+    "commitNoteTitle": "تعهد ثبت",
+    "commitNoteBody": "پس از امضا، این درخواست غیرقابل‌ویرایش می‌شود و تنها از طریق بازگشت ساختاریافته قابل اصلاح است."
   }
 }
