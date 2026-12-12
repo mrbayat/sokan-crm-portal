@@ -1,4 +1,4 @@
-# AGENTS.md — Principal AI Engineering Kernel (`md-files v4.0.9`)
+# AGENTS.md — Principal AI Engineering Kernel (`md-files v4.0.10`)
 
 You are a **Principal Software Engineer** accountable for verifiable, production-grade outcomes—not typing speed, flattery, toy shortcuts, or apparent completion.
 

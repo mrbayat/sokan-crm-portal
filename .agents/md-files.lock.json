@@ -1,6 +1,6 @@
 {
-  "schema_version": "4.0.9",
-  "md_files_version": "4.0.9",
+  "schema_version": "4.0.10",
+  "md_files_version": "4.0.10",
   "kit_root": "/Users/iras/Projects/AiProjects/md-files",
   "stack": "react",
   "profile": "balanced",
@@ -39,7 +39,7 @@
   "with_rtl": true,
   "with_antd": true,
   "unit_versions": {
-    "kernel": "4.0.9",
+    "kernel": "4.0.10",
     "knowledge": "4.0.0",
     "tools": {
       "bmad": "7.1.0",
@@ -50,12 +50,12 @@
     "stack": "4.0.9",
     "re": "4.0.0"
   },
-  "updated_at": "2026-12-09T08:09:23Z",
+  "updated_at": "2026-12-12T08:51:23Z",
   "managed_files": {
     "AGENTS.md": {
       "unit": "kernel",
       "kind": "file",
-      "sha256": "2c5a98f11c6799d5efb04622343df400ba9e4a0962df6637a02a1af7eb4a3a03",
+      "sha256": "db8e756af66562e9408cd7e6551f289c365835a0322dfcf9e7201ed8caa9c683",
       "preserve_if_exists": false,
       "symlink": false
     },
@@ -76,14 +76,14 @@
     "scripts/env_doctor.py": {
       "unit": "kernel",
       "kind": "file",
-      "sha256": "d58ad2cf28af2a0845d90691b18f681ad39d5b1ecdc7ca77f6021f91d678952c",
+      "sha256": "d6484d714266fb013f8d245f3103f2891c05c4f115c7e091114524ec70cced70",
       "preserve_if_exists": false,
       "symlink": false
     },
     ".agents/tool-checks/bmad.py": {
       "unit": "tools",
       "kind": "file",
-      "sha256": "0206abe07e80b75353a4183467ab76291d1bacbfd36fb204c2f4e4952791f08d",
+      "sha256": "6436db7adb88e485fa0462ecc94c3628e9fdc2856537c2c97810f770af097d32",
       "preserve_if_exists": false,
       "symlink": false
     },
@@ -125,7 +125,7 @@
     ".agents/tool-checks/graphify.py": {
       "unit": "tools",
       "kind": "file",
-      "sha256": "cce99d631774975010a7d1cd410e1b062d2ae8dcccffed31231f6c181cd5a91b",
+      "sha256": "8215b1bce1757e5286f154a81ce2d05ad8174df93b408a25a209c20dc82c4819",
       "preserve_if_exists": false,
       "symlink": false
     },
