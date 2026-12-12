@@ -1,7 +1,7 @@
 export function AuthNavalBackdrop() {
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <img src="/images/auth-bg.webp" alt="" className="h-full w-full object-cover object-center" />
+    <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      <img src="/images/auth-bg.webp" alt="" className="h-full w-full object-cover object-bottom" />
       <div
         className="absolute inset-0"
         style={{

@@ -1,10 +1,5 @@
-import {
-  ArrowRightOutlined,
-  LockOutlined,
-  SafetyCertificateOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
-import { Alert, App, Button, Form, Input, Typography } from 'antd';
+import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import { Alert, App, Form, Input, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { env } from '@/app/config/env';
@@ -68,10 +63,6 @@ export function LoginForm({ onSuccess, pendingCountsByUserId }: LoginFormProps) 
   const loginMutation = useLoginMutation();
   const isFa = i18n.language === 'fa';
 
-  const selectedDemoUser = showDevSelector
-    ? MOCK_SOKAN_USERS.find((u) => u.userId === selectedDemoUserId)
-    : undefined;
-
   const handleSelectDemoUser = (user: MockSokanUser) => {
     setSelectedDemoUserId(user.userId);
     setRootError(null);
@@ -104,36 +95,27 @@ export function LoginForm({ onSuccess, pendingCountsByUserId }: LoginFormProps) 
 
   return (
     <div>
-      <div className="mb-2.5 flex items-center justify-between gap-2">
-        <span className="auth-secure-badge">
-          <span className="auth-secure-dot" aria-hidden />
-          <LockOutlined className="text-[11px]" aria-hidden />
-          <span>{t('auth.secureBadge')}</span>
-        </span>
-        <span className="auth-version-label">
-          {t('auth.versionLabel', { version: formatVersion(env.VITE_APP_VERSION, isFa) })}
-        </span>
-      </div>
-
-      <header className="mb-2.5 flex flex-col items-start gap-0.5 text-start">
-        <Typography.Title level={3} className="auth-login-title">
-          {t('auth.title')}
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" className="auth-login-subtitle text-pretty">
-          {t('auth.subtitle')}
-        </Typography.Paragraph>
-      </header>
-
       {showDevSelector ? (
-        <div className="auth-dev-mock-box mb-2.5">
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <span className="auth-dev-mock-title">{t('auth.demoSelectLabel')}</span>
-            <span className="auth-dev-mock-badge">{t('auth.demoBadge')}</span>
+        <div className="mb-2.5">
+          <div className="mb-1 flex items-center justify-between gap-2 text-[11px] text-white/75">
+            <span>{t('auth.demoSelectLabel')}</span>
+            <span className="rounded-full bg-[#e2be62]/20 px-1.5 py-0.5 text-[9.5px] font-bold text-[#f1e6c6]">
+              {t('auth.demoBadge')}
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-            {MOCK_SOKAN_USERS.map((user) => {
-              const isSelected = user.userId === selectedDemoUserId;
+          <Select<string>
+            className="w-full"
+            value={selectedDemoUserId ?? null}
+            placeholder={t('auth.demoSelectPlaceholder')}
+            aria-label={t('auth.demoSelectLabel')}
+            onChange={(userId) => {
+              const found = MOCK_SOKAN_USERS.find((u) => u.userId === userId);
+              if (found) {
+                handleSelectDemoUser(found);
+              }
+            }}
+            options={MOCK_SOKAN_USERS.map((user) => {
               const pendingCount = pendingCountsByUserId?.[user.userId] ?? 0;
               const avatar = AVATAR_META[user.roleCode] ?? {
                 char: user.fullName.charAt(0),
@@ -145,40 +127,33 @@ export function LoginForm({ onSuccess, pendingCountsByUserId }: LoginFormProps) 
                 ? (SHORT_ROLE_LABELS[user.roleCode] ?? user.roleLabel)
                 : user.roleLabel;
 
-              return (
-                <button
-                  key={user.userId}
-                  type="button"
-                  onClick={() => handleSelectDemoUser(user)}
-                  aria-pressed={isSelected}
-                  className={`auth-mock-user-card ${isSelected ? 'auth-mock-user-card--active' : ''}`}
-                >
-                  <span
-                    className="auth-mock-avatar"
-                    style={{ backgroundColor: avatar.bg, color: avatar.fg }}
-                    aria-hidden
-                  >
-                    {avatar.char}
+              return {
+                value: user.userId,
+                label: (
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="grid size-5 shrink-0 place-items-center rounded-full text-[10.5px] font-bold"
+                      style={{ backgroundColor: avatar.bg, color: avatar.fg }}
+                      aria-hidden
+                    >
+                      {avatar.char}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium">
+                      {shortRole} · {user.fullName}
+                    </span>
+                    <span className="rounded-full bg-[#e2be62]/25 px-1.5 text-[10.5px] font-semibold text-[#9a6b12]">
+                      {displayCount}
+                    </span>
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="auth-mock-role">{shortRole}</span>
-                    <span className="auth-mock-name">{user.fullName}</span>
-                  </span>
-                  <span
-                    className={`auth-mock-count ${pendingCount === 0 ? 'auth-mock-count--zero' : ''}`}
-                    title={t('nav.cartable')}
-                  >
-                    {displayCount}
-                  </span>
-                </button>
-              );
+                ),
+              };
             })}
-          </div>
+          />
         </div>
       ) : null}
 
       {rootError ? (
-        <div className="auth-login-alert">
+        <div className="mb-3">
           <Alert type="error" showIcon title={rootError} role="alert" />
         </div>
       ) : null}
@@ -186,7 +161,6 @@ export function LoginForm({ onSuccess, pendingCountsByUserId }: LoginFormProps) 
       <Form<LoginInput>
         form={form}
         layout="vertical"
-        className="auth-login-form"
         initialValues={{
           username: defaultDemoUser?.username ?? '',
           password: defaultDemoUser?.password ?? '',
@@ -201,73 +175,34 @@ export function LoginForm({ onSuccess, pendingCountsByUserId }: LoginFormProps) 
         >
           <Input
             dir="ltr"
-            size="large"
             autoComplete="username"
-            prefix={<UserOutlined className="text-slate-400" />}
-            suffix={
-              selectedDemoUser ? (
-                <span className="auth-personnel-chip" dir={isFa ? 'rtl' : 'ltr'}>
-                  <span>{t('auth.personnelCodeLabel')}</span>
-                  <span className="font-mono tabular-nums" dir="ltr">
-                    {selectedDemoUser.personnelCode}
-                  </span>
-                </span>
-              ) : undefined
-            }
+            prefix={<UserOutlined aria-hidden />}
             placeholder={t('auth.usernamePlaceholder')}
-            onChange={() => {
-              if (selectedDemoUserId) {
-                setSelectedDemoUserId(undefined);
-              }
-            }}
           />
         </Form.Item>
 
-        <div className="relative">
-          <a
-            href="#fava-recovery"
-            className="auth-recovery-link absolute top-0 end-0 z-10 text-xs font-medium"
-            onClick={(e) => {
-              e.preventDefault();
-              message.info(t('auth.recoveryHint'));
-            }}
-          >
-            {t('auth.recoveryLink')}
-          </a>
-          <Form.Item
-            name="password"
-            label={t('auth.passwordLabel')}
-            rules={[zodFieldRule(loginSchema, 'password', t)]}
-          >
-            <Input.Password
-              dir="ltr"
-              size="large"
-              autoComplete="current-password"
-              prefix={<LockOutlined className="text-slate-400" />}
-              placeholder={t('auth.passwordPlaceholder')}
-            />
-          </Form.Item>
-        </div>
+        <Form.Item
+          name="password"
+          label={t('auth.passwordLabel')}
+          rules={[zodFieldRule(loginSchema, 'password', t)]}
+        >
+          <Input.Password
+            dir="ltr"
+            autoComplete="current-password"
+            prefix={<LockOutlined aria-hidden />}
+            placeholder={t('auth.passwordPlaceholder')}
+          />
+        </Form.Item>
 
-        <Form.Item className="auth-form-item-flush mt-1">
-          <Button
-            type="primary"
-            htmlType="submit"
-            size="large"
-            block
-            className="auth-submit-btn"
-            loading={loginMutation.isPending}
-            icon={<ArrowRightOutlined className="rtl-mirror" />}
-            iconPlacement="end"
-          >
+        <Form.Item className="mb-0 pt-1">
+          <button type="submit" disabled={loginMutation.isPending} className="sokan-glass-submit">
             {t('auth.submit')}
-          </Button>
+          </button>
         </Form.Item>
       </Form>
 
-      <div className="auth-identity-note mt-2.5 flex items-center justify-center gap-1.5 text-center text-[11px]">
-        <SafetyCertificateOutlined aria-hidden />
-        <span>{t('auth.identityNote')}</span>
+      <div className="mt-2 text-center text-[10.5px] text-white/55">
+        {t('auth.versionLabel', { version: formatVersion(env.VITE_APP_VERSION, isFa) })}
       </div>
     </div>
   );

@@ -94,7 +94,7 @@ export function DocumentsCenterPage() {
 
   const handleDownload = (row: DocumentRow) => {
     const blob = new Blob(
-      [`سامانه سکان\nپرونده: ${row.dossierTrackingCode}\nفایل: ${row.fileName}`],
+      [`سامانه سُکان\nپرونده: ${row.dossierTrackingCode}\nفایل: ${row.fileName}`],
       {
         type: 'application/octet-stream',
       },

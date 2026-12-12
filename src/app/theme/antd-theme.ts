@@ -68,6 +68,10 @@ export function getAntdTheme(isDark: boolean, language: AppLanguage): ThemeConfi
       Select: {
         borderRadius: 9,
         controlHeight: 40,
+        optionSelectedBg: isDark ? '#2a2210' : '#faf3e2',
+        optionSelectedColor: isDark ? '#eef2f8' : '#0b1220',
+        optionActiveBg: isDark ? '#1a2230' : '#f1f5f9',
+        optionSelectedFontWeight: 600,
       },
       Table: {
         headerBg: isDark ? '#141b27' : '#f8fafc',

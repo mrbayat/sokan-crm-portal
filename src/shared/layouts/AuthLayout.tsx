@@ -1,90 +1,103 @@
-import { DesktopOutlined, GlobalOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons';
-import { Button, Card, Space } from 'antd';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AuthEmblemPedestal } from '@/shared/layouts/auth/AuthEmblemPedestal';
-import { AuthNavalBackdrop } from '@/shared/layouts/auth/AuthNavalBackdrop';
 import '@/shared/layouts/auth/auth-portal.css';
-import { UI_FEATURES } from '@/shared/config/uiFeatures';
-import { useUiStore } from '@/shared/stores/uiStore';
 
 interface AuthLayoutProps {
   children: ReactNode;
 }
 
-function themeModeIcon(themeMode: 'light' | 'dark' | 'system') {
-  if (themeMode === 'dark') {
-    return <DesktopOutlined />;
-  }
-  if (themeMode === 'system') {
-    return <SunOutlined />;
-  }
-  return <MoonOutlined />;
-}
+const COMPASS_TICKS = Array.from({ length: 120 }, (_, i) => {
+  const angle = (i * 3 * Math.PI) / 180;
+  const len = i % 10 ? (i % 5 ? 4 : 7) : 11;
+  const r = 114;
+  return {
+    key: i,
+    x1: 116 + r * Math.cos(angle),
+    y1: 116 + r * Math.sin(angle),
+    x2: 116 + (r - len) * Math.cos(angle),
+    y2: 116 + (r - len) * Math.sin(angle),
+    strokeOpacity: i % 10 ? 0.5 : 0.95,
+    strokeWidth: i % 10 ? 1 : 1.6,
+  };
+});
 
 export function AuthLayout({ children }: AuthLayoutProps) {
   const { t } = useTranslation('common');
-  const language = useUiStore((state) => state.language);
-  const toggleLanguage = useUiStore((state) => state.toggleLanguage);
-  const themeMode = useUiStore((state) => state.themeMode);
-  const cycleThemeMode = useUiStore((state) => state.cycleThemeMode);
-  const isRtl = language === 'fa';
-  const showToolbar = UI_FEATURES.showLocaleControls || UI_FEATURES.showThemeControls;
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const fit = () => {
+      setScale(Math.max(window.innerWidth / 1440, window.innerHeight / 900));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
 
   return (
-    <div className="auth-shell auth-shell-bg relative flex min-h-dvh w-full flex-col overflow-x-hidden px-5 pt-3 text-white sm:px-8 lg:px-14 lg:pt-4">
-      <AuthNavalBackdrop />
+    <div className="sokan-login-shell flex flex-col items-center justify-center px-4 py-4">
+      <div className="sokan-login-backdrop" aria-hidden="true" />
 
-      {showToolbar ? (
-        <div className="absolute top-4 end-4 z-20">
-          <Space size="small">
-            {UI_FEATURES.showLocaleControls ? (
-              <Button
-                type="text"
-                className="auth-toolbar-btn"
-                icon={<GlobalOutlined />}
-                aria-label={t('nav.switchLanguage')}
-                onClick={toggleLanguage}
-              >
-                {isRtl ? 'EN' : 'FA'}
-              </Button>
-            ) : null}
-            {UI_FEATURES.showThemeControls ? (
-              <Button
-                type="text"
-                className="auth-toolbar-btn"
-                icon={themeModeIcon(themeMode)}
-                aria-label={t('nav.toggleTheme')}
-                onClick={cycleThemeMode}
-              />
-            ) : null}
-          </Space>
+      <div
+        className="sokan-login-frame"
+        style={{ transform: `scale(${scale})` }}
+        aria-hidden="true"
+      >
+        <div className="sokan-login-heli">
+          <img src="/images/auth-heli.webp" alt="" />
         </div>
-      ) : null}
+      </div>
 
-      <main className="relative z-10 mx-auto flex w-full max-w-[560px] flex-1 flex-col items-center justify-center gap-5 py-4">
-        <section className="flex w-full flex-col items-center justify-center text-center">
-          <div className="mb-3">
-            <AuthEmblemPedestal />
-          </div>
+      <main className="relative z-10 flex w-full max-w-[440px] flex-col items-center text-center">
+        <div className="sokan-login-seal">
+          <svg className="sokan-login-ring" viewBox="0 0 232 232" aria-hidden="true">
+            <g>
+              {COMPASS_TICKS.map((tk) => (
+                <line
+                  key={tk.key}
+                  x1={tk.x1}
+                  y1={tk.y1}
+                  x2={tk.x2}
+                  y2={tk.y2}
+                  stroke="#C9A961"
+                  strokeOpacity={tk.strokeOpacity}
+                  strokeWidth={tk.strokeWidth}
+                />
+              ))}
+            </g>
+            <circle cx="116" cy="116" r="114" fill="none" stroke="rgba(201,169,97,.55)" />
+          </svg>
+          <svg className="sokan-login-ring2" viewBox="0 0 208 208" aria-hidden="true">
+            <circle
+              cx="104"
+              cy="104"
+              r="102"
+              fill="none"
+              stroke="rgba(237,224,184,.4)"
+              strokeDasharray="1.5 7"
+            />
+            <path
+              d="M104 0l4 8h-8zM104 208l4-8h-8zM0 104l8 4v-8zM208 104l-8 4v-8z"
+              fill="#C9A961"
+            />
+          </svg>
+          <img src="/logo/logo.webp" alt={t('auth.emblemAlt')} />
+          <div className="sokan-login-shine" />
+        </div>
 
-          <h1 className="m-0 text-[28px] leading-[1.35] font-bold text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.65)] sm:text-[32px]">
-            <span>{t('auth.heroTitlePrefix')} </span>
-            <span className="text-[#e2be62]">{t('auth.heroTitleHighlight')}</span>
-          </h1>
-        </section>
+        <h1 className="sokan-login-mark">{t('app.name')}</h1>
+        <p className="sokan-login-sub">{t('app.fullName')}</p>
 
-        <section className="w-full max-w-[490px]">
-          <Card variant="borderless" className="auth-login-card w-full">
-            {children}
-          </Card>
-        </section>
+        <div className="sokan-login-rope" aria-hidden="true">
+          <i />
+          <svg width="16" height="16" viewBox="0 0 24 24">
+            <path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="#C9A961" />
+          </svg>
+          <i />
+        </div>
+
+        <div className="sokan-glass-panel mt-3 text-start">{children}</div>
       </main>
-
-      <footer className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-2 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1 text-[11.5px] text-slate-200/85">
-        <span>{t('auth.footerOrg')}</span>
-        <span>{t('auth.footerNetwork')}</span>
-      </footer>
     </div>
   );
 }

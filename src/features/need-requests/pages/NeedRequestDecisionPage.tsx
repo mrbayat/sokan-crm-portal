@@ -209,7 +209,7 @@ export function NeedRequestDecisionPage() {
   };
 
   const handleDownloadAttachment = (fileName: string, docType: string) => {
-    const blob = new Blob([`سامانه سکان\nنام فایل: ${fileName}\nنوع مدرک: ${docType}`], {
+    const blob = new Blob([`سامانه سُکان\nنام فایل: ${fileName}\nنوع مدرک: ${docType}`], {
       type: 'application/octet-stream',
     });
     const url = URL.createObjectURL(blob);
@@ -470,7 +470,7 @@ export function NeedRequestDecisionPage() {
           <span>{t('needRequests.backToCartable')}</span>
         </button>
         <span className="opacity-50">/</span>
-        <span className="sokan-code text-[#e7c96b]">{dossier.trackingCode}</span>
+        <span className="truncate font-medium text-[#e7c96b]">{dossier.title}</span>
       </div>
 
       {/* 3-Column Decision Desk */}

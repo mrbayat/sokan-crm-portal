@@ -234,7 +234,7 @@ export function CartablePage() {
 
       {/* Bento Summary Grid */}
       <section
-        className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12"
+        className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-12"
         aria-label={t('cartable.summaryAriaLabel')}
       >
         <button
@@ -248,17 +248,17 @@ export function CartablePage() {
             <span>{t('needRequests.kpiMyAction')}</span>
           </div>
 
-          <div className="relative my-3 flex items-center justify-center">
+          <div className="relative my-1.5 flex items-center justify-center">
             <ProgressRing
               ratio={activeDossiers.length > 0 ? mineList.length / activeDossiers.length : 0}
-              size={148}
-              strokeWidth={12}
+              size={108}
+              strokeWidth={10}
             />
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <div className="text-[54px] leading-none font-bold tabular-nums">
+              <div className="text-[36px] leading-none font-bold tabular-nums">
                 {fmtNum(mineList.length)}
               </div>
-              <small className="sokan-tile-ft mt-1 text-[12.5px]">
+              <small className="sokan-tile-ft mt-0.5 text-[11px]">
                 {t('cartable.ofTotal', { total: fmtNum(activeDossiers.length) })}
               </small>
             </div>
@@ -291,7 +291,7 @@ export function CartablePage() {
             <span>{t('cartable.activeDossiers')}</span>
           </div>
           <div className="mt-1.5 flex items-end justify-between gap-2">
-            <div className="text-[42px] leading-[1.1] font-bold tabular-nums text-text-primary">
+            <div className="text-[30px] leading-[1.1] font-bold tabular-nums text-text-primary">
               {fmtNum(activeDossiers.length)}
             </div>
             <Sparkline
@@ -314,7 +314,7 @@ export function CartablePage() {
             <RollbackOutlined aria-hidden />
             <span>{t('cartable.returnedCount')}</span>
           </div>
-          <div className="mt-1.5 text-[42px] leading-[1.1] font-bold tabular-nums text-warning">
+          <div className="mt-1 text-[30px] leading-[1.1] font-bold tabular-nums text-warning">
             {fmtNum(returnedList.length)}
           </div>
           <div className="mt-1.5 text-[12.5px] text-text-muted">{t('cartable.needsRevision')}</div>
@@ -331,7 +331,7 @@ export function CartablePage() {
             <span>{t('cartable.overdueCount')}</span>
           </div>
           <div className="mt-1.5 flex items-end justify-between gap-2">
-            <div className="text-[42px] leading-[1.1] font-bold tabular-nums text-danger">
+            <div className="text-[30px] leading-[1.1] font-bold tabular-nums text-danger">
               {fmtNum(lateList.length)}
             </div>
             <Sparkline
@@ -357,7 +357,7 @@ export function CartablePage() {
             <WalletOutlined aria-hidden />
             <span>{t('cartable.totalValueInFlow')}</span>
           </div>
-          <div className="mt-2 text-[32px] leading-[1.2] font-bold tabular-nums text-text-primary">
+          <div className="mt-1.5 text-[24px] leading-[1.2] font-bold tabular-nums text-text-primary">
             {fmtMoney(totalMillionRial)}{' '}
             <small className="text-[13.5px] font-normal text-text-muted">
               {t('cartable.millionRialShort')}

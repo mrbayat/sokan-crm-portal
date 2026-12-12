@@ -65,8 +65,8 @@ export interface SparklineProps {
 }
 
 export function Sparkline({ values, className }: SparklineProps) {
-  const width = 120;
-  const height = 36;
+  const width = 92;
+  const height = 28;
   const max = Math.max(...values, 1);
   const step = values.length > 1 ? width / (values.length - 1) : width;
   const points = values.map((v, i) => [i * step, height - 4 - (v / max) * (height - 8)] as const);
@@ -109,10 +109,10 @@ export function StageFlowChart({ dossiers, userRoleCode, isFa }: StageFlowChartP
   const max = Math.max(...counts, 1);
 
   return (
-    <div className="mt-2 flex h-[84px] items-end gap-1.5">
+    <div className="mt-1 flex h-[58px] items-end gap-1.5">
       {WORKFLOW_STAGES.map((st, idx) => {
         const count = counts[idx] ?? 0;
-        const barHeight = count > 0 ? Math.max(14, Math.round((count / max) * 46)) : 6;
+        const barHeight = count > 0 ? Math.max(10, Math.round((count / max) * 30)) : 5;
         const isMyStage = Boolean(userRoleCode && st.role === userRoleCode);
 
         return (

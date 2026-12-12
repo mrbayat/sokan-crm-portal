@@ -143,7 +143,7 @@ export function CreateNeedRequestPage() {
   const handleDownloadAttachment = (att: AttachmentDraft) => {
     const blob =
       att.fileObj ??
-      new Blob([`سامانه سکان\nنام فایل: ${att.fileName}\nنوع مدرک: ${att.documentType}`], {
+      new Blob([`سامانه سُکان\nنام فایل: ${att.fileName}\nنوع مدرک: ${att.documentType}`], {
         type: 'application/octet-stream',
       });
     const url = URL.createObjectURL(blob);
