@@ -33,12 +33,14 @@ export function applyAppDocumentChrome(
   root.style.setProperty('--app-brand', token.colorPrimary);
   root.style.setProperty('--app-bg-layout', token.colorBgLayout);
   const isDark = resolvedTheme === 'dark';
+  root.style.setProperty('--app-band-1', isDark ? '#050a15' : '#06122b');
+  root.style.setProperty('--app-band-2', isDark ? '#0b1a38' : '#0d2455');
   root.style.setProperty('--app-on-primary', isDark ? '#0b1220' : '#ffffff');
   root.style.setProperty('--app-accent', isDark ? '#5bb7f0' : '#0369a1');
   root.style.setProperty('--app-accent-soft', isDark ? '#0e2638' : '#e6f1f8');
   root.style.setProperty('--app-ring', isDark ? '#5bb7f0' : '#0369a1');
   root.style.setProperty('--app-gold', isDark ? '#e2be62' : '#9a6b12');
-  root.style.setProperty('--app-gold-2', isDark ? '#e2be62' : '#c9a23a');
+  root.style.setProperty('--app-gold-2', isDark ? '#e2be62' : '#d4af4f');
   root.style.setProperty('--app-gold-soft', isDark ? '#2a2210' : '#faf3e2');
   root.style.setProperty('--app-gold-border', isDark ? '#4f3f1b' : '#ead7a4');
   root.style.setProperty('--app-chip', isDark ? '#1a2230' : '#eef0f3');
@@ -66,6 +68,18 @@ export function applyAppDocumentChrome(
   root.style.setProperty('--app-success', token.colorSuccess);
   root.style.setProperty('--app-warning', token.colorWarning);
   root.style.setProperty('--app-danger', token.colorError);
+  root.style.setProperty(
+    '--app-shadow-1',
+    isDark
+      ? '0 10px 30px -14px rgba(0, 0, 0, 0.8)'
+      : '0 1px 2px rgba(11, 18, 32, 0.04), 0 8px 24px -12px rgba(11, 18, 32, 0.12)',
+  );
+  root.style.setProperty(
+    '--app-shadow-2',
+    isDark
+      ? '0 24px 48px -24px rgba(0, 0, 0, 0.85)'
+      : '0 24px 48px -24px rgba(11, 18, 32, 0.28), 0 2px 6px rgba(11, 18, 32, 0.05)',
+  );
   root.style.setProperty('--app-font-sans', token.fontFamily);
 
   const meta = document.querySelector('meta[name="theme-color"]');

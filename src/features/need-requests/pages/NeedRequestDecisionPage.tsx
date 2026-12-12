@@ -336,7 +336,7 @@ export function NeedRequestDecisionPage() {
               vis.status === 'done'
                 ? 'border-success-border bg-success-soft'
                 : vis.status === 'active'
-                  ? 'border-brand bg-primary-soft shadow-[0_0_0_3px_rgba(29,78,216,0.14)]'
+                  ? 'border-accent bg-accent-soft shadow-[0_0_0_4px_var(--app-accent-soft)]'
                   : vis.status === 'returned'
                     ? 'border-warning bg-warning-soft'
                     : vis.status === 'skipped'
@@ -345,12 +345,12 @@ export function NeedRequestDecisionPage() {
 
             const dotStyle =
               vis.status === 'done'
-                ? 'bg-success text-white'
+                ? 'bg-success text-on-primary'
                 : vis.status === 'active'
-                  ? 'bg-brand text-white'
+                  ? 'bg-accent text-white'
                   : vis.status === 'returned'
-                    ? 'bg-warning text-white'
-                    : 'bg-border-base text-text-secondary';
+                    ? 'bg-warning text-on-primary'
+                    : 'bg-chip text-text-secondary';
 
             return (
               <button

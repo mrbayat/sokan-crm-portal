@@ -1,319 +1,505 @@
 import {
-  CheckCircleOutlined,
-  CopyOutlined,
+  AppstoreOutlined,
+  ArrowLeftOutlined,
+  BankOutlined,
+  BarChartOutlined,
+  ClockCircleOutlined,
+  ExperimentOutlined,
+  HomeOutlined,
+  InboxOutlined,
   PlusOutlined,
+  PrinterOutlined,
+  ProductOutlined,
   RollbackOutlined,
-  SyncOutlined,
-  ThunderboltOutlined,
+  SearchOutlined,
+  WalletOutlined,
 } from '@ant-design/icons';
+import { Spin } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { App, Button, Card, Progress, Spin, Table, Tag, Typography } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { sessionQueryOptions } from '@/features/auth';
+import { MOCK_SOKAN_USERS, sessionQueryOptions } from '@/features/auth';
 import {
   canUserActOnDossier,
-  DOMESTIC_SUPPLIER_LABELS,
   formatRial,
-  getJalaliIntervalInfo,
   getStageMeta,
   isTerminalStage,
   needRequestsListQueryOptions,
-  PURCHASE_TYPE_LABELS,
+  rialToPersianWords,
+  TODAY_JALALI,
   toFaDigits,
   URGENCY_LABELS,
   type NeedRequestDossier,
 } from '@/features/need-requests';
+import { CartablePreviewPanel } from '../components/CartablePreviewPanel';
+import {
+  ProgressRing,
+  Sparkline,
+  StageFlowChart,
+  StageProgressSegments,
+} from '../components/CartableVisuals';
 
-type KpiFilter = 'ALL' | 'MY_ACTION' | 'RETURNED_OR_OVERDUE' | 'IN_PROGRESS' | 'COMPLETED';
+type CartableFilter = 'mine' | 'all' | 'returned' | 'late';
+
+const JALALI_MONTHS = [
+  'فروردین',
+  'اردیبهشت',
+  'خرداد',
+  'تیر',
+  'مرداد',
+  'شهریور',
+  'مهر',
+  'آبان',
+  'آذر',
+  'دی',
+  'بهمن',
+  'اسفند',
+] as const;
+
+function getStageOwnerInitial(stageCode: NeedRequestDossier['currentStage']): string {
+  const stage = getStageMeta(stageCode);
+  const owner = MOCK_SOKAN_USERS.find((u) => u.roleLabel === stage.roleLabel);
+  if (owner) {
+    return owner.fullName.trim().split(/\s+/).slice(-1)[0]?.charAt(0) ?? 'س';
+  }
+  return stage.roleLabel.charAt(0) || 'س';
+}
+
+function getBarToneClass(dossier: NeedRequestDossier): string {
+  if (dossier.reviewDeadline.isOverdue) return 'bg-danger';
+  if (dossier.status === 'RETURNED') return 'bg-warning';
+  if (isTerminalStage(dossier.currentStage) || dossier.status === 'READY_FOR_CONTRACT') {
+    return 'bg-success';
+  }
+  return 'bg-accent';
+}
+
+function getListStatusPill(
+  dossier: NeedRequestDossier,
+  isFa: boolean,
+): { cls: string; label: string } {
+  if (dossier.status === 'RETURNED') {
+    return { cls: 'sokan-pill--warn', label: isFa ? 'بازگشتی' : 'Returned' };
+  }
+  if (dossier.reviewDeadline.isOverdue) {
+    return { cls: 'sokan-pill--bad', label: isFa ? 'تأخیردار' : 'Overdue' };
+  }
+  if (isTerminalStage(dossier.currentStage) || dossier.status === 'READY_FOR_CONTRACT') {
+    return { cls: 'sokan-pill--ok', label: isFa ? 'آماده قرارداد' : 'Ready' };
+  }
+  if (dossier.status === 'ARCHIVED') {
+    return { cls: 'sokan-pill--muted', label: isFa ? 'بایگانی' : 'Archived' };
+  }
+  return { cls: 'sokan-pill--accent', label: isFa ? 'در جریان' : 'In Progress' };
+}
+
+function getUrgencyClass(urgency: NeedRequestDossier['urgency']): string {
+  if (urgency === 'URGENT') return 'sokan-pill--bad';
+  if (urgency === 'IMPORTANT') return 'sokan-pill--warn';
+  return 'sokan-pill--muted';
+}
 
 export function CartablePage() {
-  const { t } = useTranslation('common');
-  const { message } = App.useApp();
+  const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
-  const [kpiFilter, setKpiFilter] = useState<KpiFilter>('ALL');
+  const [filter, setFilter] = useState<CartableFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  const isFa = i18n.language === 'fa';
   const sessionQuery = useQuery(sessionQueryOptions);
   const listQuery = useQuery(needRequestsListQueryOptions);
   const user = sessionQuery.data ?? null;
   const dossiers = useMemo(() => listQuery.data ?? [], [listQuery.data]);
 
-  const counts = useMemo(() => {
-    const myAction = dossiers.filter((d) => canUserActOnDossier(d, user).allowed).length;
-    const returnedOrOverdue = dossiers.filter(
-      (d) => d.status === 'RETURNED' || d.reviewDeadline.isOverdue,
-    ).length;
-    const inProgress = dossiers.filter(
-      (d) => d.status === 'IN_PROGRESS' && !canUserActOnDossier(d, user).allowed,
-    ).length;
-    const completed = dossiers.filter((d) => isTerminalStage(d.currentStage)).length;
-    return { myAction, returnedOrOverdue, inProgress, completed };
-  }, [dossiers, user]);
+  const activeDossiers = useMemo(() => dossiers.filter((d) => d.status !== 'ARCHIVED'), [dossiers]);
+  const mineList = useMemo(
+    () => activeDossiers.filter((d) => canUserActOnDossier(d, user).allowed),
+    [activeDossiers, user],
+  );
+  const returnedList = useMemo(
+    () => activeDossiers.filter((d) => d.status === 'RETURNED'),
+    [activeDossiers],
+  );
+  const lateList = useMemo(
+    () => activeDossiers.filter((d) => d.reviewDeadline.isOverdue),
+    [activeDossiers],
+  );
 
-  const filtered = useMemo(() => {
-    return dossiers.filter((d) => {
-      if (kpiFilter === 'MY_ACTION') return canUserActOnDossier(d, user).allowed;
-      if (kpiFilter === 'RETURNED_OR_OVERDUE') {
-        return d.status === 'RETURNED' || d.reviewDeadline.isOverdue;
-      }
-      if (kpiFilter === 'IN_PROGRESS') {
-        return d.status === 'IN_PROGRESS' && !canUserActOnDossier(d, user).allowed;
-      }
-      if (kpiFilter === 'COMPLETED') return isTerminalStage(d.currentStage);
-      return true;
-    });
-  }, [dossiers, kpiFilter, user]);
+  const totalCostRial = useMemo(
+    () => activeDossiers.reduce((sum, d) => sum + d.estimatedCostRial, 0),
+    [activeDossiers],
+  );
+  const totalMillionRial = Math.round(totalCostRial / 1_000_000);
+  const activeStageCount = useMemo(
+    () => new Set(activeDossiers.map((d) => d.currentStage)).size,
+    [activeDossiers],
+  );
 
-  const handleCopyCode = (code: string) => {
-    void navigator.clipboard?.writeText(code).catch(() => undefined);
-    message.success(t('needRequests.copiedToast', { code }));
+  const filteredList = useMemo(() => {
+    const base =
+      filter === 'mine'
+        ? mineList
+        : filter === 'returned'
+          ? returnedList
+          : filter === 'late'
+            ? lateList
+            : activeDossiers;
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (d) =>
+        d.title.toLowerCase().includes(q) ||
+        d.trackingCode.toLowerCase().includes(q) ||
+        d.applicantUnitId.toLowerCase().includes(q),
+    );
+  }, [activeDossiers, filter, lateList, mineList, returnedList, searchQuery]);
+
+  const selectedDossier = useMemo(() => {
+    if (selectedId) {
+      const found = filteredList.find((d) => d.id === selectedId);
+      if (found) return found;
+    }
+    return filteredList[0] ?? null;
+  }, [filteredList, selectedId]);
+
+  const userLastName = user?.fullName ? (user.fullName.trim().split(/\s+/).slice(-1)[0] ?? '') : '';
+  const todayJalaliText = isFa
+    ? `${toFaDigits(TODAY_JALALI.d)} ${JALALI_MONTHS[TODAY_JALALI.m - 1] ?? ''} ${toFaDigits(TODAY_JALALI.y)}`
+    : `${TODAY_JALALI.y}/${String(TODAY_JALALI.m).padStart(2, '0')}/${String(TODAY_JALALI.d).padStart(2, '0')}`;
+
+  const fmtNum = (n: number) => (isFa ? toFaDigits(n) : String(n));
+  const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
+
+  const filterOptions: { key: CartableFilter; label: string }[] = [
+    { key: 'mine', label: t('cartable.filterMine') },
+    { key: 'all', label: t('cartable.filterAll') },
+    { key: 'returned', label: t('cartable.filterReturned') },
+    { key: 'late', label: t('cartable.filterLate') },
+  ];
+
+  const handleOpenDesk = (id: string) => {
+    void navigate(`/need-requests/${id}`);
   };
 
-  const columns: ColumnsType<NeedRequestDossier> = [
-    {
-      title: t('needRequests.colTrackingCode'),
-      dataIndex: 'trackingCode',
-      key: 'trackingCode',
-      width: 210,
-      render: (code: string) => (
-        <Button
-          size="small"
-          type="text"
-          icon={<CopyOutlined />}
-          onClick={() => handleCopyCode(code)}
-          className="rounded-md bg-bg-hover px-2 font-mono text-xs font-bold text-brand"
-        >
-          <span dir="ltr">{code}</span>
-        </Button>
-      ),
-    },
-    {
-      title: t('needRequests.colSubject'),
-      dataIndex: 'title',
-      key: 'title',
-      width: 290,
-      render: (title: string, record) => (
-        <div className="space-y-1.5">
-          <div className="font-bold text-text-primary">{title}</div>
-          <div className="flex flex-wrap gap-1">
-            <Tag color={record.purchaseType === 'FOREIGN' ? 'purple' : 'blue'}>
-              {PURCHASE_TYPE_LABELS[record.purchaseType]}
-            </Tag>
-            <Tag>
-              {record.domesticSupplierType
-                ? DOMESTIC_SUPPLIER_LABELS[record.domesticSupplierType]
-                : '—'}
-            </Tag>
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: t('needRequests.colUnitDomain'),
-      key: 'unitDomain',
-      width: 150,
-      render: (_, record) => (
-        <div className="space-y-1">
-          <div className="font-bold text-text-primary">{record.applicantUnitId}</div>
-          <Tag>{record.requestDomainId}</Tag>
-        </div>
-      ),
-    },
-    {
-      title: t('needRequests.colStage'),
-      key: 'stage',
-      width: 195,
-      render: (_, record) => {
-        const meta = getStageMeta(record.currentStage);
-        const pct = isTerminalStage(record.currentStage) ? 100 : Math.round((meta.num / 9) * 100);
-        return (
-          <div className="space-y-1">
-            <div className="text-xs font-bold text-text-primary">{meta.title}</div>
-            <div className="text-[11px] text-text-secondary">
-              گام {toFaDigits(Math.min(meta.num, 9))} از ۹
-            </div>
-            <Progress percent={pct} showInfo={false} size="small" />
-          </div>
-        );
-      },
-    },
-    {
-      title: t('needRequests.colDateCost'),
-      key: 'dateCost',
-      width: 215,
-      render: (_, record) => {
-        const interval = getJalaliIntervalInfo(record.requiredDate);
-        return (
-          <div className="space-y-0.5 tabular-nums">
-            <div className="text-xs text-text-secondary">
-              <span dir="ltr">{record.requiredDate}</span> ({interval.text})
-            </div>
-            <div className="text-xs font-bold text-text-primary">
-              {record.estimatedCostRial > 0
-                ? `${formatRial(record.estimatedCostRial)} ریال`
-                : 'تعیین نشده'}
-            </div>
-          </div>
-        );
-      },
-    },
-    {
-      title: t('needRequests.colUrgencyDeadline'),
-      key: 'urgencyDeadline',
-      width: 175,
-      render: (_, record) => (
-        <div className="flex flex-col items-start gap-1">
-          <Tag
-            color={
-              record.urgency === 'URGENT'
-                ? 'error'
-                : record.urgency === 'IMPORTANT'
-                  ? 'warning'
-                  : 'blue'
-            }
-          >
-            {URGENCY_LABELS[record.urgency]}
-          </Tag>
-          <Tag color={record.reviewDeadline.isOverdue ? 'error' : 'success'}>
-            {record.reviewDeadline.label}
-          </Tag>
-        </div>
-      ),
-    },
-    {
-      title: t('needRequests.colAction'),
-      key: 'action',
-      align: 'end',
-      width: 145,
-      render: (_, record) => {
-        const perm = canUserActOnDossier(record, user);
-        return (
-          <Button
-            size="small"
-            type={perm.allowed ? 'primary' : 'default'}
-            onClick={() => void navigate(`/need-requests/${record.id}`)}
-          >
-            {perm.allowed ? t('needRequests.actOnDossier') : t('needRequests.viewDossier')}
-          </Button>
-        );
-      },
-    },
-  ];
-
-  const kpiCards: {
-    key: Exclude<KpiFilter, 'ALL'>;
-    label: string;
-    value: number;
-    icon: React.ReactNode;
-    accentClass: string;
-  }[] = [
-    {
-      key: 'MY_ACTION',
-      label: t('needRequests.kpiMyAction'),
-      value: counts.myAction,
-      icon: <ThunderboltOutlined />,
-      accentClass: 'bg-primary-soft text-brand',
-    },
-    {
-      key: 'RETURNED_OR_OVERDUE',
-      label: t('needRequests.kpiReturnedOverdue'),
-      value: counts.returnedOrOverdue,
-      icon: <RollbackOutlined />,
-      accentClass: 'bg-warning-soft text-warning',
-    },
-    {
-      key: 'IN_PROGRESS',
-      label: t('needRequests.kpiInProgress'),
-      value: counts.inProgress,
-      icon: <SyncOutlined />,
-      accentClass: 'bg-bg-subtle text-text-secondary',
-    },
-    {
-      key: 'COMPLETED',
-      label: t('needRequests.kpiCompleted'),
-      value: counts.completed,
-      icon: <CheckCircleOutlined />,
-      accentClass: 'bg-success-soft text-success',
-    },
-  ];
-
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-5">
+      {/* Page Head */}
+      <header className="sokan-band-head flex min-h-[96px] flex-wrap items-end justify-between gap-4 pb-2">
         <div>
-          <Typography.Title level={4} className="m-0">
-            {t('needRequests.cartableTitle')}
-          </Typography.Title>
-          <Typography.Text type="secondary" className="text-xs">
-            {t('needRequests.activeRole')}: <strong>{user?.roleLabel ?? '—'}</strong>
-          </Typography.Text>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {user?.roleCode === 'ROLE_APPLICANT_UNIT' ? (
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => void navigate('/need-requests/new')}
-            >
-              {t('needRequests.newRequestBtn')}
-            </Button>
-          ) : null}
-          {kpiFilter !== 'ALL' ? (
-            <Button onClick={() => setKpiFilter('ALL')}>
-              {t('needRequests.showAllBtn', { count: toFaDigits(dossiers.length) })}
-            </Button>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        {kpiCards.map((item) => {
-          const isActive = kpiFilter === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setKpiFilter(isActive ? 'ALL' : item.key)}
-              className={`flex items-center justify-between gap-3 rounded-[10px] border-[1.5px] px-[18px] py-[15px] text-start shadow-xs transition-colors ${
-                isActive
-                  ? 'border-brand bg-primary-soft'
-                  : 'border-border-base bg-bg-surface hover:border-brand/50'
-              }`}
-            >
-              <div>
-                <div className="text-xs font-semibold text-text-secondary">{item.label}</div>
-                <div className="mt-0.5 text-2xl font-extrabold tabular-nums text-text-primary">
-                  {toFaDigits(item.value)}
-                </div>
-              </div>
-              <div
-                className={`grid size-[42px] shrink-0 place-items-center rounded-[11px] text-lg ${item.accentClass}`}
-              >
-                {item.icon}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      <Card variant="outlined" styles={{ body: { padding: 0 } }}>
-        {listQuery.isPending ? (
-          <div className="flex justify-center py-12">
-            <Spin />
+          <div className="sokan-band-crumbs mb-1 flex items-center gap-1.5 text-[12.5px]">
+            <HomeOutlined className="text-[13px]" aria-hidden />
+            <span>{t('app.name')}</span>
+            <span>/</span>
+            <span>{t('nav.cartableShort')}</span>
           </div>
-        ) : (
-          <Table<NeedRequestDossier>
-            rowKey="id"
-            columns={columns}
-            dataSource={filtered}
-            pagination={false}
-            scroll={{ x: 'max-content' }}
-          />
-        )}
-      </Card>
+          <h1 className="m-0 text-[30px] leading-[1.35] font-bold sm:text-[34px]">
+            {userLastName
+              ? t('cartable.greeting', { name: userLastName })
+              : t('needRequests.cartableTitle')}
+          </h1>
+          <p className="m-0 mt-0.5 text-[14px]">
+            {t('cartable.todayPrefix', { date: todayJalaliText })} ·{' '}
+            {mineList.length > 0
+              ? t('cartable.pendingSummary', { count: fmtNum(mineList.length) })
+              : t('cartable.emptyMineSummary')}
+          </p>
+        </div>
+
+        <div className="no-print flex flex-wrap items-center gap-2.5">
+          {user?.roleCode === 'ROLE_APPLICANT_UNIT' ? (
+            <button
+              type="button"
+              onClick={() => void navigate('/need-requests/new')}
+              className="sokan-btn-gold inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-[14px] px-5 text-[14.5px] font-semibold transition-all"
+            >
+              <PlusOutlined aria-hidden />
+              <span>{t('needRequests.newRequestBtn')}</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="sokan-btn-band-ghost inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-[14px] px-5 text-[14.5px] font-medium transition-colors"
+          >
+            <PrinterOutlined aria-hidden />
+            <span>{t('cartable.printList')}</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Bento Summary Grid */}
+      <section
+        className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12"
+        aria-label={t('cartable.summaryAriaLabel')}
+      >
+        <button
+          type="button"
+          onClick={() => setFilter('mine')}
+          aria-pressed={filter === 'mine'}
+          className="sokan-tile sokan-tile--hero flex flex-col justify-between md:col-span-2 lg:col-span-4 lg:row-span-2"
+        >
+          <div className="sokan-tile-lbl flex items-center gap-2 text-[13px]">
+            <InboxOutlined aria-hidden />
+            <span>{t('needRequests.kpiMyAction')}</span>
+          </div>
+
+          <div className="relative my-3 flex items-center justify-center">
+            <ProgressRing
+              ratio={activeDossiers.length > 0 ? mineList.length / activeDossiers.length : 0}
+              size={148}
+              strokeWidth={12}
+            />
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <div className="text-[54px] leading-none font-bold tabular-nums">
+                {fmtNum(mineList.length)}
+              </div>
+              <small className="sokan-tile-ft mt-1 text-[12.5px]">
+                {t('cartable.ofTotal', { total: fmtNum(activeDossiers.length) })}
+              </small>
+            </div>
+          </div>
+
+          <div>
+            <div className="sokan-tile-ft truncate text-[12px]">
+              {mineList.length > 0
+                ? mineList
+                    .slice(0, 3)
+                    .map((d) => d.trackingCode)
+                    .join(' · ')
+                : t('cartable.emptyMineSummary')}
+            </div>
+            <div className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-gold-2">
+              <span>{t('cartable.viewList')}</span>
+              <ArrowLeftOutlined className="text-[12px] rtl-mirror" aria-hidden />
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFilter('all')}
+          aria-pressed={filter === 'all'}
+          className="sokan-tile lg:col-span-3"
+        >
+          <div className="flex items-center gap-2 text-[13px] text-text-muted">
+            <AppstoreOutlined aria-hidden />
+            <span>{t('cartable.activeDossiers')}</span>
+          </div>
+          <div className="mt-1.5 flex items-end justify-between gap-2">
+            <div className="text-[42px] leading-[1.1] font-bold tabular-nums text-text-primary">
+              {fmtNum(activeDossiers.length)}
+            </div>
+            <Sparkline
+              values={[2, 3, 3, 4, 3, 5, 4, Math.max(activeDossiers.length, 1)]}
+              className="shrink-0 text-accent"
+            />
+          </div>
+          <div className="mt-1.5 text-[12.5px] text-text-muted">
+            {t('cartable.acrossStages', { count: fmtNum(activeStageCount) })}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFilter('returned')}
+          aria-pressed={filter === 'returned'}
+          className="sokan-tile lg:col-span-2"
+        >
+          <div className="flex items-center gap-2 text-[13px] text-warning">
+            <RollbackOutlined aria-hidden />
+            <span>{t('cartable.returnedCount')}</span>
+          </div>
+          <div className="mt-1.5 text-[42px] leading-[1.1] font-bold tabular-nums text-warning">
+            {fmtNum(returnedList.length)}
+          </div>
+          <div className="mt-1.5 text-[12.5px] text-text-muted">{t('cartable.needsRevision')}</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFilter('late')}
+          aria-pressed={filter === 'late'}
+          className="sokan-tile lg:col-span-3"
+        >
+          <div className="flex items-center gap-2 text-[13px] text-danger">
+            <ClockCircleOutlined aria-hidden />
+            <span>{t('cartable.overdueCount')}</span>
+          </div>
+          <div className="mt-1.5 flex items-end justify-between gap-2">
+            <div className="text-[42px] leading-[1.1] font-bold tabular-nums text-danger">
+              {fmtNum(lateList.length)}
+            </div>
+            <Sparkline
+              values={[0, 1, 0, 2, 1, 1, 0, lateList.length]}
+              className="shrink-0 text-danger"
+            />
+          </div>
+          <div className="mt-1.5 text-[12.5px] text-text-muted">
+            {lateList.length > 0 ? t('cartable.hasOverdue') : t('cartable.allOnTime')}
+          </div>
+        </button>
+
+        <div className="sokan-tile lg:col-span-5">
+          <div className="flex items-center gap-2 text-[13px] text-text-muted">
+            <BarChartOutlined aria-hidden />
+            <span>{t('cartable.stageDistribution')}</span>
+          </div>
+          <StageFlowChart dossiers={activeDossiers} userRoleCode={user?.roleCode} isFa={isFa} />
+        </div>
+
+        <div className="sokan-tile lg:col-span-3">
+          <div className="flex items-center gap-2 text-[13px] text-text-muted">
+            <WalletOutlined aria-hidden />
+            <span>{t('cartable.totalValueInFlow')}</span>
+          </div>
+          <div className="mt-2 text-[32px] leading-[1.2] font-bold tabular-nums text-text-primary">
+            {fmtMoney(totalMillionRial)}{' '}
+            <small className="text-[13.5px] font-normal text-text-muted">
+              {t('cartable.millionRialShort')}
+            </small>
+          </div>
+          <div className="mt-1.5 line-clamp-2 text-[12px] text-text-muted">
+            {rialToPersianWords(totalCostRial)}
+          </div>
+        </div>
+      </section>
+
+      {/* Master / Detail Inbox */}
+      <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_470px]">
+        <div className="sokan-card overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-border-subtle px-4 py-3.5">
+            <div className="relative min-w-[220px] flex-1">
+              <SearchOutlined
+                className="pointer-events-none absolute top-1/2 start-3.5 -translate-y-1/2 text-text-faint"
+                aria-hidden
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('cartable.searchPlaceholder')}
+                aria-label={t('cartable.searchPlaceholder')}
+                className="h-[44px] w-full rounded-[12px] border border-border-base bg-bg-subtle ps-10 pe-3 text-[13.5px] text-text-primary outline-none transition-shadow placeholder:text-text-faint focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--app-accent)_15%,transparent)]"
+              />
+            </div>
+
+            <div
+              className="sokan-seg overflow-x-auto"
+              role="group"
+              aria-label={t('cartable.filterAriaLabel')}
+            >
+              {filterOptions.map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  aria-pressed={filter === opt.key}
+                  onClick={() => setFilter(opt.key)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {listQuery.isPending ? (
+            <div className="flex justify-center py-16">
+              <Spin />
+            </div>
+          ) : filteredList.length > 0 ? (
+            <div role="listbox" aria-label={t('cartable.dossiersAriaLabel')}>
+              {filteredList.map((dossier) => {
+                const isSelected = selectedDossier?.id === dossier.id;
+                const stageMeta = getStageMeta(dossier.currentStage);
+                const statusPill = getListStatusPill(dossier, isFa);
+                const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
+                const stageNumDisplay = isFa
+                  ? toFaDigits(Math.min(stageMeta.num, 9))
+                  : Math.min(stageMeta.num, 9);
+
+                return (
+                  <button
+                    key={dossier.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => setSelectedId(dossier.id)}
+                    className="sokan-li"
+                  >
+                    <span
+                      className={`w-[6px] self-stretch rounded-full ${getBarToneClass(dossier)}`}
+                      aria-hidden
+                    />
+
+                    <span className="min-w-0">
+                      <span className="sokan-code">{dossier.trackingCode}</span>
+                      <span className="mt-0.5 block text-[14.5px] leading-[1.6] font-medium text-text-primary">
+                        {dossier.title}
+                      </span>
+                      <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <span className={`sokan-pill ${getUrgencyClass(dossier.urgency)}`}>
+                          {URGENCY_LABELS[dossier.urgency]}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-[8px] bg-chip px-2 text-[12px] leading-[24px] text-text-secondary">
+                          <BankOutlined className="text-[11px]" aria-hidden />
+                          {dossier.applicantUnitId}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-[8px] bg-chip px-2 text-[12px] leading-[24px] text-text-secondary">
+                          <ProductOutlined className="text-[11px]" aria-hidden />
+                          {t('cartable.itemsCount', { count: fmtNum(dossier.items.length) })}
+                        </span>
+                        {dossier.requiresJahadVerification ? (
+                          <span className="inline-flex items-center gap-1 rounded-[8px] bg-purple-soft px-2 text-[12px] leading-[24px] text-purple">
+                            <ExperimentOutlined className="text-[11px]" aria-hidden />
+                            {t('cartable.researchRoute')}
+                          </span>
+                        ) : null}
+                      </span>
+                    </span>
+
+                    <span className="flex shrink-0 flex-col items-end gap-1.5 text-end">
+                      <span className={`sokan-pill ${statusPill.cls}`}>{statusPill.label}</span>
+                      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-text-primary">
+                        <span
+                          className="grid size-[26px] shrink-0 place-items-center rounded-full bg-chip text-[10.5px] font-semibold text-text-secondary"
+                          aria-hidden
+                        >
+                          {getStageOwnerInitial(dossier.currentStage)}
+                        </span>
+                        <span>
+                          {stageNumDisplay}. {stageMeta.title}
+                        </span>
+                      </span>
+                      <StageProgressSegments dossier={dossier} />
+                      <span className="text-[12px] tabular-nums text-text-muted">
+                        {dossier.estimatedCostRial > 0
+                          ? `${fmtMoney(millionRial)} ${t('cartable.millionRialShort')}`
+                          : t('cartable.unspecified')}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="px-6 py-14 text-center text-[13.5px] text-text-muted">
+              <InboxOutlined className="mb-2 text-[38px] opacity-40" aria-hidden />
+              <div className="font-semibold text-text-primary">{t('cartable.emptyTitle')}</div>
+              <div className="mt-1 text-[12.5px]">{t('cartable.emptyDescription')}</div>
+            </div>
+          )}
+        </div>
+
+        <CartablePreviewPanel
+          dossier={selectedDossier}
+          canAct={selectedDossier ? canUserActOnDossier(selectedDossier, user).allowed : false}
+          isFa={isFa}
+          onOpenDesk={handleOpenDesk}
+          onPrint={(d) => handleOpenDesk(d.id)}
+        />
+      </section>
     </div>
   );
 }

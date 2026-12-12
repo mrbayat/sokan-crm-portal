@@ -1,34 +1,22 @@
 import {
   BellOutlined,
   DesktopOutlined,
+  DownOutlined,
   GlobalOutlined,
   LogoutOutlined,
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
+  MenuOutlined,
   MoonOutlined,
+  SearchOutlined,
   SunOutlined,
 } from '@ant-design/icons';
-import {
-  Alert,
-  Avatar,
-  Badge,
-  Button,
-  Drawer,
-  Dropdown,
-  Grid,
-  Layout,
-  Menu,
-  Typography,
-  type MenuProps,
-} from 'antd';
+import { Alert, Avatar, Button, Drawer, Dropdown, Grid, Layout, type MenuProps } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UI_FEATURES } from '@/shared/config/uiFeatures';
 import { useOnlineStatus } from '@/shared/hooks/useOnlineStatus';
-import { useResolvedTheme } from '@/shared/hooks/useResolvedTheme';
 import { useUiStore } from '@/shared/stores/uiStore';
 
-const { Header, Sider, Content } = Layout;
+const { Content } = Layout;
 
 export interface OverdueAlertItem {
   id: string;
@@ -42,18 +30,31 @@ export interface MainLayoutUserIdentity {
   roleLabel: string;
   rankAndTitle?: string | undefined;
   organizationUnit?: string | undefined;
+  isGoldAvatar?: boolean | undefined;
+}
+
+export interface TopNavItem {
+  key: string;
+  label: string;
+  icon: ReactNode;
+  badge?: string | number | undefined;
+  badgeAriaLabel?: string | undefined;
+  disabled?: boolean | undefined;
+  soonLabel?: string | undefined;
+  title?: string | undefined;
+  isActive?: boolean | undefined;
 }
 
 export interface MainLayoutProps {
   children: ReactNode;
-  menuItems: NonNullable<MenuProps['items']>;
-  selectedKey: string;
-  onMenuSelect: (key: string) => void;
+  navItems: TopNavItem[];
+  onNavSelect: (key: string) => void;
   onLogout: () => void;
   isLoggingOut?: boolean | undefined;
-  breadcrumbTitle?: string | undefined;
+  onOpenCommandPalette?: (() => void) | undefined;
   overdueAlerts?: OverdueAlertItem[] | undefined;
   userIdentity?: MainLayoutUserIdentity | undefined;
+  subtitle?: string | undefined;
 }
 
 function themeModeIcon(themeMode: 'light' | 'dark' | 'system') {
@@ -68,86 +69,42 @@ function themeModeIcon(themeMode: 'light' | 'dark' | 'system') {
 
 export function MainLayout({
   children,
-  menuItems,
-  selectedKey,
-  onMenuSelect,
+  navItems,
+  onNavSelect,
   onLogout,
   isLoggingOut = false,
-  breadcrumbTitle,
+  onOpenCommandPalette,
   overdueAlerts = [],
   userIdentity,
+  subtitle,
 }: MainLayoutProps) {
   const { t } = useTranslation('common');
   const screens = Grid.useBreakpoint();
   const isDesktop = Boolean(screens.lg);
   const isOnline = useOnlineStatus();
-  const resolvedTheme = useResolvedTheme();
   const language = useUiStore((state) => state.language);
   const toggleLanguage = useUiStore((state) => state.toggleLanguage);
   const themeMode = useUiStore((state) => state.themeMode);
   const cycleThemeMode = useUiStore((state) => state.cycleThemeMode);
-  const sidebarCollapsed = useUiStore((state) => state.sidebarCollapsed);
-  const toggleSidebarCollapsed = useUiStore((state) => state.toggleSidebarCollapsed);
   const mobileDrawerOpen = useUiStore((state) => state.mobileDrawerOpen);
   const setMobileDrawerOpen = useUiStore((state) => state.setMobileDrawerOpen);
 
   const isRtl = language === 'fa';
 
-  const handleMenuClick: MenuProps['onClick'] = ({ key }) => {
-    onMenuSelect(key);
+  const handleNavClick = (item: TopNavItem) => {
+    if (item.disabled) return;
+    onNavSelect(item.key);
     if (!isDesktop) {
       setMobileDrawerOpen(false);
     }
   };
-
-  const siderBgStyle = {
-    background:
-      resolvedTheme === 'dark'
-        ? 'linear-gradient(180deg, #090d16 0%, #10151f 100%)'
-        : 'linear-gradient(180deg, #0b1220 0%, #0f172a 100%)',
-  };
-
-  const sidebarContent = (
-    <div className="flex h-full flex-col text-slate-200" style={siderBgStyle}>
-      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4">
-        <div className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-white/15 text-base font-extrabold text-white">
-          {t('app.shortName')}
-        </div>
-        {!(sidebarCollapsed && isDesktop) ? (
-          <div className="min-w-0">
-            <div className="truncate text-sm font-extrabold text-white">{t('app.name')}</div>
-            <div className="truncate text-[11px] text-slate-400">{t('app.subtitle')}</div>
-          </div>
-        ) : null}
-      </div>
-
-      <div className="flex-1 overflow-y-auto py-3">
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={[selectedKey]}
-          items={menuItems}
-          onClick={handleMenuClick}
-          className="border-e-0 bg-transparent"
-        />
-      </div>
-
-      {!(sidebarCollapsed && isDesktop) ? (
-        <div className="flex items-center justify-between border-t border-white/10 px-4 py-3 text-[11.5px] text-slate-400">
-          <span>{t('app.subsystemFooter')}</span>
-        </div>
-      ) : null}
-    </div>
-  );
 
   const alertsMenuItems: MenuProps['items'] = overdueAlerts.length
     ? overdueAlerts.map((item) => ({
         key: item.id,
         label: (
           <div className="flex flex-col py-0.5">
-            <span className="font-mono text-xs font-bold text-danger" dir="ltr">
-              {item.trackingCode}
-            </span>
+            <span className="sokan-code text-xs font-bold text-danger">{item.trackingCode}</span>
             <span className="max-w-[240px] truncate text-xs text-text-secondary">{item.title}</span>
           </div>
         ),
@@ -165,6 +122,10 @@ export function MainLayout({
     ? (userIdentity.fullName.trim().split(/\s+/).slice(-1)[0]?.charAt(0) ?? 'س')
     : 'س';
 
+  const shortDisplayName = userIdentity?.fullName
+    ? userIdentity.fullName.trim().split(/\s+/).slice(-2).join(' ')
+    : '';
+
   const profileMenuItems: MenuProps['items'] = [
     ...(userIdentity
       ? [
@@ -172,10 +133,17 @@ export function MainLayout({
             key: 'identity-header',
             disabled: true,
             label: (
-              <div className="cursor-default py-1">
-                <div className="text-xs font-bold text-text-primary">{userIdentity.fullName}</div>
+              <div className="cursor-default py-1.5">
+                <div className="text-[13px] font-bold text-text-primary">
+                  {userIdentity.fullName}
+                </div>
+                <div className="mt-0.5 text-[11.5px] font-medium text-accent">
+                  {userIdentity.roleLabel}
+                </div>
                 {userIdentity.rankAndTitle ? (
-                  <div className="text-[11px] text-text-secondary">{userIdentity.rankAndTitle}</div>
+                  <div className="mt-0.5 text-[11px] text-text-secondary">
+                    {userIdentity.rankAndTitle}
+                  </div>
                 ) : null}
                 {userIdentity.organizationUnit ? (
                   <div className="text-[11px] text-text-secondary">
@@ -191,6 +159,7 @@ export function MainLayout({
     {
       key: 'logout',
       danger: true,
+      disabled: isLoggingOut,
       icon: <LogoutOutlined className="rtl-mirror" />,
       label: t('nav.logout'),
       onClick: onLogout,
@@ -199,69 +168,101 @@ export function MainLayout({
 
   return (
     <Layout className="min-h-dvh bg-bg-layout">
-      {isDesktop ? (
-        <Sider
-          collapsible
-          collapsed={sidebarCollapsed}
-          trigger={null}
-          theme="dark"
-          width={268}
-          style={siderBgStyle}
-          className="no-print"
-        >
-          {sidebarContent}
-        </Sider>
-      ) : (
-        <Drawer
-          placement={isRtl ? 'right' : 'left'}
-          open={mobileDrawerOpen}
-          onClose={() => setMobileDrawerOpen(false)}
-          size={268}
-          styles={{ body: { padding: 0 } }}
-          title={t('nav.menu')}
-          className="no-print"
-        >
-          {sidebarContent}
-        </Drawer>
-      )}
-
-      <Layout>
-        <Header className="no-print flex h-16 items-center justify-between border-b border-border-base bg-bg-surface px-4 text-text-primary">
-          <div className="flex min-w-0 items-center gap-3">
-            <Button
-              type="default"
-              className="inline-flex size-9 items-center justify-center rounded-[9px] border-border-base bg-bg-surface p-0 text-text-secondary"
+      <header className="sokan-topnav no-print">
+        <div className="mx-auto flex h-[68px] max-w-[1680px] items-center gap-3 px-4 sm:gap-4 sm:px-8">
+          {!isDesktop ? (
+            <button
+              type="button"
+              className="sokan-ib"
               aria-label={t('nav.menu')}
-              icon={
-                isDesktop ? (
-                  sidebarCollapsed ? (
-                    <MenuUnfoldOutlined className="rtl-mirror" />
-                  ) : (
-                    <MenuFoldOutlined className="rtl-mirror" />
-                  )
-                ) : (
-                  <MenuUnfoldOutlined className="rtl-mirror" />
-                )
-              }
-              onClick={() => (isDesktop ? toggleSidebarCollapsed() : setMobileDrawerOpen(true))}
+              onClick={() => setMobileDrawerOpen(true)}
+            >
+              <MenuOutlined />
+            </button>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => onNavSelect('/')}
+            className="flex shrink-0 cursor-pointer items-center gap-2.5 border-y-0 border-s-0 border-e border-solid border-white/10 bg-transparent pe-4 text-start"
+          >
+            <img
+              src="/logo/logo.webp"
+              alt={t('auth.emblemAlt')}
+              className="sokan-topnav-logo-img size-10 shrink-0 object-contain"
             />
-
-            {breadcrumbTitle ? (
-              <div className="hidden items-center gap-2 truncate text-[13px] text-text-secondary sm:flex">
-                <span>{t('app.name')}</span>
-                <span>/</span>
-                <Typography.Text strong className="truncate">
-                  {breadcrumbTitle}
-                </Typography.Text>
+            <div className="min-w-0 leading-tight">
+              <div className="sokan-topnav-logo-title truncate text-[18px] font-bold">
+                {t('app.name')}
               </div>
-            ) : null}
-          </div>
+              <div className="sokan-topnav-logo-sub hidden truncate text-[11px] sm:block">
+                {subtitle ?? t('app.subtitle')}
+              </div>
+            </div>
+          </button>
 
-          <div className="flex items-center gap-2.5">
+          {isDesktop ? (
+            <nav
+              className="flex min-w-0 items-center gap-1 overflow-x-auto"
+              aria-label={t('nav.modulesAriaLabel')}
+            >
+              {navItems.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  disabled={item.disabled}
+                  aria-disabled={item.disabled || undefined}
+                  aria-current={item.isActive ? 'page' : undefined}
+                  title={item.title}
+                  onClick={() => handleNavClick(item)}
+                  className="sokan-mod"
+                >
+                  <span className="inline-flex text-[15px]" aria-hidden>
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
+                  {item.badge !== undefined ? (
+                    <span className="sokan-mod-badge" aria-label={item.badgeAriaLabel}>
+                      {item.badge}
+                    </span>
+                  ) : null}
+                  {item.soonLabel ? (
+                    <span className="sokan-soon-chip">{item.soonLabel}</span>
+                  ) : null}
+                </button>
+              ))}
+            </nav>
+          ) : null}
+
+          <div className="ms-auto flex shrink-0 items-center gap-2">
+            {onOpenCommandPalette ? (
+              isDesktop ? (
+                <button
+                  type="button"
+                  className="sokan-kbar"
+                  aria-label={t('nav.quickSearchAria')}
+                  onClick={onOpenCommandPalette}
+                >
+                  <SearchOutlined aria-hidden />
+                  <span>{t('nav.quickSearch')}</span>
+                  <span className="sokan-kbd ms-auto">Ctrl K</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="sokan-ib"
+                  aria-label={t('nav.quickSearchAria')}
+                  onClick={onOpenCommandPalette}
+                >
+                  <SearchOutlined aria-hidden />
+                </button>
+              )
+            ) : null}
+
             {UI_FEATURES.showLocaleControls ? (
               <Button
                 type="default"
-                className="inline-flex h-9 items-center justify-center rounded-[9px] border-border-base bg-bg-surface px-2.5 text-text-secondary"
+                className="inline-flex h-[44px] items-center justify-center rounded-[12px] border-border-base bg-bg-surface px-2.5 text-text-secondary"
                 icon={<GlobalOutlined />}
                 aria-label={t('nav.switchLanguage')}
                 onClick={toggleLanguage}
@@ -271,24 +272,25 @@ export function MainLayout({
             ) : null}
 
             {UI_FEATURES.showThemeControls ? (
-              <Button
-                type="default"
-                className="inline-flex size-9 items-center justify-center rounded-[9px] border-border-base bg-bg-surface p-0 text-text-secondary"
-                icon={themeModeIcon(themeMode)}
+              <button
+                type="button"
+                className="sokan-ib"
                 aria-label={t('nav.toggleTheme')}
                 onClick={cycleThemeMode}
-              />
+              >
+                {themeModeIcon(themeMode)}
+              </button>
             ) : null}
 
             <Dropdown menu={{ items: alertsMenuItems }} trigger={['click']} placement="bottomRight">
-              <Badge count={overdueAlerts.length} size="small" overflowCount={99}>
-                <Button
-                  type="default"
-                  className="inline-flex size-9 items-center justify-center rounded-[9px] border-border-base bg-bg-surface p-0 text-text-secondary"
-                  icon={<BellOutlined />}
-                  aria-label={t('nav.overdueAlertsTitle')}
-                />
-              </Badge>
+              <button type="button" className="sokan-ib" aria-label={t('nav.overdueAlertsTitle')}>
+                <BellOutlined aria-hidden />
+                {overdueAlerts.length > 0 ? (
+                  <span className="sokan-ib-cnt">
+                    {overdueAlerts.length > 99 ? '99+' : overdueAlerts.length}
+                  </span>
+                ) : null}
+              </button>
             </Dropdown>
 
             {userIdentity ? (
@@ -297,24 +299,29 @@ export function MainLayout({
                 trigger={['click']}
                 placement="bottomRight"
               >
-                <Button
-                  type="text"
-                  className="inline-flex h-10 items-center gap-2.5 rounded-[10px] border border-border-base bg-bg-subtle px-2.5 py-0"
-                >
-                  <Avatar size={30} className="shrink-0 bg-brand text-xs font-bold text-white">
+                <button type="button" className="sokan-mebtn" aria-haspopup="menu">
+                  <Avatar
+                    size={34}
+                    className={`shrink-0 text-[13px] font-semibold ${
+                      userIdentity.isGoldAvatar ? 'sokan-av-gold' : 'sokan-mebtn-av'
+                    }`}
+                  >
                     {userInitial}
                   </Avatar>
                   {isDesktop ? (
-                    <div className="flex flex-col text-start leading-tight">
-                      <span className="text-[12.5px] font-bold text-text-primary">
-                        {userIdentity.fullName}
+                    <>
+                      <span className="flex flex-col text-start leading-tight">
+                        <span className="sokan-mebtn-name whitespace-nowrap text-[12.8px] font-semibold">
+                          {shortDisplayName}
+                        </span>
+                        <span className="sokan-mebtn-role whitespace-nowrap text-[11px] font-medium">
+                          {userIdentity.roleLabel}
+                        </span>
                       </span>
-                      <span className="text-[11px] font-semibold text-brand">
-                        {userIdentity.roleLabel}
-                      </span>
-                    </div>
+                      <DownOutlined className="text-[11px] text-[#aeb9d2]" aria-hidden />
+                    </>
                   ) : null}
-                </Button>
+                </button>
               </Dropdown>
             ) : (
               <Button
@@ -328,15 +335,91 @@ export function MainLayout({
               </Button>
             )}
           </div>
-        </Header>
+        </div>
+      </header>
 
-        <Content className="mx-auto w-full max-w-[1620px] p-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
+      {!isDesktop ? (
+        <Drawer
+          placement={isRtl ? 'right' : 'left'}
+          open={mobileDrawerOpen}
+          onClose={() => setMobileDrawerOpen(false)}
+          size={280}
+          title={t('nav.menu')}
+          className="no-print"
+        >
+          <nav className="flex flex-col gap-1.5" aria-label={t('nav.modulesAriaLabel')}>
+            {navItems.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                disabled={item.disabled}
+                aria-disabled={item.disabled || undefined}
+                aria-current={item.isActive ? 'page' : undefined}
+                title={item.title}
+                onClick={() => handleNavClick(item)}
+                className="sokan-mod h-11 w-full justify-start"
+              >
+                <span className="inline-flex text-[15px]" aria-hidden>
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
+                {item.badge !== undefined ? (
+                  <span className="sokan-mod-badge ms-auto" aria-label={item.badgeAriaLabel}>
+                    {item.badge}
+                  </span>
+                ) : null}
+                {item.soonLabel ? (
+                  <span className="sokan-soon-chip ms-auto">{item.soonLabel}</span>
+                ) : null}
+              </button>
+            ))}
+          </nav>
+        </Drawer>
+      ) : null}
+
+      <div className="relative flex flex-1 flex-col">
+        <div className="sokan-band no-print" aria-hidden="true">
+          <svg viewBox="0 0 600 300" className="absolute inset-y-0 end-0 h-full w-auto opacity-90">
+            <g fill="none" stroke="currentColor">
+              {[40, 80, 120, 160, 200, 240, 280].map((r) => (
+                <circle key={r} cx="600" cy="300" r={r} strokeOpacity={0.5 - r / 800} />
+              ))}
+              {Array.from({ length: 12 }, (_, a) => {
+                const angle = Math.PI + (a * Math.PI) / 24;
+                return (
+                  <line
+                    key={a}
+                    x1="600"
+                    y1="300"
+                    x2={600 + 340 * Math.cos(angle)}
+                    y2={300 + 340 * Math.sin(angle)}
+                    strokeOpacity="0.12"
+                  />
+                );
+              })}
+              <path
+                d="M600 300 L260 300 A340 340 0 0 1 306 130 Z"
+                fill="url(#sokan-band-sweep)"
+                stroke="none"
+              />
+            </g>
+            <defs>
+              <linearGradient id="sokan-band-sweep" x1="0" x2="1">
+                <stop offset="0" stopColor="#E7C96B" stopOpacity="0" />
+                <stop offset="1" stopColor="#E7C96B" stopOpacity="0.18" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <img src="/logo/logo.webp" alt="" className="sokan-band-emb" />
+        </div>
+
+        <Content className="relative z-10 mx-auto w-full max-w-[1680px] px-4 pt-6 pb-[calc(3.75rem+env(safe-area-inset-bottom))] sm:px-8">
           {!isOnline ? (
             <Alert type="warning" showIcon title={t('app.offlineBanner')} className="mb-4" />
           ) : null}
           {children}
         </Content>
-      </Layout>
+      </div>
     </Layout>
   );
 }

@@ -49,10 +49,12 @@
           root.dir = language === 'fa' ? 'rtl' : 'ltr';
           root.dataset.theme = theme;
           root.style.colorScheme = theme;
-          root.style.setProperty('--app-bg-layout', dark ? '#090d16' : '#f3f4f6');
+          root.style.setProperty('--app-bg-layout', dark ? '#090d16' : '#eef1f6');
+          root.style.setProperty('--app-band-1', dark ? '#050a15' : '#06122b');
+          root.style.setProperty('--app-band-2', dark ? '#0b1a38' : '#0d2455');
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) {
-            meta.setAttribute('content', dark ? '#10151f' : '#ffffff');
+            meta.setAttribute('content', dark ? '#050a15' : '#06122b');
           }
         } catch (e) {}
       })();

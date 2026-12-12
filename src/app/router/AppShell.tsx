@@ -1,30 +1,40 @@
 import {
+  BarChartOutlined,
   DatabaseOutlined,
+  FileTextOutlined,
   FolderOpenOutlined,
   InboxOutlined,
-  PlusCircleOutlined,
+  MoonOutlined,
+  PlusOutlined,
+  SunOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Badge, type MenuProps } from 'antd';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { sessionQueryOptions, useLogoutMutation } from '@/features/auth';
 import { canUserActOnDossier, needRequestsListQueryOptions } from '@/features/need-requests';
 import { toFaDigits } from '@/features/need-requests/utils/needRequestFormatters';
-import { MainLayout } from '@/shared/layouts/MainLayout';
+import { CommandPalette, type CommandPaletteItem } from '@/shared/components/CommandPalette';
+import { useResolvedTheme } from '@/shared/hooks/useResolvedTheme';
+import { MainLayout, type TopNavItem } from '@/shared/layouts/MainLayout';
+import { useUiStore } from '@/shared/stores/uiStore';
 
 export function AppShell() {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
   const location = useLocation();
   const logoutMutation = useLogoutMutation();
+  const resolvedTheme = useResolvedTheme();
+  const cycleThemeMode = useUiStore((state) => state.cycleThemeMode);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const sessionQuery = useQuery(sessionQueryOptions);
   const dossiersQuery = useQuery(needRequestsListQueryOptions);
 
   const user = sessionQuery.data ?? null;
   const dossiers = useMemo(() => dossiersQuery.data ?? [], [dossiersQuery.data]);
+  const isFa = i18n.language === 'fa';
 
   const pendingCount = useMemo(
     () => dossiers.filter((d) => canUserActOnDossier(d, user).allowed).length,
@@ -44,74 +54,128 @@ export function AppShell() {
     [dossiers, navigate],
   );
 
-  const menuItems: NonNullable<MenuProps['items']> = useMemo(
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const isCartableActive =
+    location.pathname === '/' ||
+    (location.pathname.startsWith('/need-requests/') &&
+      location.pathname !== '/need-requests/new' &&
+      location.pathname !== '/need-requests/database');
+
+  const navItems: TopNavItem[] = useMemo(
     () => [
       {
-        type: 'group',
-        label: t('nav.groupWorkspace'),
-        children: [
-          {
-            key: '/',
-            icon: <InboxOutlined />,
-            label: (
-              <span className="flex items-center justify-between gap-2">
-                <span>{t('nav.cartable')}</span>
-                {pendingCount > 0 ? (
-                  <Badge count={toFaDigits(pendingCount)} color="var(--app-accent)" />
-                ) : null}
-              </span>
-            ),
-          },
-        ],
+        key: '/',
+        label: t('nav.cartableShort'),
+        icon: <InboxOutlined />,
+        isActive: isCartableActive,
+        badge: pendingCount > 0 ? (isFa ? toFaDigits(pendingCount) : pendingCount) : undefined,
+        badgeAriaLabel:
+          pendingCount > 0
+            ? t('nav.pendingBadgeAria', {
+                count: isFa ? toFaDigits(pendingCount) : String(pendingCount),
+              })
+            : undefined,
+      },
+      ...(user?.roleCode === 'ROLE_APPLICANT_UNIT'
+        ? [
+            {
+              key: '/need-requests/new',
+              label: t('nav.createNeedShort'),
+              icon: <PlusOutlined />,
+              isActive: location.pathname === '/need-requests/new',
+            },
+          ]
+        : []),
+      {
+        key: '/need-requests/database',
+        label: t('nav.databaseShort'),
+        icon: <DatabaseOutlined />,
+        isActive: location.pathname === '/need-requests/database',
       },
       {
-        type: 'group',
-        label: t('nav.groupNeeds'),
-        children: [
-          ...(user?.roleCode === 'ROLE_APPLICANT_UNIT'
-            ? [
-                {
-                  key: '/need-requests/new',
-                  icon: <PlusCircleOutlined />,
-                  label: t('nav.createNeedRequest'),
-                },
-              ]
-            : []),
-          {
-            key: '/need-requests/database',
-            icon: <DatabaseOutlined />,
-            label: t('nav.database'),
-          },
-        ],
+        key: '/documents',
+        label: t('nav.documentsShort'),
+        icon: <FolderOpenOutlined />,
+        isActive: location.pathname === '/documents',
       },
       {
-        type: 'group',
-        label: t('nav.groupDocs'),
-        children: [
-          {
-            key: '/documents',
-            icon: <FolderOpenOutlined />,
-            label: t('nav.documentsCenter'),
-          },
-        ],
+        key: '/reports',
+        label: t('nav.reports'),
+        icon: <BarChartOutlined />,
+        disabled: true,
+        soonLabel: t('nav.soonPhase2'),
+        title: t('nav.reportsSoonTitle'),
       },
     ],
-    [pendingCount, t, user?.roleCode],
+    [isCartableActive, isFa, location.pathname, pendingCount, t, user?.roleCode],
   );
 
-  const breadcrumbTitle = useMemo(() => {
-    if (location.pathname === '/need-requests/new') return t('needRequests.createTitle');
-    if (location.pathname === '/need-requests/database') return t('needRequests.databaseTitle');
-    if (location.pathname === '/documents') return t('needRequests.docsCenterTitle');
-    if (location.pathname.startsWith('/need-requests/')) {
-      const id = location.pathname.split('/')[2];
-      const active = dossiers.find((d) => d.id === id);
-      return active
-        ? `${t('needRequests.decisionTitle')} · ${active.trackingCode}`
-        : t('needRequests.decisionTitle');
-    }
-    return t('needRequests.cartableTitle');
-  }, [dossiers, location.pathname, t]);
+  const commandPaletteItems: CommandPaletteItem[] = useMemo(() => {
+    const dossierItems: CommandPaletteItem[] = dossiers.map((d) => ({
+      id: `dossier-${d.id}`,
+      title: d.title,
+      subtitle: `${d.trackingCode} · ${t('nav.commandStage', {
+        stage: isFa ? toFaDigits(d.currentStage) : String(d.currentStage),
+      })}`,
+      keywords: `${d.trackingCode} ${d.applicantUnitId}`,
+      icon: <FileTextOutlined />,
+      onSelect: () => void navigate(`/need-requests/${d.id}`),
+    }));
+
+    const commandItems: CommandPaletteItem[] = [
+      {
+        id: 'cmd-cartable',
+        title: t('nav.commandGoCartable'),
+        subtitle: t('nav.commandGroupCommand'),
+        icon: <InboxOutlined />,
+        onSelect: () => void navigate('/'),
+      },
+      ...(user?.roleCode === 'ROLE_APPLICANT_UNIT'
+        ? [
+            {
+              id: 'cmd-create',
+              title: t('nav.commandCreateNeed'),
+              subtitle: t('nav.commandGroupCommand'),
+              icon: <PlusOutlined />,
+              onSelect: () => void navigate('/need-requests/new'),
+            },
+          ]
+        : []),
+      {
+        id: 'cmd-database',
+        title: t('nav.commandGoDatabase'),
+        subtitle: t('nav.commandGroupCommand'),
+        icon: <DatabaseOutlined />,
+        onSelect: () => void navigate('/need-requests/database'),
+      },
+      {
+        id: 'cmd-docs',
+        title: t('nav.commandGoDocs'),
+        subtitle: t('nav.commandGroupCommand'),
+        icon: <FolderOpenOutlined />,
+        onSelect: () => void navigate('/documents'),
+      },
+      {
+        id: 'cmd-theme',
+        title: resolvedTheme === 'dark' ? t('nav.commandLightMode') : t('nav.commandDarkMode'),
+        subtitle: t('nav.commandGroupCommand'),
+        icon: resolvedTheme === 'dark' ? <SunOutlined /> : <MoonOutlined />,
+        onSelect: cycleThemeMode,
+      },
+    ];
+
+    return [...dossierItems, ...commandItems];
+  }, [cycleThemeMode, dossiers, isFa, navigate, resolvedTheme, t, user?.roleCode]);
 
   const handleLogout = () => {
     void logoutMutation.mutateAsync().finally(() => {
@@ -120,26 +184,35 @@ export function AppShell() {
   };
 
   return (
-    <MainLayout
-      menuItems={menuItems}
-      selectedKey={location.pathname}
-      onMenuSelect={(key) => void navigate(key)}
-      onLogout={handleLogout}
-      isLoggingOut={logoutMutation.isPending}
-      breadcrumbTitle={breadcrumbTitle}
-      overdueAlerts={overdueAlerts}
-      userIdentity={
-        user
-          ? {
-              fullName: user.fullName,
-              roleLabel: user.roleLabel,
-              rankAndTitle: user.rankAndTitle,
-              organizationUnit: user.organizationUnit,
-            }
-          : undefined
-      }
-    >
-      <Outlet />
-    </MainLayout>
+    <>
+      <MainLayout
+        navItems={navItems}
+        onNavSelect={(key) => void navigate(key)}
+        onLogout={handleLogout}
+        isLoggingOut={logoutMutation.isPending}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
+        overdueAlerts={overdueAlerts}
+        subtitle={t('app.phase1Subtitle')}
+        userIdentity={
+          user
+            ? {
+                fullName: user.fullName,
+                roleLabel: user.roleLabel,
+                rankAndTitle: user.rankAndTitle,
+                organizationUnit: user.organizationUnit,
+                isGoldAvatar: user.roleCode === 'ROLE_LOGISTICS_CMD',
+              }
+            : undefined
+        }
+      >
+        <Outlet />
+      </MainLayout>
+
+      <CommandPalette
+        open={paletteOpen}
+        items={commandPaletteItems}
+        onClose={() => setPaletteOpen(false)}
+      />
+    </>
   );
 }

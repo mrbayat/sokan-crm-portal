@@ -92,7 +92,8 @@ describe('CartablePage & NeedRequestDecisionPage', () => {
 
     renderWithProviders(<CartablePage />, { locale: 'fa' });
 
-    expect(await screen.findByText('DOM-PRV-05-D01-000001')).toBeInTheDocument();
+    const matches = await screen.findAllByText('DOM-PRV-05-D01-000001');
+    expect(matches.length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('ثبت درخواست نیاز جدید')).toBeInTheDocument();
   });
 

@@ -62,13 +62,19 @@
   }
 
   body {
-    font-size: 13.5px;
-    line-height: 1.7;
+    font-size: 14px;
+    line-height: 1.85;
     padding-block-end: env(safe-area-inset-bottom);
     overflow-x: clip;
     font-feature-settings:
       'rlig' 1,
       'calt' 1;
+  }
+
+  :focus-visible {
+    outline: 2.5px solid var(--app-ring, #0369a1);
+    outline-offset: 2px;
+    border-radius: 10px;
   }
 
   .font-iran {
@@ -158,6 +164,680 @@
   .ant-alert.ant-alert-error {
     background: var(--app-danger-soft);
     border-color: var(--app-danger-border);
+  }
+
+  /* ===== Sokan v4 Command Deck Primitives ===== */
+  .sokan-card {
+    background: var(--app-bg-surface);
+    border: 1px solid var(--app-border-base);
+    border-radius: 22px;
+    box-shadow: var(
+      --app-shadow-1,
+      0 1px 2px rgba(11, 18, 32, 0.04),
+      0 8px 24px -12px rgba(11, 18, 32, 0.12)
+    );
+  }
+
+  .sokan-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--app-border-subtle);
+  }
+
+  .sokan-card-body {
+    padding: 18px 20px;
+  }
+
+  .sokan-topnav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--app-band-1, #06122b);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    color: #dce4f5;
+  }
+
+  .sokan-topnav-logo-title {
+    color: #ffffff;
+  }
+
+  .sokan-topnav-logo-sub {
+    color: #8d9bba;
+  }
+
+  .sokan-topnav-logo-img {
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+  }
+
+  .sokan-band {
+    position: absolute;
+    top: 0;
+    inset-inline: 0;
+    height: 330px;
+    z-index: 0;
+    overflow: hidden;
+    color: #7fa6ff;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 120% at 85% -10%, rgba(57, 104, 224, 0.45), transparent 60%),
+      radial-gradient(40% 90% at 0% 100%, rgba(212, 175, 79, 0.14), transparent 70%),
+      linear-gradient(180deg, var(--app-band-1, #06122b), var(--app-band-2, #0d2455));
+  }
+
+  .sokan-band::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 40px 40px;
+    -webkit-mask-image: linear-gradient(180deg, #000, transparent);
+    mask-image: linear-gradient(180deg, #000, transparent);
+  }
+
+  .sokan-band-emb {
+    position: absolute;
+    inset-inline-start: 46%;
+    top: 40px;
+    width: 240px;
+    opacity: 0.05;
+    filter: grayscale(1) brightness(3);
+  }
+
+  .sokan-mod {
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: #aeb9d2;
+    white-space: nowrap;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    transition:
+      background 150ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      color 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .sokan-mod:hover:not(:disabled):not([aria-disabled='true']) {
+    background: rgba(255, 255, 255, 0.07);
+    color: #ffffff;
+  }
+
+  .sokan-mod[aria-current='page'] {
+    background: linear-gradient(180deg, #f3da8c, #d4af4f);
+    color: #1e1500;
+    font-weight: 600;
+    box-shadow: 0 6px 18px -8px rgba(212, 175, 79, 0.8);
+  }
+
+  .sokan-mod[aria-disabled='true'],
+  .sokan-mod:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .sokan-mod-badge {
+    font-size: 11px;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    padding: 0 6px;
+    display: grid;
+    place-items: center;
+    background: var(--app-danger);
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  .sokan-mod[aria-current='page'] .sokan-mod-badge {
+    background: #1e1500;
+    color: #f3da8c;
+  }
+
+  .sokan-soon-chip {
+    font-size: 10px;
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    padding: 0 6px;
+    line-height: 16px;
+  }
+
+  .sokan-kbar {
+    height: 44px;
+    min-width: 190px;
+    white-space: nowrap;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.06);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    color: #c9d3e8;
+    font-size: 13px;
+    cursor: pointer;
+    transition:
+      background 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .sokan-kbar:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  .sokan-kbd {
+    font:
+      500 10.5px ui-monospace,
+      'SF Mono',
+      Menlo,
+      monospace;
+    border: 1px solid var(--app-border-base);
+    border-radius: 6px;
+    padding: 0 6px;
+    line-height: 20px;
+    color: var(--app-text-muted);
+    background: var(--app-bg-surface);
+    direction: ltr;
+  }
+
+  .sokan-kbar .sokan-kbd {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #aeb9d2;
+  }
+
+  .sokan-ib {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.06);
+    color: #c9d3e8;
+    position: relative;
+    flex: none;
+    cursor: pointer;
+    transition:
+      background 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .sokan-ib:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  .sokan-ib-cnt {
+    position: absolute;
+    top: -5px;
+    inset-inline-end: -5px;
+    min-width: 19px;
+    height: 19px;
+    border-radius: 10px;
+    background: var(--app-danger);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 600;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--app-band-1, #06122b);
+    padding: 0 3px;
+  }
+
+  .sokan-mebtn {
+    height: 48px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding-inline: 8px 12px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #c9d3e8;
+    cursor: pointer;
+    transition:
+      background 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .sokan-mebtn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  .sokan-mebtn-name {
+    color: #ffffff;
+  }
+
+  .sokan-mebtn-role {
+    color: #e7c96b;
+  }
+
+  .sokan-mebtn-av {
+    background: #ffffff;
+    color: var(--app-band-1, #06122b);
+  }
+
+  .sokan-av-gold {
+    background: linear-gradient(145deg, #e3c35e, #a87c17);
+    color: #ffffff;
+  }
+
+  .sokan-btn-gold {
+    background: linear-gradient(180deg, #f3da8c, #d4af4f);
+    border: 1px solid #d4af4f;
+    color: #1e1500;
+    box-shadow: 0 12px 26px -12px rgba(212, 175, 79, 0.9);
+  }
+
+  .sokan-btn-gold:hover {
+    filter: brightness(1.03);
+  }
+
+  .sokan-btn-band-ghost {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+  }
+
+  .sokan-btn-band-ghost:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .sokan-band-head h1 {
+    color: #ffffff;
+  }
+
+  .sokan-band-head p {
+    color: #a9b6d3;
+  }
+
+  .sokan-band-crumbs {
+    color: #8d9bba;
+  }
+
+  .sokan-code {
+    font:
+      500 12.5px ui-monospace,
+      'SF Mono',
+      Menlo,
+      monospace;
+    color: var(--app-text-secondary);
+    direction: ltr;
+    unicode-bidi: isolate;
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .sokan-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 20px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 24px;
+    white-space: nowrap;
+  }
+
+  .sokan-pill::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .sokan-pill--ok {
+    background: var(--app-success-soft);
+    color: var(--app-success);
+  }
+
+  .sokan-pill--warn {
+    background: var(--app-warning-soft);
+    color: var(--app-warning);
+  }
+
+  .sokan-pill--bad {
+    background: var(--app-danger-soft);
+    color: var(--app-danger);
+  }
+
+  .sokan-pill--accent {
+    background: var(--app-accent-soft);
+    color: var(--app-accent);
+  }
+
+  .sokan-pill--vio {
+    background: var(--app-purple-soft);
+    color: var(--app-purple);
+  }
+
+  .sokan-pill--muted {
+    background: var(--app-chip);
+    color: var(--app-text-muted);
+  }
+
+  .sokan-pill--gold {
+    background: var(--app-gold-soft);
+    color: var(--app-gold);
+  }
+
+  .sokan-pill--ink {
+    background: var(--app-brand);
+    color: var(--app-on-primary, #ffffff);
+  }
+
+  .sokan-icon-tile {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    background: var(--app-chip);
+    color: var(--app-text-primary);
+    flex: none;
+  }
+
+  .sokan-tile {
+    background: var(--app-bg-surface);
+    border: 1px solid var(--app-border-base);
+    border-radius: 22px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    text-align: start;
+    transition:
+      border-color 150ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  button.sokan-tile {
+    cursor: pointer;
+    width: 100%;
+  }
+
+  button.sokan-tile:hover {
+    border-color: var(--app-text-faint);
+  }
+
+  .sokan-tile[aria-pressed='true'] {
+    border-color: var(--app-text-primary);
+    box-shadow: inset 0 0 0 1px var(--app-text-primary);
+  }
+
+  .sokan-tile--hero {
+    background:
+      radial-gradient(120% 90% at 100% 0%, #2a54c7 0%, transparent 55%),
+      linear-gradient(160deg, #0f2b66, #081634);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 30px 60px -28px rgba(8, 22, 52, 0.9);
+  }
+
+  .sokan-tile--hero[aria-pressed='true'] {
+    box-shadow:
+      0 0 0 2px var(--app-gold-2),
+      0 30px 60px -28px rgba(8, 22, 52, 0.9);
+  }
+
+  .sokan-prog {
+    display: flex;
+    gap: 3px;
+    width: 126px;
+  }
+
+  .sokan-prog i {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--app-border-base);
+    font-style: normal;
+  }
+
+  .sokan-prog i.on {
+    background: var(--app-text-primary);
+  }
+
+  .sokan-prog i.cur {
+    background: linear-gradient(90deg, var(--app-gold-2), #f3da8c);
+  }
+
+  .sokan-prog i.w {
+    background: var(--app-warning);
+  }
+
+  .sokan-prog i.b {
+    background: var(--app-danger);
+  }
+
+  .sokan-prog i.sk {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--app-border-base) 0 3px,
+      transparent 3px 6px
+    );
+  }
+
+  .sokan-seal {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 2px dashed var(--app-gold-2);
+    color: var(--app-gold);
+    background: var(--app-gold-soft);
+    display: grid;
+    place-items: center;
+    text-align: center;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    flex: none;
+    transform: rotate(-8deg);
+  }
+
+  .sokan-tile--hero .sokan-tile-lbl,
+  .sokan-tile--hero .sokan-tile-ft {
+    color: #b7c5e6;
+  }
+
+  .sokan-seg {
+    display: inline-flex;
+    background: var(--app-chip);
+    border-radius: 12px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .sokan-seg button {
+    min-height: 38px;
+    padding: 0 13px;
+    border-radius: 9px;
+    font-size: 12.8px;
+    color: var(--app-text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    transition:
+      background 150ms ease,
+      color 150ms ease;
+  }
+
+  .sokan-seg button[aria-pressed='true'] {
+    background: var(--app-bg-surface);
+    color: var(--app-text-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    font-weight: 600;
+  }
+
+  .sokan-li {
+    display: grid;
+    grid-template-columns: 6px minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: center;
+    padding: 16px 18px 16px 16px;
+    border: 0;
+    border-bottom: 1px solid var(--app-border-subtle);
+    width: 100%;
+    text-align: start;
+    background: transparent;
+    cursor: pointer;
+    transition: background 150ms ease;
+  }
+
+  .sokan-li:last-child {
+    border-bottom: 0;
+  }
+
+  .sokan-li:hover {
+    background: var(--app-bg-subtle);
+  }
+
+  .sokan-li[aria-selected='true'] {
+    background: linear-gradient(
+      270deg,
+      color-mix(in srgb, var(--app-gold-2) 12%, var(--app-bg-surface)),
+      var(--app-bg-surface) 70%
+    );
+  }
+
+  .sokan-pv-head {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--app-accent) 7%, var(--app-bg-surface)),
+      var(--app-bg-surface)
+    );
+  }
+
+  .sokan-vt {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    position: relative;
+  }
+
+  .sokan-vt li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: start;
+    padding: 7px 0;
+  }
+
+  .sokan-vt li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 16px;
+    top: 38px;
+    bottom: -8px;
+    width: 2px;
+    background: var(--app-border-base);
+  }
+
+  .sokan-vt li.d:not(:last-child)::before {
+    background: var(--app-text-primary);
+  }
+
+  .sokan-vt .vt-n {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: var(--app-bg-surface);
+    border: 1.5px solid var(--app-border-base);
+    color: var(--app-text-faint);
+    position: relative;
+    z-index: 1;
+  }
+
+  .sokan-vt li.d .vt-n {
+    background: var(--app-text-primary);
+    border-color: var(--app-text-primary);
+    color: var(--app-on-primary, #ffffff);
+  }
+
+  .sokan-vt li.c .vt-n {
+    background: linear-gradient(180deg, #f3da8c, #d4af4f);
+    border-color: #d4af4f;
+    color: #1e1500;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--app-gold-2) 22%, transparent);
+  }
+
+  .sokan-vt li.c .vt-title {
+    color: var(--app-gold);
+  }
+
+  .sokan-vt li.r .vt-n {
+    background: var(--app-warning);
+    border-color: var(--app-warning);
+    color: #ffffff;
+    box-shadow: 0 0 0 4px var(--app-warning-soft);
+  }
+
+  .sokan-vt li.s .vt-n {
+    border-style: dashed;
+  }
+
+  .sokan-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--app-border-subtle);
+  }
+
+  .sokan-facts > div {
+    padding: 12px 22px;
+  }
+
+  .sokan-facts > div:nth-child(odd) {
+    border-inline-end: 1px solid var(--app-border-subtle);
+  }
+
+  .sokan-facts > div:nth-child(n + 3) {
+    border-top: 1px solid var(--app-border-subtle);
+  }
+
+  .sokan-note {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .sokan-note--warn {
+    background: var(--app-warning-soft);
+    color: var(--app-warning);
+  }
+
+  .sokan-note--info {
+    background: var(--app-accent-soft);
+    color: var(--app-accent);
+  }
+
+  .sokan-note--bad {
+    background: var(--app-danger-soft);
+    color: var(--app-danger);
   }
 }
 
