@@ -15,8 +15,8 @@ export function AuthNavalBackdrop() {
               y2="40"
               gradientUnits="userSpaceOnUse"
             >
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.65" />
-              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+              <stop offset="0%" stopColor="#5bb7f0" stopOpacity="0.65" />
+              <stop offset="100%" stopColor="#5bb7f0" stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -24,29 +24,29 @@ export function AuthNavalBackdrop() {
             cx="300"
             cy="300"
             r="250"
-            stroke="#93c5fd"
+            stroke="#5bb7f0"
             strokeWidth="1"
             strokeDasharray="4 6"
           />
-          <circle cx="300" cy="300" r="190" stroke="#93c5fd" strokeWidth="1" />
+          <circle cx="300" cy="300" r="190" stroke="#5bb7f0" strokeWidth="1" />
           <circle
             cx="300"
             cy="300"
             r="130"
-            stroke="#93c5fd"
+            stroke="#5bb7f0"
             strokeWidth="1"
             strokeDasharray="3 5"
           />
-          <circle cx="300" cy="300" r="70" stroke="#d4af37" strokeWidth="1" />
+          <circle cx="300" cy="300" r="70" stroke="#c9a23a" strokeWidth="1" />
 
-          <line x1="300" y1="30" x2="300" y2="570" stroke="#93c5fd" strokeWidth="0.9" />
-          <line x1="30" y1="300" x2="570" y2="300" stroke="#93c5fd" strokeWidth="0.9" />
+          <line x1="300" y1="30" x2="300" y2="570" stroke="#5bb7f0" strokeWidth="0.9" />
+          <line x1="30" y1="300" x2="570" y2="300" stroke="#5bb7f0" strokeWidth="0.9" />
           <line
             x1="110"
             y1="110"
             x2="490"
             y2="490"
-            stroke="#93c5fd"
+            stroke="#5bb7f0"
             strokeWidth="0.6"
             strokeDasharray="4 6"
           />
@@ -55,25 +55,25 @@ export function AuthNavalBackdrop() {
             y1="110"
             x2="110"
             y2="490"
-            stroke="#93c5fd"
+            stroke="#5bb7f0"
             strokeWidth="0.6"
             strokeDasharray="4 6"
           />
 
-          <polygon points="300,72 316,284 300,260 284,284" fill="#d4af37" fillOpacity="0.55" />
-          <polygon points="300,528 316,316 300,340 284,316" fill="#93c5fd" fillOpacity="0.35" />
-          <polygon points="528,300 316,316 340,300 316,284" fill="#93c5fd" fillOpacity="0.35" />
-          <polygon points="72,300 284,316 260,300 284,284" fill="#93c5fd" fillOpacity="0.35" />
+          <polygon points="300,72 316,284 300,260 284,284" fill="#c9a23a" fillOpacity="0.55" />
+          <polygon points="300,528 316,316 300,340 284,316" fill="#5bb7f0" fillOpacity="0.35" />
+          <polygon points="528,300 316,316 340,300 316,284" fill="#5bb7f0" fillOpacity="0.35" />
+          <polygon points="72,300 284,316 260,300 284,284" fill="#5bb7f0" fillOpacity="0.35" />
 
           <g className="auth-radar-sweep">
             <path
               d="M300 300 L300 50 A250 250 0 0 1 476.7 123.2 Z"
               fill="url(#authRadarSweepGrad)"
             />
-            <line x1="300" y1="300" x2="300" y2="50" stroke="#38bdf8" strokeWidth="1.5" />
+            <line x1="300" y1="300" x2="300" y2="50" stroke="#5bb7f0" strokeWidth="1.5" />
           </g>
 
-          <circle cx="300" cy="300" r="6" fill="#d4af37" />
+          <circle cx="300" cy="300" r="6" fill="#c9a23a" />
         </svg>
       </div>
 
@@ -89,7 +89,7 @@ export function AuthNavalBackdrop() {
         >
           <path
             d="M0,65 C220,15 410,110 640,60 C870,10 1030,95 1200,50 L1200,130 L0,130 Z"
-            fill="#1d4ed8"
+            fill="#0369a1"
             fillOpacity="0.18"
           />
         </svg>
@@ -101,7 +101,7 @@ export function AuthNavalBackdrop() {
         >
           <path
             d="M0,55 C260,105 460,15 720,62 C950,100 1070,35 1200,65 L1200,110 L0,110 Z"
-            fill="#38bdf8"
+            fill="#5bb7f0"
             fillOpacity="0.15"
           />
         </svg>
@@ -113,7 +113,7 @@ export function AuthNavalBackdrop() {
         >
           <path
             d="M0,42 C180,75 420,12 670,48 C890,80 1050,24 1200,46 L1200,86 L0,86 Z"
-            fill="#1d4ed8"
+            fill="#0369a1"
             fillOpacity="0.15"
           />
         </svg>

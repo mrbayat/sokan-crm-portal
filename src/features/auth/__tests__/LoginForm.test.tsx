@@ -113,4 +113,15 @@ describe('LoginForm', () => {
     });
     expect(screen.getByLabelText('Username / Personnel ID')).toHaveValue('demo');
   });
+
+  it('renders localized app version from env config', async () => {
+    renderWithProviders(<LoginForm />, { locale: 'fa' });
+    expect(screen.getByText('نسخه ۱.۰.۰')).toBeInTheDocument();
+
+    act(() => {
+      useUiStore.getState().setLanguage('en');
+    });
+
+    expect(await screen.findByText('Version 1.0.0')).toBeInTheDocument();
+  });
 });

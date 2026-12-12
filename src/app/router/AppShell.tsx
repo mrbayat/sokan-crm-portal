@@ -57,7 +57,7 @@ export function AppShell() {
               <span className="flex items-center justify-between gap-2">
                 <span>{t('nav.cartable')}</span>
                 {pendingCount > 0 ? (
-                  <Badge count={toFaDigits(pendingCount)} color="#3b82f6" />
+                  <Badge count={toFaDigits(pendingCount)} color="var(--app-accent)" />
                 ) : null}
               </span>
             ),

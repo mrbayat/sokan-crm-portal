@@ -103,8 +103,8 @@ export function MainLayout({
   const siderBgStyle = {
     background:
       resolvedTheme === 'dark'
-        ? 'linear-gradient(180deg, #09152b 0%, #11254a 100%)'
-        : 'linear-gradient(180deg, #0f2447 0%, #173463 100%)',
+        ? 'linear-gradient(180deg, #090d16 0%, #10151f 100%)'
+        : 'linear-gradient(180deg, #0b1220 0%, #0f172a 100%)',
   };
 
   const sidebarContent = (

@@ -4,22 +4,36 @@
 
 @theme inline {
   --color-brand: var(--app-brand);
+  --color-on-primary: var(--app-on-primary, #ffffff);
+  --color-accent: var(--app-accent, #0369a1);
+  --color-accent-soft: var(--app-accent-soft, #e6f1f8);
+  --color-gold: var(--app-gold, #9a6b12);
+  --color-gold-2: var(--app-gold-2, #c9a23a);
+  --color-gold-soft: var(--app-gold-soft, #faf3e2);
+  --color-gold-border: var(--app-gold-border, #ead7a4);
+  --color-chip: var(--app-chip, #eef0f3);
   --color-bg-layout: var(--app-bg-layout);
   --color-bg-surface: var(--app-bg-surface);
   --color-bg-elevated: var(--app-bg-elevated);
   --color-bg-subtle: var(--app-bg-subtle, var(--app-bg-elevated));
-  --color-bg-hover: var(--app-bg-hover, #eff6ff);
-  --color-primary-soft: var(--app-primary-soft, #eff6ff);
-  --color-primary-border: var(--app-primary-border, #bfdbfe);
-  --color-success-soft: var(--app-success-soft, #ecfdf5);
-  --color-success-border: var(--app-success-border, #a7f3d0);
-  --color-warning-soft: var(--app-warning-soft, #fffbeb);
-  --color-warning-border: var(--app-warning-border, #fde68a);
-  --color-danger-soft: var(--app-danger-soft, #fef2f2);
-  --color-danger-border: var(--app-danger-border, #fecaca);
+  --color-bg-hover: var(--app-bg-hover, #e6f1f8);
+  --color-primary-soft: var(--app-primary-soft, #e6f1f8);
+  --color-primary-border: var(--app-primary-border, #b8d7ec);
+  --color-success-soft: var(--app-success-soft, #e5f4ee);
+  --color-success-border: var(--app-success-border, #a7dcc7);
+  --color-warning-soft: var(--app-warning-soft, #fdf1e1);
+  --color-warning-border: var(--app-warning-border, #f0d1a6);
+  --color-danger-soft: var(--app-danger-soft, #fdecec);
+  --color-danger-border: var(--app-danger-border, #f5bdbd);
+  --color-purple: var(--app-purple, #6d28d9);
+  --color-purple-soft: var(--app-purple-soft, #f1ebfd);
+  --color-purple-border: var(--app-purple-border, #d5c6f7);
   --color-text-primary: var(--app-text-primary);
   --color-text-secondary: var(--app-text-secondary);
+  --color-text-muted: var(--app-text-muted, #5b6474);
+  --color-text-faint: var(--app-text-faint, #8a93a3);
   --color-border-base: var(--app-border-base);
+  --color-border-subtle: var(--app-border-subtle, #eef0f3);
   --color-success: var(--app-success);
   --color-warning: var(--app-warning);
   --color-danger: var(--app-danger);
@@ -92,7 +106,7 @@
 
   .ant-tag.ant-tag-blue {
     background: var(--app-primary-soft);
-    color: var(--app-brand);
+    color: var(--app-accent, #0369a1);
     border-color: var(--app-primary-border);
   }
 
@@ -117,7 +131,7 @@
   .ant-tag.ant-tag-purple {
     background: var(--app-purple-soft);
     color: var(--app-purple);
-    border-color: transparent;
+    border-color: var(--app-purple-border, transparent);
   }
 
   .ant-alert {
