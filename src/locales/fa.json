@@ -348,6 +348,7 @@
     "btnSubmitAndRefer": "ثبت نظریه و ارجاع ←",
     "btnFinalApprove": "ثبت تأیید نهایی و ارسال به یگان",
     "btnSubmitDocs": "ثبت مدارک و ارسال به رابط فنی",
+    "signDecisionLabel": "تصمیم انتخاب‌شده",
     "common": {
       "sectionTitle": "نظریه نهایی و تصمیم این واحد",
       "finalOpinion": "نظریه نهایی / جمع‌بندی کارشناس",
@@ -356,6 +357,31 @@
         "APPROVE_NEXT": "تأیید و ارجاع به مرحله بعد",
         "RETURN_FOR_REVISION": "عودت جهت اصلاح",
         "REJECT": "عدم تأیید"
+      },
+      "actionSubtitles": {
+        "APPROVE_NEXT": {
+          "EVALUATION_PRIORITIZATION": "ارسال به: انطباق عملیاتی",
+          "OPERATIONAL_COMPLIANCE": "ارسال به: بررسی ساختار",
+          "STRUCTURE_REVIEW": "ارسال به: تأیید ساختار معاون طرح و برنامه",
+          "STRUCTURE_APPROVAL_PLANNING": "ارسال به: تأیید انطباق / تأیید ساختار معاون عملیات",
+          "FINAL_OPERATIONAL_APPROVAL": "مطابق تصمیم نهایی معاون عملیات",
+          "TECHNICAL_LIAISON_REVIEW": "ثبت نهایی و تکمیل فاز اول"
+        },
+        "RETURN_FOR_REVISION": "بازگشت به: تکمیل مدارک توسط یگان متقاضی",
+        "REJECT": "توقف فرآیند و مختومه‌سازی"
+      },
+      "finalOpinionPlaceholders": {
+        "default": "جمع‌بندی و نظریه کارشناسی خود را بنویسید…",
+        "APPROVE_NEXT": "جمع‌بندی کارشناسی جهت ارجاع به مرحله بعد…",
+        "RETURN_FOR_REVISION": "موارد نیازمند اصلاح را به‌صورت دقیق ثبت کنید…",
+        "REJECT": "علت عدم تأیید را به‌صورت مستند و شفاف بنویسید…"
+      },
+      "cta": {
+        "APPROVE_NEXT": "تأیید و ارسال به مرحله بعد",
+        "RETURN_FOR_REVISION": "ثبت عودت جهت اصلاح",
+        "REJECT": "ثبت عدم تأیید درخواست",
+        "RETURN_TO_PLANNING": "ثبت عودت به معاونت طرح و برنامه",
+        "RETURN_TO_COMPLIANCE": "ثبت عودت به انطباق عملیاتی"
       },
       "selectPlaceholder": "انتخاب کنید…",
       "textPlaceholder": "متن را وارد کنید…",
@@ -392,7 +418,18 @@
     "step3": {
       "sectionTitle": "فرم انطباق عملیاتی معاونت عملیات",
       "complianceQ1": "علت درخواست اضافه شدن و یا ارتقاء و بهینه‌سازی این محصول به بدنه سازمان و مأموریت آن چیست؟",
-      "complianceQ2": "تعداد مورد نیاز و محل دقیق استفاده محصول؟",
+      "complianceQ2": "تعداد مورد نیاز و محل دقیق استفاده محصول چیست؟",
+      "requiredQuantity": "تعداد مورد نیاز",
+      "depotAllocations": "محل انبار (دپو)",
+      "utilizationAllocations": "محل بهره‌برداری",
+      "colQuantity": "تعداد",
+      "colLocation": "مکان",
+      "quantityPlaceholder": "مثلاً ۱۰",
+      "locationPlaceholder": "مثلاً کرمان",
+      "addRow": "افزودن ردیف",
+      "removeRow": "حذف ردیف",
+      "allocationSumStatus": "جمع: {{sum}} از {{target}}",
+      "allocationSumOnly": "جمع: {{sum}}",
       "generalStaffAlignment": "انطباق محصول با الگوی مصوب یا مطالبات عملیاتی ستاد کل؟",
       "generalStaffOptions": {
         "ALIGNED": "منطبق",
@@ -401,12 +438,22 @@
       },
       "operationalImportance": "درجه اهمیت محصول در راستای توان عملیاتی و مقابله با تهدیدها؟",
       "importanceOptions": {
-        "CRITICAL": "حیاتی",
-        "VERY_IMPORTANT": "بسیار مهم",
-        "IMPORTANT": "مهم",
-        "LOW_IMPORTANCE": "کم اهمیت"
+        "LOW_IMPORTANCE": "کم اهمیت (۱۰ تا ۳۰)",
+        "IMPORTANT": "مهم (۲۰ تا ۵۰)",
+        "VERY_IMPORTANT": "بسیار مهم (۵۰ تا ۷۰)",
+        "CRITICAL": "حیاتی (۷۰ تا ۸۵)",
+        "DETERRENT": "بازدارنده (۸۵ تا ۱۰۰)"
       },
-      "operationalImpactPercent": "درصد تأثیر بر توان عملیاتی"
+      "operationalImpactPercent": "درصد تأثیر بر توان عملیاتی",
+      "impactRangeHint": "بازه مجاز بر اساس درجه اهمیت انتخاب‌شده: {{min}} تا {{max}} درصد",
+      "validation": {
+        "requiredQuantityMin": "تعداد مورد نیاز باید حداقل ۱ باشد.",
+        "depotRequired": "ثبت حداقل یک ردیف برای محل انبار (دپو) الزامی است.",
+        "utilizationRequired": "ثبت حداقل یک ردیف برای محل بهره‌برداری الزامی است.",
+        "depotSumMismatch": "مجموع تعداد محل انبار (دپو) باید دقیقاً برابر تعداد مورد نیاز باشد.",
+        "utilizationSumMismatch": "مجموع تعداد محل بهره‌برداری باید دقیقاً برابر تعداد مورد نیاز باشد.",
+        "impactOutOfRange": "درصد تأثیر بر توان عملیاتی باید بین {{min}} تا {{max}} باشد."
+      }
     },
     "step4": {
       "sectionTitle": "بررسی ساختار و سازمان",
@@ -444,6 +491,12 @@
         "RETURN_TO_PLANNING": "عودت به معاونت طرح و برنامه",
         "RETURN_TO_COMPLIANCE": "عودت به مرحله انطباق عملیاتی",
         "REJECT": "عدم تأیید"
+      },
+      "finalDecisionSubtitles": {
+        "APPROVE_TO_UNIT": "ارسال به: تکمیل مدارک توسط یگان متقاضی",
+        "RETURN_TO_PLANNING": "بازگشت به: تأیید ساختار معاون طرح و برنامه",
+        "RETURN_TO_COMPLIANCE": "بازگشت به: انطباق عملیاتی",
+        "REJECT": "توقف فرآیند و مختومه‌سازی"
       }
     },
     "step7": {

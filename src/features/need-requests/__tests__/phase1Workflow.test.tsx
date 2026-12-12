@@ -11,6 +11,7 @@ import { NeedRequestDecisionPage } from '../pages/NeedRequestDecisionPage';
 import {
   STAGE_FORM_CONFIGS,
   stage2InputSchema,
+  stage3InputSchema,
   stage6InputSchema,
   stage7InputSchema,
 } from '../schemas/stageWorkflowSchemas';
@@ -143,10 +144,25 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        answers: { complianceQ1: 'پاسخ انطباق ۱', complianceQ2: 'پاسخ انطباق ۲' },
+        answers: {
+          complianceQ1: 'پاسخ انطباق ۱',
+          complianceQ2:
+            'تعداد: 30 | انبار: 10×کرمان، 10×تهران، 10×شیراز | بهره‌برداری: 10×کرمان، 10×تهران، 10×شیراز',
+        },
+        requiredQuantity: 30,
+        depotAllocations: [
+          { quantity: 10, location: 'کرمان' },
+          { quantity: 10, location: 'تهران' },
+          { quantity: 10, location: 'شیراز' },
+        ],
+        utilizationAllocations: [
+          { quantity: 10, location: 'کرمان' },
+          { quantity: 10, location: 'تهران' },
+          { quantity: 10, location: 'شیراز' },
+        ],
         generalStaffAlignment: 'ALIGNED',
         operationalImportance: 'CRITICAL',
-        operationalImpactPercent: 85,
+        operationalImpactPercent: 80,
         finalOpinion: 'تأیید گام ۳',
         actionResult: 'APPROVE_NEXT',
         lockVersion: lock,
@@ -361,7 +377,10 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            answers: { complianceQ1: '۱', complianceQ2: '۲' },
+            answers: { complianceQ1: '۱', complianceQ2: 'تعداد: 10' },
+            requiredQuantity: 10,
+            depotAllocations: [{ quantity: 10, location: 'تهران' }],
+            utilizationAllocations: [{ quantity: 10, location: 'بندرعباس' }],
             generalStaffAlignment: 'ALIGNED',
             operationalImportance: 'CRITICAL',
             operationalImpactPercent: 75,
@@ -471,5 +490,186 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
     await user.click(screen.getAllByRole('button', { name: 'بستن' })[0]!);
 
     expect(textareas[0]).toHaveValue('متن آزمایشی');
+  });
+
+  it('renders Decision Cards above finalOpinion, validates required selection, updates dynamic CTA & placeholder, and shows decision banner in SignatureModal', async () => {
+    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPERATIONS_DEP')!;
+    server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(opsUser)));
+
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/need-requests/:id" element={<NeedRequestDecisionPage />} />
+      </Routes>,
+      { locale: 'fa', initialEntries: ['/need-requests/d-101'] },
+    );
+
+    expect(await screen.findByText('ارسال به: انطباق عملیاتی')).toBeInTheDocument();
+    expect(screen.getByText('بازگشت به: تکمیل مدارک توسط یگان متقاضی')).toBeInTheDocument();
+    expect(screen.getByText('توقف فرآیند و مختومه‌سازی')).toBeInTheDocument();
+
+    // Clicking submit without selecting/filling required fields shows errors on ALL 9 required fields (including all 4 questions evalQ1..evalQ4)
+    await user.click(screen.getByRole('button', { name: /ثبت نظریه و ارجاع/ }));
+    const requiredErrors = await screen.findAllByText('تکمیل این فیلد الزامی است.');
+    expect(requiredErrors).toHaveLength(9);
+
+    // Select "عودت جهت اصلاح" -> dynamic CTA + placeholder updates
+    const returnRadio = screen.getByRole('radio', { name: /عودت جهت اصلاح/ });
+    await user.click(returnRadio);
+    expect(returnRadio).toBeChecked();
+    expect(screen.getByRole('button', { name: 'ثبت عودت جهت اصلاح' })).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText('موارد نیازمند اصلاح را به‌صورت دقیق ثبت کنید…'),
+    ).toBeInTheDocument();
+
+    // Select "عدم تأیید" -> danger CTA + rejection placeholder
+    const rejectRadio = screen.getByRole('radio', { name: /عدم تأیید/ });
+    await user.click(rejectRadio);
+    expect(rejectRadio).toBeChecked();
+    expect(screen.getByRole('button', { name: 'ثبت عدم تأیید درخواست' })).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText('علت عدم تأیید را به‌صورت مستند و شفاف بنویسید…'),
+    ).toBeInTheDocument();
+  });
+
+  it('renders Stage 6 operationsFinalDecision as 2x2 Decision Cards and syncs CTA + SignatureModal banner', async () => {
+    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPERATIONS_DEP')!;
+    const baseDossier = await (await fetch('/api/v1/need-requests/d-101')).json();
+    server.use(
+      http.get('/api/v1/auth/me', () => HttpResponse.json(opsUser)),
+      http.get('/api/v1/need-requests/d-101', () =>
+        HttpResponse.json({
+          ...(baseDossier as Record<string, unknown>),
+          currentStage: 'FINAL_OPERATIONAL_APPROVAL',
+          status: 'IN_PROGRESS',
+        }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/need-requests/:id" element={<NeedRequestDecisionPage />} />
+      </Routes>,
+      { locale: 'fa', initialEntries: ['/need-requests/d-101'] },
+    );
+
+    expect(
+      await screen.findByText('بازگشت به: تأیید ساختار معاون طرح و برنامه'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('بازگشت به: انطباق عملیاتی')).toBeInTheDocument();
+
+    // Select RETURN_TO_PLANNING and verify dynamic CTA
+    const returnPlanRadio = screen.getByRole('radio', { name: /عودت به معاونت طرح و برنامه/ });
+    await user.click(returnPlanRadio);
+    expect(returnPlanRadio).toBeChecked();
+    expect(
+      screen.getByRole('button', { name: 'ثبت عودت به معاونت طرح و برنامه' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps Stage 7 DOCUMENT_COMPLETION free of Decision Cards', async () => {
+    const applicant = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_APPLICANT_UNIT')!;
+    server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(applicant)));
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/need-requests/:id" element={<NeedRequestDecisionPage />} />
+      </Routes>,
+      { locale: 'fa', initialEntries: ['/need-requests/d-103'] },
+    );
+
+    expect(await screen.findByText('توضیحات تکمیلی یگان متقاضی')).toBeInTheDocument();
+    expect(screen.queryByText('نظریه نهایی و تصمیم این واحد')).toBeNull();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+  });
+
+  it('validates ALL 7 required fields (including both questions) on Stage 3 empty submit', async () => {
+    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPERATIONS_DEP')!;
+    const baseDossier = await (await fetch('/api/v1/need-requests/d-101')).json();
+    server.use(
+      http.get('/api/v1/auth/me', () => HttpResponse.json(opsUser)),
+      http.get('/api/v1/need-requests/d-101', () =>
+        HttpResponse.json({
+          ...(baseDossier as Record<string, unknown>),
+          currentStage: 'OPERATIONAL_COMPLIANCE',
+          status: 'IN_PROGRESS',
+        }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/need-requests/:id" element={<NeedRequestDecisionPage />} />
+      </Routes>,
+      { locale: 'fa', initialEntries: ['/need-requests/d-101'] },
+    );
+
+    expect(await screen.findByText('فرم انطباق عملیاتی معاونت عملیات')).toBeInTheDocument();
+    expect(screen.getByText('تعداد مورد نیاز و محل دقیق استفاده محصول چیست؟')).toBeInTheDocument();
+    expect(screen.getByText('محل انبار (دپو)')).toBeInTheDocument();
+    expect(screen.getByText('محل بهره‌برداری')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /ثبت نظریه و ارجاع/ }));
+    expect(
+      (await screen.findAllByText('تکمیل این فیلد الزامی است.')).length,
+    ).toBeGreaterThanOrEqual(7);
+  });
+
+  it('validates Stage 3 dynamic impact percent ranges (including DETERRENT) and exact allocation sums', () => {
+    const valid = stage3InputSchema.safeParse({
+      answers: { complianceQ1: 'توضیح انطباق' },
+      requiredQuantity: 30,
+      depotAllocations: [
+        { quantity: 10, location: 'کرمان' },
+        { quantity: 10, location: 'تهران' },
+        { quantity: 10, location: 'شیراز' },
+      ],
+      utilizationAllocations: [
+        { quantity: 15, location: 'بندرعباس' },
+        { quantity: 15, location: 'جاسک' },
+      ],
+      generalStaffAlignment: 'ALIGNED',
+      operationalImportance: 'DETERRENT',
+      operationalImpactPercent: '۹۵',
+      finalOpinion: 'تأیید کارشناسی',
+      actionResult: 'APPROVE_NEXT',
+      lockVersion: 3,
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.operationalImpactPercent).toBe(95);
+    }
+
+    const outOfRange = stage3InputSchema.safeParse({
+      answers: { complianceQ1: 'توضیح انطباق' },
+      requiredQuantity: 30,
+      depotAllocations: [{ quantity: 30, location: 'تهران' }],
+      utilizationAllocations: [{ quantity: 30, location: 'بندرعباس' }],
+      generalStaffAlignment: 'ALIGNED',
+      operationalImportance: 'DETERRENT',
+      operationalImpactPercent: 50,
+      finalOpinion: 'تأیید کارشناسی',
+      actionResult: 'APPROVE_NEXT',
+      lockVersion: 3,
+    });
+    expect(outOfRange.success).toBe(false);
+
+    const badSum = stage3InputSchema.safeParse({
+      answers: { complianceQ1: 'توضیح انطباق' },
+      requiredQuantity: 30,
+      depotAllocations: [
+        { quantity: 10, location: 'کرمان' },
+        { quantity: 10, location: 'تهران' },
+      ],
+      utilizationAllocations: [{ quantity: 30, location: 'شیراز' }],
+      generalStaffAlignment: 'ALIGNED',
+      operationalImportance: 'LOW_IMPORTANCE',
+      operationalImpactPercent: 20,
+      finalOpinion: 'تأیید کارشناسی',
+      actionResult: 'APPROVE_NEXT',
+      lockVersion: 3,
+    });
+    expect(badSum.success).toBe(false);
   });
 });

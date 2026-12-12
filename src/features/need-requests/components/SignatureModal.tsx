@@ -1,12 +1,19 @@
 import { CloseOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
-import { Button, Modal } from 'antd';
+import { Button, Modal, Tag, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { getSignatureForActor, type AuthUser } from '@/features/auth';
+
+export interface SignatureDecisionSummary {
+  label: string;
+  destination?: string | undefined;
+  tone: 'positive' | 'warning' | 'danger';
+}
 
 interface SignatureModalProps {
   open: boolean;
   user: AuthUser;
   loading?: boolean | undefined;
+  decisionSummary?: SignatureDecisionSummary | undefined;
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -15,11 +22,34 @@ export function SignatureModal({
   open,
   user,
   loading = false,
+  decisionSummary,
   onCancel,
   onConfirm,
 }: SignatureModalProps) {
   const { t } = useTranslation('common');
+  const { token } = theme.useToken();
   const signatureUrl = getSignatureForActor(user);
+
+  const summaryColor =
+    decisionSummary?.tone === 'danger'
+      ? 'error'
+      : decisionSummary?.tone === 'warning'
+        ? 'warning'
+        : 'success';
+
+  const summaryBorder =
+    decisionSummary?.tone === 'danger'
+      ? token.colorErrorBorder
+      : decisionSummary?.tone === 'warning'
+        ? token.colorWarningBorder
+        : token.colorSuccessBorder;
+
+  const summaryBg =
+    decisionSummary?.tone === 'danger'
+      ? token.colorErrorBg
+      : decisionSummary?.tone === 'warning'
+        ? token.colorWarningBg
+        : token.colorSuccessBg;
 
   return (
     <Modal
@@ -61,6 +91,33 @@ export function SignatureModal({
       </div>
 
       <div className="space-y-4 p-6">
+        {decisionSummary ? (
+          <div
+            style={{
+              backgroundColor: summaryBg,
+              borderColor: summaryBorder,
+              borderWidth: 1,
+              borderStyle: 'solid',
+              borderRadius: token.borderRadiusLG,
+            }}
+            className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
+          >
+            <div className="min-w-0 flex-1">
+              <div style={{ color: token.colorTextSecondary }} className="text-[11px]">
+                {t('phase1.signDecisionLabel')}
+              </div>
+              <div style={{ color: token.colorText }} className="text-[13px] font-semibold">
+                {decisionSummary.label}
+              </div>
+            </div>
+            {decisionSummary.destination ? (
+              <Tag color={summaryColor} className="m-0">
+                {decisionSummary.destination}
+              </Tag>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="text-[12.5px] font-semibold text-text-secondary">
           {t('needRequests.signModalPreviewLabel')}
         </div>

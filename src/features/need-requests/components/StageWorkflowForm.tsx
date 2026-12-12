@@ -5,7 +5,7 @@ import {
   SafetyCertificateOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
-import { Alert, App, Button, Form, Input, InputNumber, Select, Upload } from 'antd';
+import { Alert, App, Button, Form, Input, InputNumber, Select, theme, Upload } from 'antd';
 import type { UploadProps } from 'antd';
 import type { NamePath } from 'antd/es/form/interface';
 import { useState } from 'react';
@@ -18,10 +18,20 @@ import type { NeedRequestAttachment, NeedRequestDossier } from '../schemas/needR
 import {
   STAGE_FORM_CONFIGS,
   STAGE_SCHEMA_BY_CODE,
+  STAGE3_IMPACT_RANGE_BY_IMPORTANCE,
   type ActionablePhase1StageCode,
+  type AllocationRow,
+  type Stage3Importance,
   type StageFieldDef,
 } from '../schemas/stageWorkflowSchemas';
-import { formatFileSize, getStageMeta } from '../utils/needRequestFormatters';
+import {
+  formatFileSize,
+  getStageMeta,
+  normalizeDigits,
+  toFaDigits,
+} from '../utils/needRequestFormatters';
+import { DecisionCardGroup, type DecisionCardTone } from './DecisionCardGroup';
+import { QuantityAllocationField } from './QuantityAllocationField';
 import { SignatureModal } from './SignatureModal';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -44,6 +54,7 @@ export function StageWorkflowForm({
 }: StageWorkflowFormProps) {
   const { t } = useTranslation('common');
   const { message } = App.useApp();
+  const { token } = theme.useToken();
   const [form] = Form.useForm<Record<string, unknown>>();
   const [attachments, setAttachments] = useState<NeedRequestAttachment[]>([]);
   const [signOpen, setSignOpen] = useState(false);
@@ -52,6 +63,105 @@ export function StageWorkflowForm({
 
   const mutation = useSubmitStageActionMutation(dossier.id, stageCode);
   const config = STAGE_FORM_CONFIGS[stageCode];
+
+  const watchedActionResult = Form.useWatch('actionResult', form) as string | undefined;
+  const watchedOpsDecision = Form.useWatch('operationsFinalDecision', form) as string | undefined;
+  const watchedStage3Importance = Form.useWatch('operationalImportance', form) as
+    Stage3Importance | undefined;
+  const watchedRequiredQuantity = Form.useWatch('requiredQuantity', form) as number | undefined;
+
+  const isStage3 = stageCode === 'OPERATIONAL_COMPLIANCE';
+  const stage3ImpactRange =
+    isStage3 && watchedStage3Importance
+      ? STAGE3_IMPACT_RANGE_BY_IMPORTANCE[watchedStage3Importance]
+      : null;
+
+  const isStage6 = stageCode === 'FINAL_OPERATIONAL_APPROVAL';
+  const activeDecisionValue = isStage6 ? watchedOpsDecision : watchedActionResult;
+
+  const getDecisionSummary = (): {
+    label: string;
+    destination?: string | undefined;
+    tone: DecisionCardTone;
+    ctaLabel: string;
+    opinionPlaceholder: string;
+  } | null => {
+    if (!config.hasCommonFinalSection) return null;
+
+    if (!activeDecisionValue) {
+      return {
+        label: '',
+        tone: 'positive',
+        ctaLabel: t(config.submitButtonKey),
+        opinionPlaceholder: t('phase1.common.finalOpinionPlaceholders.default'),
+      };
+    }
+
+    if (isStage6) {
+      if (activeDecisionValue === 'APPROVE_TO_UNIT') {
+        return {
+          label: t('phase1.step6.finalDecisionOptions.APPROVE_TO_UNIT'),
+          destination: t('phase1.step6.finalDecisionSubtitles.APPROVE_TO_UNIT'),
+          tone: 'positive',
+          ctaLabel: t('phase1.btnFinalApprove'),
+          opinionPlaceholder: t('phase1.common.finalOpinionPlaceholders.APPROVE_NEXT'),
+        };
+      }
+      if (activeDecisionValue === 'RETURN_TO_PLANNING') {
+        return {
+          label: t('phase1.step6.finalDecisionOptions.RETURN_TO_PLANNING'),
+          destination: t('phase1.step6.finalDecisionSubtitles.RETURN_TO_PLANNING'),
+          tone: 'warning',
+          ctaLabel: t('phase1.common.cta.RETURN_TO_PLANNING'),
+          opinionPlaceholder: t('phase1.common.finalOpinionPlaceholders.RETURN_FOR_REVISION'),
+        };
+      }
+      if (activeDecisionValue === 'RETURN_TO_COMPLIANCE') {
+        return {
+          label: t('phase1.step6.finalDecisionOptions.RETURN_TO_COMPLIANCE'),
+          destination: t('phase1.step6.finalDecisionSubtitles.RETURN_TO_COMPLIANCE'),
+          tone: 'warning',
+          ctaLabel: t('phase1.common.cta.RETURN_TO_COMPLIANCE'),
+          opinionPlaceholder: t('phase1.common.finalOpinionPlaceholders.RETURN_FOR_REVISION'),
+        };
+      }
+      return {
+        label: t('phase1.step6.finalDecisionOptions.REJECT'),
+        destination: t('phase1.step6.finalDecisionSubtitles.REJECT'),
+        tone: 'danger',
+        ctaLabel: t('phase1.common.cta.REJECT'),
+        opinionPlaceholder: t('phase1.common.finalOpinionPlaceholders.REJECT'),
+      };
+    }
+
+    if (activeDecisionValue === 'APPROVE_NEXT') {
+      return {
+        label: t('phase1.common.actionOptions.APPROVE_NEXT'),
+        destination: t(`phase1.common.actionSubtitles.APPROVE_NEXT.${stageCode}`),
+        tone: 'positive',
+        ctaLabel: t('phase1.common.cta.APPROVE_NEXT'),
+        opinionPlaceholder: t('phase1.common.finalOpinionPlaceholders.APPROVE_NEXT'),
+      };
+    }
+    if (activeDecisionValue === 'RETURN_FOR_REVISION') {
+      return {
+        label: t('phase1.common.actionOptions.RETURN_FOR_REVISION'),
+        destination: t('phase1.common.actionSubtitles.RETURN_FOR_REVISION'),
+        tone: 'warning',
+        ctaLabel: t('phase1.common.cta.RETURN_FOR_REVISION'),
+        opinionPlaceholder: t('phase1.common.finalOpinionPlaceholders.RETURN_FOR_REVISION'),
+      };
+    }
+    return {
+      label: t('phase1.common.actionOptions.REJECT'),
+      destination: t('phase1.common.actionSubtitles.REJECT'),
+      tone: 'danger',
+      ctaLabel: t('phase1.common.cta.REJECT'),
+      opinionPlaceholder: t('phase1.common.finalOpinionPlaceholders.REJECT'),
+    };
+  };
+
+  const decisionMeta = getDecisionSummary();
 
   // Group fields by sectionKey preserving exact order from docs/project-document.md v2.2.0
   const sections: { sectionKey: string; fields: StageFieldDef[] }[] = [];
@@ -102,8 +212,50 @@ export function StageWorkflowForm({
   const handleValidateAndOpenSign = () => {
     setFormError(null);
     const rawValues = form.getFieldsValue(true) as Record<string, unknown>;
+    const rawAnswers = (rawValues['answers'] as Record<string, unknown> | undefined) ?? {};
+    const hasAnswersFields = config.fields.some(
+      (f) => Array.isArray(f.name) && f.name[0] === 'answers',
+    );
+    const normalizedAnswers: Record<string, unknown> = { ...rawAnswers };
+    if (hasAnswersFields) {
+      for (const f of config.fields) {
+        if (Array.isArray(f.name) && f.name[0] === 'answers') {
+          const qKey = f.name[1];
+          if (normalizedAnswers[qKey] === undefined || normalizedAnswers[qKey] === null) {
+            normalizedAnswers[qKey] = '';
+          }
+        }
+      }
+    }
+
+    if (isStage3) {
+      const reqQty = Number(rawValues['requiredQuantity']) || 0;
+      const depotRows = (rawValues['depotAllocations'] as AllocationRow[] | undefined) ?? [];
+      const utilRows = (rawValues['utilizationAllocations'] as AllocationRow[] | undefined) ?? [];
+      const fmtRows = (rows: AllocationRow[]) =>
+        rows
+          .filter((r) => r.quantity > 0 && r.location.trim())
+          .map((r) => `${r.quantity}×${r.location.trim()}`)
+          .join('، ');
+      normalizedAnswers['complianceQ2'] =
+        reqQty > 0
+          ? `تعداد: ${reqQty} | انبار: ${fmtRows(depotRows)} | بهره‌برداری: ${fmtRows(utilRows)}`
+          : '';
+    }
+
     const candidate: Record<string, unknown> = {
       ...rawValues,
+      ...(hasAnswersFields ? { answers: normalizedAnswers } : {}),
+      ...(isStage3
+        ? {
+            depotAllocations: (
+              (rawValues['depotAllocations'] as AllocationRow[] | undefined) ?? []
+            ).filter((r) => (Number(r.quantity) || 0) > 0 || (r.location ?? '').trim().length > 0),
+            utilizationAllocations: (
+              (rawValues['utilizationAllocations'] as AllocationRow[] | undefined) ?? []
+            ).filter((r) => (Number(r.quantity) || 0) > 0 || (r.location ?? '').trim().length > 0),
+          }
+        : {}),
       lockVersion: dossier.lockVersion,
       ...(config.hasFileUpload ? { attachments } : {}),
     };
@@ -111,30 +263,52 @@ export function StageWorkflowForm({
     const schema = STAGE_SCHEMA_BY_CODE[stageCode];
     const parsed = schema.safeParse(candidate);
 
+    // Always clear previous field errors first so fixed fields do not stay red
+    const clearFields = config.fields
+      .filter((f) => f.control !== 'files')
+      .map((f) => ({ name: f.name as NamePath, errors: [] as string[] }));
+
     if (!parsed.success) {
       const errorMap = new Map<string, { name: NamePath; errors: string[] }>();
+      for (const f of clearFields) {
+        const key = Array.isArray(f.name) ? f.name.join('.') : String(f.name);
+        errorMap.set(key, { name: f.name, errors: [] });
+      }
+
+      let firstErrorName: NamePath | null = null;
       for (const issue of parsed.error.issues) {
         const path = issue.path.map((p) => (typeof p === 'number' ? p : String(p))) as NamePath;
         const key = Array.isArray(path) ? path.join('.') : String(path);
-        const translated = t(issue.message, { defaultValue: t('validation.required') });
+        let translated = t('validation.required');
+        if (issue.message === 'phase1.step3.validation.impactOutOfRange' && stage3ImpactRange) {
+          translated = t(issue.message, {
+            min: toFaDigits(stage3ImpactRange.min),
+            max: toFaDigits(stage3ImpactRange.max),
+          });
+        } else if (issue.message.startsWith('validation.') || issue.message.startsWith('phase1.')) {
+          translated = t(issue.message);
+        }
+        if (!firstErrorName) {
+          firstErrorName = path;
+        }
         const existing = errorMap.get(key);
         if (existing) {
-          existing.errors.push(translated);
+          if (!existing.errors.includes(translated)) {
+            existing.errors.push(translated);
+          }
         } else {
           errorMap.set(key, { name: path, errors: [translated] });
         }
       }
+
       form.setFields(Array.from(errorMap.values()));
+      if (firstErrorName) {
+        form.scrollToField(firstErrorName, { behavior: 'smooth', block: 'center' });
+      }
       return;
     }
 
-    // Clear prior errors on valid fields
-    form.setFields(
-      config.fields
-        .filter((f) => f.control !== 'files')
-        .map((f) => ({ name: f.name as NamePath, errors: [] })),
-    );
-
+    form.setFields(clearFields);
     setPendingPayload(parsed.data as Record<string, unknown>);
     setSignOpen(true);
   };
@@ -180,6 +354,21 @@ export function StageWorkflowForm({
   };
 
   const renderControl = (field: StageFieldDef) => {
+    if (field.control === 'decision-cards') {
+      const options = (field.options ?? []).map((opt) => {
+        const subtitleKey =
+          opt.value === 'APPROVE_NEXT'
+            ? `phase1.common.actionSubtitles.APPROVE_NEXT.${stageCode}`
+            : opt.subtitleKey;
+        return {
+          value: opt.value,
+          label: t(opt.labelKey),
+          subtitle: subtitleKey ? t(subtitleKey) : undefined,
+          tone: opt.tone ?? 'positive',
+        };
+      });
+      return <DecisionCardGroup options={options} layout={field.layout} />;
+    }
     if (field.control === 'select') {
       return (
         <Select
@@ -192,12 +381,27 @@ export function StageWorkflowForm({
         />
       );
     }
+    if (field.control === 'allocations') {
+      return (
+        <QuantityAllocationField
+          targetQuantity={watchedRequiredQuantity}
+          testIdPrefix={typeof field.name === 'string' ? field.name : undefined}
+        />
+      );
+    }
     if (field.control === 'number') {
+      const isImpactPercent = field.name === 'operationalImpactPercent';
+      const minVal = isImpactPercent && stage3ImpactRange ? stage3ImpactRange.min : field.min;
+      const maxVal = isImpactPercent && stage3ImpactRange ? stage3ImpactRange.max : field.max;
       return (
         <InputNumber
           className="w-full"
-          {...(field.min !== undefined ? { min: field.min } : {})}
-          {...(field.max !== undefined ? { max: field.max } : {})}
+          {...(minVal !== undefined ? { min: minVal } : {})}
+          {...(maxVal !== undefined ? { max: maxVal } : {})}
+          parser={(displayValue) => {
+            const normalized = normalizeDigits(displayValue ?? '').replace(/[^\d.-]/g, '');
+            return normalized ? Number(normalized) : ('' as unknown as number);
+          }}
           placeholder={t('phase1.common.textPlaceholder')}
         />
       );
@@ -257,8 +461,17 @@ export function StageWorkflowForm({
         </div>
       );
     }
+    const isFinalOpinion = field.name === 'finalOpinion';
     return (
-      <Input.TextArea rows={3} maxLength={4000} placeholder={t('phase1.common.textPlaceholder')} />
+      <Input.TextArea
+        rows={3}
+        maxLength={4000}
+        placeholder={
+          isFinalOpinion && decisionMeta
+            ? decisionMeta.opinionPlaceholder
+            : t('phase1.common.textPlaceholder')
+        }
+      />
     );
   };
 
@@ -294,17 +507,49 @@ export function StageWorkflowForm({
             </h3>
 
             <div className="space-y-3.5">
-              {section.fields.map((field) => (
-                <Form.Item
-                  key={Array.isArray(field.name) ? field.name.join('.') : field.name}
-                  name={field.control === 'files' ? undefined : field.name}
-                  label={t(field.labelKey)}
-                  required={field.required}
-                  className="mb-0"
-                >
-                  {renderControl(field)}
-                </Form.Item>
-              ))}
+              {section.fields.map((field) => {
+                const isImpactPercent = field.name === 'operationalImpactPercent';
+                const extraLabel =
+                  isStage3 && field.name === 'requiredQuantity' ? (
+                    <div className="mb-2 text-[13.5px] font-semibold text-text-primary">
+                      {t('phase1.step3.complianceQ2')}
+                    </div>
+                  ) : null;
+                return (
+                  <div key={Array.isArray(field.name) ? field.name.join('.') : field.name}>
+                    {extraLabel}
+                    <Form.Item
+                      name={field.control === 'files' ? undefined : field.name}
+                      label={t(field.labelKey)}
+                      required={field.required}
+                      extra={
+                        isImpactPercent && stage3ImpactRange
+                          ? t('phase1.step3.impactRangeHint', {
+                              min: toFaDigits(stage3ImpactRange.min),
+                              max: toFaDigits(stage3ImpactRange.max),
+                            })
+                          : undefined
+                      }
+                      {...(field.required && field.control !== 'files'
+                        ? {
+                            rules: [
+                              {
+                                required: true,
+                                ...(field.control === 'text' || field.control === 'textarea'
+                                  ? { whitespace: true }
+                                  : {}),
+                                message: t('validation.required'),
+                              },
+                            ],
+                          }
+                        : {})}
+                      className="mb-0"
+                    >
+                      {renderControl(field)}
+                    </Form.Item>
+                  </div>
+                );
+              })}
             </div>
           </section>
         ))}
@@ -325,20 +570,67 @@ export function StageWorkflowForm({
           </div>
         </div>
 
-        <button
-          type="button"
+        <Button
+          type="primary"
+          size="large"
+          danger={Boolean(activeDecisionValue) && decisionMeta?.tone === 'danger'}
+          icon={<SafetyCertificateOutlined aria-hidden />}
           onClick={handleValidateAndOpenSign}
-          className="sokan-btn-gold inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-[14px] px-5 text-[14px] font-semibold transition-all"
+          style={
+            activeDecisionValue && decisionMeta?.tone === 'positive'
+              ? {
+                  backgroundColor: token.colorSuccess,
+                  borderColor: token.colorSuccess,
+                  color: token.colorTextLightSolid,
+                  minHeight: 48,
+                  borderRadius: 14,
+                  fontWeight: 600,
+                }
+              : activeDecisionValue && decisionMeta?.tone === 'warning'
+                ? {
+                    backgroundColor: token.colorWarning,
+                    borderColor: token.colorWarning,
+                    color: token.colorTextLightSolid,
+                    minHeight: 48,
+                    borderRadius: 14,
+                    fontWeight: 600,
+                  }
+                : activeDecisionValue && decisionMeta?.tone === 'danger'
+                  ? {
+                      backgroundColor: token.colorError,
+                      borderColor: token.colorError,
+                      color: token.colorTextLightSolid,
+                      minHeight: 48,
+                      borderRadius: 14,
+                      fontWeight: 600,
+                    }
+                  : {
+                      minHeight: 48,
+                      borderRadius: 14,
+                      fontWeight: 600,
+                    }
+          }
+          className={`inline-flex items-center gap-2 px-5 text-[14px] ${
+            !activeDecisionValue ? 'sokan-btn-gold' : ''
+          }`}
         >
-          <SafetyCertificateOutlined aria-hidden />
-          <span>{t(config.submitButtonKey)}</span>
-        </button>
+          {decisionMeta?.ctaLabel ?? t(config.submitButtonKey)}
+        </Button>
       </div>
 
       <SignatureModal
         open={signOpen}
         user={user}
         loading={mutation.isPending}
+        decisionSummary={
+          decisionMeta?.label
+            ? {
+                label: decisionMeta.label,
+                destination: decisionMeta.destination,
+                tone: decisionMeta.tone,
+              }
+            : undefined
+        }
         onCancel={() => setSignOpen(false)}
         onConfirm={() => void handleConfirmSign()}
       />

@@ -56,7 +56,7 @@ const OPERATIONAL_COMPLIANCE_QUESTIONS: readonly StageQuestionDefinition[] = [
   {
     questionCode: 'complianceQ2',
     questionVersion: 1,
-    questionText: 'تعداد مورد نیاز و محل دقیق استفاده محصول؟',
+    questionText: 'تعداد مورد نیاز و محل دقیق استفاده محصول چیست؟',
     minLength: 1,
     maxLength: 4000,
   },

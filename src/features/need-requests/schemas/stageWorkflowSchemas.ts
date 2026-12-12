@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { needRequestAttachmentSchema } from './needRequestSchemas';
+import { normalizeDigits } from '../utils/needRequestFormatters';
 
 /** Shared actionResult enum for stages 2, 3, 4, 5, 6, 8 */
 export const actionResultSchema = z.enum(['APPROVE_NEXT', 'RETURN_FOR_REVISION', 'REJECT']);
@@ -14,14 +15,33 @@ export const stage2ImportanceSchema = z.enum([
 ]);
 export const stage2PrioritySchema = z.enum(['P1', 'P2', 'P3', 'P4']);
 
-/** Stage 3 enums */
+/** Stage 3 enums & exact impact percent ranges */
 export const generalStaffAlignmentSchema = z.enum(['ALIGNED', 'NOT_ALIGNED', 'NEEDS_REVISION']);
 export const stage3ImportanceSchema = z.enum([
-  'CRITICAL',
-  'VERY_IMPORTANT',
-  'IMPORTANT',
   'LOW_IMPORTANCE',
+  'IMPORTANT',
+  'VERY_IMPORTANT',
+  'CRITICAL',
+  'DETERRENT',
 ]);
+export type Stage3Importance = z.infer<typeof stage3ImportanceSchema>;
+
+export const STAGE3_IMPACT_RANGE_BY_IMPORTANCE: Record<
+  Stage3Importance,
+  { min: number; max: number }
+> = {
+  LOW_IMPORTANCE: { min: 10, max: 30 },
+  IMPORTANT: { min: 20, max: 50 },
+  VERY_IMPORTANT: { min: 50, max: 70 },
+  CRITICAL: { min: 70, max: 85 },
+  DETERRENT: { min: 85, max: 100 },
+};
+
+export const allocationRowSchema = z.object({
+  quantity: z.coerce.number().int('validation.invalid').min(1, 'validation.required'),
+  location: z.string().trim().min(1, 'validation.required').max(300),
+});
+export type AllocationRow = z.infer<typeof allocationRowSchema>;
 
 /** Stage 5 enums */
 export const yesNoRevisionSchema = z.enum(['YES', 'NO', 'NEEDS_REVISION']);
@@ -59,23 +79,69 @@ export const stage2InputSchema = z.object({
 });
 export type Stage2Input = z.infer<typeof stage2InputSchema>;
 
-/** Stage 3: OPERATIONAL_COMPLIANCE (7 fields — NO file upload) */
-export const stage3InputSchema = z.object({
-  answers: z.object({
-    complianceQ1: requiredText,
-    complianceQ2: requiredText,
-  }),
-  generalStaffAlignment: generalStaffAlignmentSchema,
-  operationalImportance: stage3ImportanceSchema,
-  operationalImpactPercent: z.coerce
-    .number()
-    .finite('validation.invalid')
-    .min(0, 'validation.invalid')
-    .max(100, 'validation.invalid'),
-  finalOpinion: requiredText,
-  actionResult: actionResultSchema,
-  lockVersion: z.number().int().min(1),
-});
+/** Stage 3: OPERATIONAL_COMPLIANCE (NO file upload; structured allocations & dynamic impact range) */
+export const stage3InputSchema = z
+  .object({
+    answers: z.object({
+      complianceQ1: requiredText,
+      complianceQ2: z.string().trim().max(4000).optional(),
+    }),
+    requiredQuantity: z.coerce
+      .number()
+      .int('validation.invalid')
+      .min(1, 'phase1.step3.validation.requiredQuantityMin'),
+    depotAllocations: z.array(allocationRowSchema).min(1, 'phase1.step3.validation.depotRequired'),
+    utilizationAllocations: z
+      .array(allocationRowSchema)
+      .min(1, 'phase1.step3.validation.utilizationRequired'),
+    generalStaffAlignment: generalStaffAlignmentSchema,
+    operationalImportance: stage3ImportanceSchema,
+    operationalImpactPercent: z.preprocess(
+      (v) => (typeof v === 'string' ? normalizeDigits(v).trim() : v),
+      z.coerce
+        .number()
+        .finite('validation.invalid')
+        .min(0, 'validation.invalid')
+        .max(100, 'validation.invalid'),
+    ),
+    finalOpinion: requiredText,
+    actionResult: actionResultSchema,
+    lockVersion: z.number().int().min(1),
+  })
+  .superRefine((data, ctx) => {
+    const range = STAGE3_IMPACT_RANGE_BY_IMPORTANCE[data.operationalImportance];
+    if (data.operationalImpactPercent < range.min || data.operationalImpactPercent > range.max) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['operationalImpactPercent'],
+        message: 'phase1.step3.validation.impactOutOfRange',
+      });
+    }
+
+    const depotSum = data.depotAllocations.reduce(
+      (acc, row) => acc + (Number(row.quantity) || 0),
+      0,
+    );
+    if (depotSum !== data.requiredQuantity) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['depotAllocations'],
+        message: 'phase1.step3.validation.depotSumMismatch',
+      });
+    }
+
+    const utilSum = data.utilizationAllocations.reduce(
+      (acc, row) => acc + (Number(row.quantity) || 0),
+      0,
+    );
+    if (utilSum !== data.requiredQuantity) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['utilizationAllocations'],
+        message: 'phase1.step3.validation.utilizationSumMismatch',
+      });
+    }
+  });
 export type Stage3Input = z.infer<typeof stage3InputSchema>;
 
 /** Stage 4: STRUCTURE_REVIEW (6 fields — NO file upload) */
@@ -160,23 +226,40 @@ export const STAGE_SLUG_BY_CODE: Record<ActionablePhase1StageCode, string> = {
 export interface StageFieldOption {
   value: string;
   labelKey: string;
+  subtitleKey?: string | undefined;
+  tone?: 'positive' | 'warning' | 'danger' | undefined;
 }
 
 export interface StageFieldDef {
   name: string | [string, string];
   labelKey: string;
   sectionKey: string;
-  control: 'select' | 'textarea' | 'text' | 'number' | 'files';
+  control: 'select' | 'textarea' | 'text' | 'number' | 'files' | 'decision-cards' | 'allocations';
   required: boolean;
+  layout?: 'cols-3' | 'cols-2' | undefined;
   options?: StageFieldOption[];
   min?: number;
   max?: number;
 }
 
 const ACTION_RESULT_OPTIONS: StageFieldOption[] = [
-  { value: 'APPROVE_NEXT', labelKey: 'phase1.common.actionOptions.APPROVE_NEXT' },
-  { value: 'RETURN_FOR_REVISION', labelKey: 'phase1.common.actionOptions.RETURN_FOR_REVISION' },
-  { value: 'REJECT', labelKey: 'phase1.common.actionOptions.REJECT' },
+  {
+    value: 'APPROVE_NEXT',
+    labelKey: 'phase1.common.actionOptions.APPROVE_NEXT',
+    tone: 'positive',
+  },
+  {
+    value: 'RETURN_FOR_REVISION',
+    labelKey: 'phase1.common.actionOptions.RETURN_FOR_REVISION',
+    subtitleKey: 'phase1.common.actionSubtitles.RETURN_FOR_REVISION',
+    tone: 'warning',
+  },
+  {
+    value: 'REJECT',
+    labelKey: 'phase1.common.actionOptions.REJECT',
+    subtitleKey: 'phase1.common.actionSubtitles.REJECT',
+    tone: 'danger',
+  },
 ];
 
 const STAGE2_IMPORTANCE_OPTIONS: StageFieldOption[] = [
@@ -200,10 +283,11 @@ const STAGE3_ALIGNMENT_OPTIONS: StageFieldOption[] = [
 ];
 
 const STAGE3_IMPORTANCE_OPTIONS: StageFieldOption[] = [
-  { value: 'CRITICAL', labelKey: 'phase1.step3.importanceOptions.CRITICAL' },
-  { value: 'VERY_IMPORTANT', labelKey: 'phase1.step3.importanceOptions.VERY_IMPORTANT' },
-  { value: 'IMPORTANT', labelKey: 'phase1.step3.importanceOptions.IMPORTANT' },
   { value: 'LOW_IMPORTANCE', labelKey: 'phase1.step3.importanceOptions.LOW_IMPORTANCE' },
+  { value: 'IMPORTANT', labelKey: 'phase1.step3.importanceOptions.IMPORTANT' },
+  { value: 'VERY_IMPORTANT', labelKey: 'phase1.step3.importanceOptions.VERY_IMPORTANT' },
+  { value: 'CRITICAL', labelKey: 'phase1.step3.importanceOptions.CRITICAL' },
+  { value: 'DETERRENT', labelKey: 'phase1.step3.importanceOptions.DETERRENT' },
 ];
 
 const YES_NO_REVISION_OPTIONS: StageFieldOption[] = [
@@ -222,16 +306,27 @@ const OPERATIONS_FINAL_DECISION_OPTIONS: StageFieldOption[] = [
   {
     value: 'APPROVE_TO_UNIT',
     labelKey: 'phase1.step6.finalDecisionOptions.APPROVE_TO_UNIT',
+    subtitleKey: 'phase1.step6.finalDecisionSubtitles.APPROVE_TO_UNIT',
+    tone: 'positive',
   },
   {
     value: 'RETURN_TO_PLANNING',
     labelKey: 'phase1.step6.finalDecisionOptions.RETURN_TO_PLANNING',
+    subtitleKey: 'phase1.step6.finalDecisionSubtitles.RETURN_TO_PLANNING',
+    tone: 'warning',
   },
   {
     value: 'RETURN_TO_COMPLIANCE',
     labelKey: 'phase1.step6.finalDecisionOptions.RETURN_TO_COMPLIANCE',
+    subtitleKey: 'phase1.step6.finalDecisionSubtitles.RETURN_TO_COMPLIANCE',
+    tone: 'warning',
   },
-  { value: 'REJECT', labelKey: 'phase1.step6.finalDecisionOptions.REJECT' },
+  {
+    value: 'REJECT',
+    labelKey: 'phase1.step6.finalDecisionOptions.REJECT',
+    subtitleKey: 'phase1.step6.finalDecisionSubtitles.REJECT',
+    tone: 'danger',
+  },
 ];
 
 const YES_NO_COMPLETION_OPTIONS: StageFieldOption[] = [
@@ -240,21 +335,23 @@ const YES_NO_COMPLETION_OPTIONS: StageFieldOption[] = [
   { value: 'NEEDS_COMPLETION', labelKey: 'phase1.step8.clarityOptions.NEEDS_COMPLETION' },
 ];
 
+/** actionResult (Decision Cards) is rendered ABOVE finalOpinion inside the common final card */
 const COMMON_FINAL_FIELDS: StageFieldDef[] = [
+  {
+    name: 'actionResult',
+    labelKey: 'phase1.common.actionResult',
+    sectionKey: 'phase1.common.sectionTitle',
+    control: 'decision-cards',
+    layout: 'cols-3',
+    required: true,
+    options: ACTION_RESULT_OPTIONS,
+  },
   {
     name: 'finalOpinion',
     labelKey: 'phase1.common.finalOpinion',
     sectionKey: 'phase1.common.sectionTitle',
     control: 'textarea',
     required: true,
-  },
-  {
-    name: 'actionResult',
-    labelKey: 'phase1.common.actionResult',
-    sectionKey: 'phase1.common.sectionTitle',
-    control: 'select',
-    required: true,
-    options: ACTION_RESULT_OPTIONS,
   },
 ];
 
@@ -349,10 +446,25 @@ export const STAGE_FORM_CONFIGS: Record<ActionablePhase1StageCode, StageFormConf
         required: true,
       },
       {
-        name: ['answers', 'complianceQ2'],
-        labelKey: 'phase1.step3.complianceQ2',
+        name: 'requiredQuantity',
+        labelKey: 'phase1.step3.requiredQuantity',
         sectionKey: 'phase1.step3.sectionTitle',
-        control: 'textarea',
+        control: 'number',
+        required: true,
+        min: 1,
+      },
+      {
+        name: 'depotAllocations',
+        labelKey: 'phase1.step3.depotAllocations',
+        sectionKey: 'phase1.step3.sectionTitle',
+        control: 'allocations',
+        required: true,
+      },
+      {
+        name: 'utilizationAllocations',
+        labelKey: 'phase1.step3.utilizationAllocations',
+        sectionKey: 'phase1.step3.sectionTitle',
+        control: 'allocations',
         required: true,
       },
       {
@@ -491,7 +603,8 @@ export const STAGE_FORM_CONFIGS: Record<ActionablePhase1StageCode, StageFormConf
         name: 'operationsFinalDecision',
         labelKey: 'phase1.step6.operationsFinalDecision',
         sectionKey: 'phase1.step6.sectionStructure',
-        control: 'select',
+        control: 'decision-cards',
+        layout: 'cols-2',
         required: true,
         options: OPERATIONS_FINAL_DECISION_OPTIONS,
       },

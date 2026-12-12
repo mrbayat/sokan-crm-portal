@@ -348,6 +348,7 @@
     "btnSubmitAndRefer": "Submit Opinion & Refer",
     "btnFinalApprove": "Submit Final Approval & Send to Unit",
     "btnSubmitDocs": "Submit Documents & Send to Technical Liaison",
+    "signDecisionLabel": "Selected Decision",
     "common": {
       "sectionTitle": "Final Opinion & Unit Decision",
       "finalOpinion": "Final Opinion / Expert Summary",
@@ -356,6 +357,31 @@
         "APPROVE_NEXT": "Approve & Refer to Next Stage",
         "RETURN_FOR_REVISION": "Return for Revision",
         "REJECT": "Reject"
+      },
+      "actionSubtitles": {
+        "APPROVE_NEXT": {
+          "EVALUATION_PRIORITIZATION": "Send to: Operational Compliance",
+          "OPERATIONAL_COMPLIANCE": "Send to: Structure Review",
+          "STRUCTURE_REVIEW": "Send to: Planning Deputy Structure Approval",
+          "STRUCTURE_APPROVAL_PLANNING": "Send to: Operations Deputy Final Approval",
+          "FINAL_OPERATIONAL_APPROVAL": "Per Operations Deputy Final Decision",
+          "TECHNICAL_LIAISON_REVIEW": "Finalize & Complete Phase 1"
+        },
+        "RETURN_FOR_REVISION": "Return to: Document Completion by Applicant Unit",
+        "REJECT": "Stop process & close dossier"
+      },
+      "finalOpinionPlaceholders": {
+        "default": "Enter your expert summary and final opinion…",
+        "APPROVE_NEXT": "Expert summary for referral to the next stage…",
+        "RETURN_FOR_REVISION": "Detail the exact items requiring revision…",
+        "REJECT": "Document the exact rationale for rejection…"
+      },
+      "cta": {
+        "APPROVE_NEXT": "Approve & Send to Next Stage",
+        "RETURN_FOR_REVISION": "Record Return for Revision",
+        "REJECT": "Record Request Rejection",
+        "RETURN_TO_PLANNING": "Return to Planning Deputy",
+        "RETURN_TO_COMPLIANCE": "Return to Operational Compliance"
       },
       "selectPlaceholder": "Select…",
       "textPlaceholder": "Enter text…",
@@ -392,7 +418,18 @@
     "step3": {
       "sectionTitle": "Operations Deputy Compliance Form",
       "complianceQ1": "Reason for adding, upgrading, or optimizing this product for the organization and its mission?",
-      "complianceQ2": "Required quantity and exact usage location?",
+      "complianceQ2": "What is the required quantity and exact usage location of the product?",
+      "requiredQuantity": "Required Quantity",
+      "depotAllocations": "Depot (Storage) Location",
+      "utilizationAllocations": "Utilization Location",
+      "colQuantity": "Quantity",
+      "colLocation": "Location",
+      "quantityPlaceholder": "e.g. 10",
+      "locationPlaceholder": "e.g. Kerman",
+      "addRow": "Add Row",
+      "removeRow": "Remove Row",
+      "allocationSumStatus": "Total: {{sum}} of {{target}}",
+      "allocationSumOnly": "Total: {{sum}}",
       "generalStaffAlignment": "Alignment with approved model or General Staff demands?",
       "generalStaffOptions": {
         "ALIGNED": "Aligned",
@@ -401,12 +438,22 @@
       },
       "operationalImportance": "Importance level for operational capability and countering threats?",
       "importanceOptions": {
-        "CRITICAL": "Critical",
-        "VERY_IMPORTANT": "Very Important",
-        "IMPORTANT": "Important",
-        "LOW_IMPORTANCE": "Low Importance"
+        "LOW_IMPORTANCE": "Low Importance (10–30)",
+        "IMPORTANT": "Important (20–50)",
+        "VERY_IMPORTANT": "Very Important (50–70)",
+        "CRITICAL": "Critical (70–85)",
+        "DETERRENT": "Deterrent (85–100)"
       },
-      "operationalImpactPercent": "Operational Capability Impact (%)"
+      "operationalImpactPercent": "Operational Capability Impact (%)",
+      "impactRangeHint": "Allowed range for selected importance: {{min}}% to {{max}}%",
+      "validation": {
+        "requiredQuantityMin": "Required quantity must be at least 1.",
+        "depotRequired": "At least one depot allocation row is required.",
+        "utilizationRequired": "At least one utilization allocation row is required.",
+        "depotSumMismatch": "Sum of depot quantities must equal the required quantity.",
+        "utilizationSumMismatch": "Sum of utilization quantities must equal the required quantity.",
+        "impactOutOfRange": "Impact percent must be between {{min}} and {{max}}."
+      }
     },
     "step4": {
       "sectionTitle": "Structure & Organization Review",
@@ -444,6 +491,12 @@
         "RETURN_TO_PLANNING": "Return to Planning Deputy",
         "RETURN_TO_COMPLIANCE": "Return to Operational Compliance",
         "REJECT": "Reject"
+      },
+      "finalDecisionSubtitles": {
+        "APPROVE_TO_UNIT": "Send to: Document Completion by Applicant Unit",
+        "RETURN_TO_PLANNING": "Return to: Planning Deputy Structure Approval",
+        "RETURN_TO_COMPLIANCE": "Return to: Operational Compliance",
+        "REJECT": "Stop process & close dossier"
       }
     },
     "step7": {
