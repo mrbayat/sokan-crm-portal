@@ -610,10 +610,20 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
     expect(screen.getByText('تعداد مورد نیاز و محل دقیق استفاده محصول چیست؟')).toBeInTheDocument();
     expect(screen.getByText('محل انبار (دپو)')).toBeInTheDocument();
     expect(screen.getByText('محل بهره‌برداری')).toBeInTheDocument();
+    // Before entering requiredQuantity, both allocation tables are disabled with a clear prompt
+    expect(screen.getAllByText('ابتدا تعداد مورد نیاز را وارد کنید.')).toHaveLength(2);
+    expect(screen.getByTestId('depotAllocations-qty-0')).toBeDisabled();
+    expect(screen.getByTestId('utilizationAllocations-qty-0')).toBeDisabled();
+    expect(screen.getByRole('button', { name: /کپی از محل انبار/ })).toBeDisabled();
+
+    // Entering requiredQuantity enables both tables and shows remaining count
+    const reqQtyInput = screen.getByRole('spinbutton', { name: 'تعداد مورد نیاز' });
+    await user.type(reqQtyInput, '30');
+    expect(screen.getByTestId('depotAllocations-qty-0')).not.toBeDisabled();
+    expect(screen.getAllByText('۳۰ باقیمانده (۰ از ۳۰)')).toHaveLength(2);
+
     await user.click(screen.getByRole('button', { name: /ثبت نظریه و ارجاع/ }));
-    expect(
-      (await screen.findAllByText('تکمیل این فیلد الزامی است.')).length,
-    ).toBeGreaterThanOrEqual(7);
+    expect(await screen.findAllByText('تکمیل این فیلد الزامی است.')).toHaveLength(6);
   });
 
   it('validates Stage 3 dynamic impact percent ranges (including DETERRENT) and exact allocation sums', () => {

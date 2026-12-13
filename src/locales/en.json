@@ -430,6 +430,11 @@
       "removeRow": "Remove Row",
       "allocationSumStatus": "Total: {{sum}} of {{target}}",
       "allocationSumOnly": "Total: {{sum}}",
+      "enterRequiredQtyFirst": "Enter the required quantity first.",
+      "allocationRemainingStatus": "{{remaining}} remaining ({{sum}} of {{target}})",
+      "allocationDoneStatus": "Completed ({{sum}} of {{target}})",
+      "allocationOverStatus": "Current total ({{sum}}) exceeds required quantity ({{target}}).",
+      "copyFromDepot": "Copy from Depot Location",
       "generalStaffAlignment": "Alignment with approved model or General Staff demands?",
       "generalStaffOptions": {
         "ALIGNED": "Aligned",

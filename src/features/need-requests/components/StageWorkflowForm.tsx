@@ -69,12 +69,26 @@ export function StageWorkflowForm({
   const watchedStage3Importance = Form.useWatch('operationalImportance', form) as
     Stage3Importance | undefined;
   const watchedRequiredQuantity = Form.useWatch('requiredQuantity', form) as number | undefined;
+  const watchedDepotAllocations = Form.useWatch('depotAllocations', form) as
+    AllocationRow[] | undefined;
 
   const isStage3 = stageCode === 'OPERATIONAL_COMPLIANCE';
   const stage3ImpactRange =
     isStage3 && watchedStage3Importance
       ? STAGE3_IMPACT_RANGE_BY_IMPORTANCE[watchedStage3Importance]
       : null;
+
+  const hasValidDepotToCopy =
+    Array.isArray(watchedDepotAllocations) &&
+    watchedDepotAllocations.some((r) => (Number(r.quantity) || 0) > 0 || (r.location ?? '').trim());
+
+  const handleCopyDepotToUtilization = () => {
+    const cloned = (watchedDepotAllocations ?? []).map((r) => ({
+      quantity: Number(r.quantity) || 0,
+      location: r.location ?? '',
+    }));
+    form.setFields([{ name: 'utilizationAllocations', value: cloned, errors: [] }]);
+  };
 
   const isStage6 = stageCode === 'FINAL_OPERATIONAL_APPROVAL';
   const activeDecisionValue = isStage6 ? watchedOpsDecision : watchedActionResult;
@@ -382,10 +396,18 @@ export function StageWorkflowForm({
       );
     }
     if (field.control === 'allocations') {
+      const isUtilization = field.name === 'utilizationAllocations';
       return (
         <QuantityAllocationField
           targetQuantity={watchedRequiredQuantity}
           testIdPrefix={typeof field.name === 'string' ? field.name : undefined}
+          {...(isUtilization
+            ? {
+                onCopyFromSource: handleCopyDepotToUtilization,
+                copyFromSourceDisabled: !hasValidDepotToCopy,
+                copyFromSourceLabel: t('phase1.step3.copyFromDepot'),
+              }
+            : {})}
         />
       );
     }
@@ -508,16 +530,78 @@ export function StageWorkflowForm({
 
             <div className="space-y-3.5">
               {section.fields.map((field) => {
-                const isImpactPercent = field.name === 'operationalImpactPercent';
-                const extraLabel =
-                  isStage3 && field.name === 'requiredQuantity' ? (
-                    <div className="mb-2 text-[13.5px] font-semibold text-text-primary">
-                      {t('phase1.step3.complianceQ2')}
+                // On Stage 3, render requiredQuantity + depotAllocations + utilizationAllocations
+                // together inside one unified card with side-by-side desktop tables.
+                if (
+                  isStage3 &&
+                  (field.name === 'depotAllocations' || field.name === 'utilizationAllocations')
+                ) {
+                  return null;
+                }
+
+                if (isStage3 && field.name === 'requiredQuantity') {
+                  const depotField = section.fields.find((f) => f.name === 'depotAllocations');
+                  const utilField = section.fields.find((f) => f.name === 'utilizationAllocations');
+                  return (
+                    <div
+                      key="stage3-allocation-card"
+                      style={{
+                        borderColor: token.colorBorder,
+                        backgroundColor: token.colorBgLayout,
+                        borderWidth: 1,
+                        borderStyle: 'solid',
+                        borderRadius: token.borderRadiusLG,
+                      }}
+                      className="space-y-3 p-3.5 sm:p-4"
+                    >
+                      <div className="text-[13.5px] font-semibold text-text-primary">
+                        {t('phase1.step3.complianceQ2')}
+                      </div>
+
+                      <div className="max-w-[260px]">
+                        <Form.Item
+                          name={field.name}
+                          label={t(field.labelKey)}
+                          required
+                          rules={[{ required: true, message: t('validation.required') }]}
+                          className="mb-0"
+                        >
+                          {renderControl(field)}
+                        </Form.Item>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                        {depotField ? (
+                          <Form.Item
+                            name={depotField.name}
+                            label={t(depotField.labelKey)}
+                            required
+                            rules={[{ required: true, message: t('validation.required') }]}
+                            className="mb-0"
+                          >
+                            {renderControl(depotField)}
+                          </Form.Item>
+                        ) : null}
+
+                        {utilField ? (
+                          <Form.Item
+                            name={utilField.name}
+                            label={t(utilField.labelKey)}
+                            required
+                            rules={[{ required: true, message: t('validation.required') }]}
+                            className="mb-0"
+                          >
+                            {renderControl(utilField)}
+                          </Form.Item>
+                        ) : null}
+                      </div>
                     </div>
-                  ) : null;
+                  );
+                }
+
+                const isImpactPercent = field.name === 'operationalImpactPercent';
                 return (
                   <div key={Array.isArray(field.name) ? field.name.join('.') : field.name}>
-                    {extraLabel}
                     <Form.Item
                       name={field.control === 'files' ? undefined : field.name}
                       label={t(field.labelKey)}

@@ -430,6 +430,11 @@
       "removeRow": "حذف ردیف",
       "allocationSumStatus": "جمع: {{sum}} از {{target}}",
       "allocationSumOnly": "جمع: {{sum}}",
+      "enterRequiredQtyFirst": "ابتدا تعداد مورد نیاز را وارد کنید.",
+      "allocationRemainingStatus": "{{remaining}} باقیمانده ({{sum}} از {{target}})",
+      "allocationDoneStatus": "تکمیل شد ({{sum}} از {{target}})",
+      "allocationOverStatus": "مجموع فعلی ({{sum}}) بیشتر از تعداد مورد نیاز ({{target}}) است.",
+      "copyFromDepot": "کپی از محل انبار (دپو)",
       "generalStaffAlignment": "انطباق محصول با الگوی مصوب یا مطالبات عملیاتی ستاد کل؟",
       "generalStaffOptions": {
         "ALIGNED": "منطبق",
