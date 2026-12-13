@@ -252,11 +252,6 @@ export function DossierVerticalTimeline({
               )}
               <div className="text-[11.5px] text-text-muted">{subLabel}</div>
             </div>
-            {visual.rev > 0 ? (
-              <span className="pt-1 text-[11px] font-medium text-text-faint">
-                v{isFa ? toFaDigits(visual.rev) : visual.rev}
-              </span>
-            ) : null}
           </li>
         );
       })}
