@@ -12,6 +12,7 @@ import {
   STAGE_FORM_CONFIGS,
   stage2InputSchema,
   stage3InputSchema,
+  stage4InputSchema,
   stage6InputSchema,
   stage7InputSchema,
 } from '../schemas/stageWorkflowSchemas';
@@ -29,6 +30,39 @@ async function loginAs(roleCode: string) {
 }
 
 describe('Phase 1 v2.2.0 schema & structure rules', () => {
+  it('requires stage 4 structure fields only when requiresStructure is YES', () => {
+    const base = {
+      finalOpinion: 'نظریه نهایی',
+      actionResult: 'APPROVE_NEXT' as const,
+      lockVersion: 1,
+    };
+    const missingGate = stage4InputSchema.safeParse(base);
+    expect(missingGate.success).toBe(false);
+
+    const withoutStructure = stage4InputSchema.safeParse({
+      ...base,
+      requiresStructure: 'NO',
+    });
+    expect(withoutStructure.success).toBe(true);
+
+    const yesWithoutDetails = stage4InputSchema.safeParse({
+      ...base,
+      requiresStructure: 'YES',
+    });
+    expect(yesWithoutDetails.success).toBe(false);
+    if (!yesWithoutDetails.success) {
+      const paths = yesWithoutDetails.error.issues.map((issue) => issue.path.join('.'));
+      expect(paths).toEqual(
+        expect.arrayContaining([
+          'designedStructureSummary',
+          'structureApprovalRef',
+          'proposedDeploymentLocation',
+          'proposedOrganization',
+        ]),
+      );
+    }
+  });
+
   it('enforces file upload ONLY in stage 7 and NO common final section in stage 7', () => {
     for (const [code, cfg] of Object.entries(STAGE_FORM_CONFIGS)) {
       if (code === 'DOCUMENT_COMPLETION') {

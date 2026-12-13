@@ -462,6 +462,9 @@
     },
     "step4": {
       "sectionTitle": "بررسی ساختار و سازمان",
+      "requiresStructure": "آیا این درخواست نیاز به ساختار دارد؟",
+      "yes": "بله",
+      "no": "خیر",
       "designedStructureSummary": "ساختار / سازمان طراحی‌شده؛ رکن یا یگان بهره‌بردار و محل استقرار چیست؟",
       "structureApprovalRef": "شماره و تاریخ مستند / مصوبه ساختاری",
       "proposedDeploymentLocation": "محل استقرار پیشنهادی",

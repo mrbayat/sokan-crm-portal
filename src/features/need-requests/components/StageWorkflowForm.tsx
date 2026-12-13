@@ -8,7 +8,7 @@ import {
 import { Alert, App, Button, Form, Input, InputNumber, Select, theme, Upload } from 'antd';
 import type { UploadProps } from 'antd';
 import type { NamePath } from 'antd/es/form/interface';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AuthUser } from '@/features/auth';
 import { isHttpError } from '@/shared/api/problemDetails';
@@ -33,6 +33,14 @@ import {
 import { DecisionCardGroup, type DecisionCardTone } from './DecisionCardGroup';
 import { QuantityAllocationField } from './QuantityAllocationField';
 import { SignatureModal } from './SignatureModal';
+import { YesNoChoice } from './YesNoChoice';
+
+const STAGE4_DETAIL_FIELDS = new Set([
+  'designedStructureSummary',
+  'structureApprovalRef',
+  'proposedDeploymentLocation',
+  'proposedOrganization',
+]);
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'png', 'jpg', 'jpeg']);
@@ -73,6 +81,9 @@ export function StageWorkflowForm({
     AllocationRow[] | undefined;
 
   const isStage3 = stageCode === 'OPERATIONAL_COMPLIANCE';
+  const isStage4 = stageCode === 'STRUCTURE_REVIEW';
+  const watchedRequiresStructure = Form.useWatch('requiresStructure', form) as string | undefined;
+  const structureQuestionsDisabled = isStage4 && watchedRequiresStructure === 'NO';
   const stage3ImpactRange =
     isStage3 && watchedStage3Importance
       ? STAGE3_IMPACT_RANGE_BY_IMPORTANCE[watchedStage3Importance]
@@ -89,6 +100,11 @@ export function StageWorkflowForm({
     }));
     form.setFields([{ name: 'utilizationAllocations', value: cloned, errors: [] }]);
   };
+
+  useEffect(() => {
+    if (!structureQuestionsDisabled) return;
+    form.setFields([...STAGE4_DETAIL_FIELDS].map((name) => ({ name, errors: [] })));
+  }, [form, structureQuestionsDisabled]);
 
   const isStage6 = stageCode === 'FINAL_OPERATIONAL_APPROVAL';
   const activeDecisionValue = isStage6 ? watchedOpsDecision : watchedActionResult;
@@ -367,7 +383,10 @@ export function StageWorkflowForm({
     }
   };
 
-  const renderControl = (field: StageFieldDef) => {
+  const renderControl = (field: StageFieldDef, disabled = false) => {
+    if (field.control === 'yes-no') {
+      return <YesNoChoice yesLabel={t('phase1.step4.yes')} noLabel={t('phase1.step4.no')} />;
+    }
     if (field.control === 'decision-cards') {
       const options = (field.options ?? []).map((opt) => {
         const subtitleKey =
@@ -429,7 +448,7 @@ export function StageWorkflowForm({
       );
     }
     if (field.control === 'text') {
-      return <Input placeholder={t('phase1.common.textPlaceholder')} />;
+      return <Input disabled={disabled} placeholder={t('phase1.common.textPlaceholder')} />;
     }
     if (field.control === 'files') {
       return (
@@ -488,6 +507,7 @@ export function StageWorkflowForm({
       <Input.TextArea
         rows={3}
         maxLength={4000}
+        disabled={disabled}
         placeholder={
           isFinalOpinion && decisionMeta
             ? decisionMeta.opinionPlaceholder
@@ -600,12 +620,21 @@ export function StageWorkflowForm({
                 }
 
                 const isImpactPercent = field.name === 'operationalImpactPercent';
+                const structureLocked =
+                  structureQuestionsDisabled &&
+                  typeof field.name === 'string' &&
+                  STAGE4_DETAIL_FIELDS.has(field.name);
+                const fieldRequired = field.required && !structureLocked;
                 return (
-                  <div key={Array.isArray(field.name) ? field.name.join('.') : field.name}>
+                  <div
+                    key={Array.isArray(field.name) ? field.name.join('.') : field.name}
+                    className={structureLocked ? 'opacity-60' : undefined}
+                  >
                     <Form.Item
                       name={field.control === 'files' ? undefined : field.name}
                       label={t(field.labelKey)}
-                      required={field.required}
+                      required={fieldRequired}
+                      {...(field.name === 'requiresStructure' ? { initialValue: 'YES' } : {})}
                       extra={
                         isImpactPercent && stage3ImpactRange
                           ? t('phase1.step3.impactRangeHint', {
@@ -614,7 +643,7 @@ export function StageWorkflowForm({
                             })
                           : undefined
                       }
-                      {...(field.required && field.control !== 'files'
+                      {...(fieldRequired && field.control !== 'files'
                         ? {
                             rules: [
                               {
@@ -629,7 +658,7 @@ export function StageWorkflowForm({
                         : {})}
                       className="mb-0"
                     >
-                      {renderControl(field)}
+                      {renderControl(field, structureLocked)}
                     </Form.Item>
                   </div>
                 );

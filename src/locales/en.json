@@ -462,6 +462,9 @@
     },
     "step4": {
       "sectionTitle": "Structure & Organization Review",
+      "requiresStructure": "Does this request require a structure?",
+      "yes": "Yes",
+      "no": "No",
       "designedStructureSummary": "Designed structure/organization; operating unit and deployment location?",
       "structureApprovalRef": "Structure Document / Resolution Number & Date",
       "proposedDeploymentLocation": "Proposed Deployment Location",

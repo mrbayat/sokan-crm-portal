@@ -538,7 +538,7 @@
 
   .sokan-pill--ok {
     background: var(--app-success-soft);
-    color: var(--app-success);
+    color: color-mix(in srgb, var(--app-success) 82%, #ffffff);
   }
 
   .sokan-pill--warn {

@@ -144,16 +144,39 @@ export const stage3InputSchema = z
   });
 export type Stage3Input = z.infer<typeof stage3InputSchema>;
 
-/** Stage 4: STRUCTURE_REVIEW (6 fields — NO file upload) */
-export const stage4InputSchema = z.object({
-  designedStructureSummary: requiredText,
-  structureApprovalRef: z.string().trim().min(1, 'validation.required').max(300),
-  proposedDeploymentLocation: z.string().trim().min(1, 'validation.required').max(500),
-  proposedOrganization: requiredText,
-  finalOpinion: requiredText,
-  actionResult: actionResultSchema,
-  lockVersion: z.number().int().min(1),
-});
+/** Stage 4: STRUCTURE_REVIEW — structure questions are required only when requiresStructure is YES */
+export const yesNoSchema = z.enum(['YES', 'NO']);
+
+const STAGE4_DETAIL_PATHS = [
+  'designedStructureSummary',
+  'structureApprovalRef',
+  'proposedDeploymentLocation',
+  'proposedOrganization',
+] as const;
+
+export const stage4InputSchema = z
+  .object({
+    requiresStructure: yesNoSchema.default('YES'),
+    designedStructureSummary: z.string().trim().max(4000).default(''),
+    structureApprovalRef: z.string().trim().max(300).default(''),
+    proposedDeploymentLocation: z.string().trim().max(500).default(''),
+    proposedOrganization: z.string().trim().max(4000).default(''),
+    finalOpinion: requiredText,
+    actionResult: actionResultSchema,
+    lockVersion: z.number().int().min(1),
+  })
+  .superRefine((data, ctx) => {
+    if (data.requiresStructure !== 'YES') return;
+    for (const path of STAGE4_DETAIL_PATHS) {
+      if (!data[path]) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [path],
+          message: 'validation.required',
+        });
+      }
+    }
+  });
 export type Stage4Input = z.infer<typeof stage4InputSchema>;
 
 /** Stage 5: STRUCTURE_APPROVAL_PLANNING (5 fields — NO file upload) */
@@ -234,7 +257,15 @@ export interface StageFieldDef {
   name: string | [string, string];
   labelKey: string;
   sectionKey: string;
-  control: 'select' | 'textarea' | 'text' | 'number' | 'files' | 'decision-cards' | 'allocations';
+  control:
+    | 'select'
+    | 'textarea'
+    | 'text'
+    | 'number'
+    | 'files'
+    | 'decision-cards'
+    | 'allocations'
+    | 'yes-no';
   required: boolean;
   layout?: 'cols-3' | 'cols-2' | undefined;
   options?: StageFieldOption[];
@@ -501,6 +532,13 @@ export const STAGE_FORM_CONFIGS: Record<ActionablePhase1StageCode, StageFormConf
     hasCommonFinalSection: true,
     hasFileUpload: false,
     fields: [
+      {
+        name: 'requiresStructure',
+        labelKey: 'phase1.step4.requiresStructure',
+        sectionKey: 'phase1.step4.sectionTitle',
+        control: 'yes-no',
+        required: true,
+      },
       {
         name: 'designedStructureSummary',
         labelKey: 'phase1.step4.designedStructureSummary',

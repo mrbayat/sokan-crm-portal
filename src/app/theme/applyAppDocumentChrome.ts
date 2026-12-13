@@ -50,8 +50,8 @@ export function applyAppDocumentChrome(
   root.style.setProperty('--app-bg-hover', isDark ? '#0e2638' : '#e6f1f8');
   root.style.setProperty('--app-primary-soft', isDark ? '#0e2638' : '#e6f1f8');
   root.style.setProperty('--app-primary-border', isDark ? '#184260' : '#b8d7ec');
-  root.style.setProperty('--app-success-soft', isDark ? '#0d2a21' : '#e5f4ee');
-  root.style.setProperty('--app-success-border', isDark ? '#144838' : '#a7dcc7');
+  root.style.setProperty('--app-success-soft', isDark ? '#143026' : '#e3f5eb');
+  root.style.setProperty('--app-success-border', isDark ? '#1f4636' : '#c5e8d6');
   root.style.setProperty('--app-warning-soft', isDark ? '#2e220e' : '#fdf1e1');
   root.style.setProperty('--app-warning-border', isDark ? '#523b17' : '#f0d1a6');
   root.style.setProperty('--app-danger-soft', isDark ? '#341616' : '#fdecec');
