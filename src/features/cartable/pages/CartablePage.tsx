@@ -4,6 +4,7 @@ import {
   BankOutlined,
   BarChartOutlined,
   ClockCircleOutlined,
+  EditOutlined,
   ExperimentOutlined,
   HomeOutlined,
   InboxOutlined,
@@ -42,7 +43,7 @@ import {
   StageProgressSegments,
 } from '../components/CartableVisuals';
 
-type CartableFilter = 'related' | 'all' | 'awaitingMe' | 'approved' | 'returned' | 'completed';
+type CartableFilter = 'awaitingMe' | 'related' | 'approved' | 'returned' | 'completed';
 
 const JALALI_MONTHS = [
   'فروردین',
@@ -115,7 +116,7 @@ function getUrgencyClass(urgency: NeedRequestDossier['urgency']): string {
 export function CartablePage() {
   const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
-  const [filter, setFilter] = useState<CartableFilter>('all');
+  const [filter, setFilter] = useState<CartableFilter>('awaitingMe');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [printDossier, setPrintDossier] = useState<NeedRequestDossier | null>(null);
@@ -136,30 +137,30 @@ export function CartablePage() {
     [activeDossiers, user],
   );
   const approvedList = useMemo(
-    () => activeDossiers.filter((d) => d.status === 'APPROVED'),
-    [activeDossiers],
+    () => relatedList.filter((d) => d.status === 'APPROVED'),
+    [relatedList],
   );
   const returnedList = useMemo(
-    () => activeDossiers.filter((d) => d.status === 'RETURNED'),
-    [activeDossiers],
+    () => relatedList.filter((d) => d.status === 'RETURNED'),
+    [relatedList],
   );
   const completedList = useMemo(
-    () => activeDossiers.filter((d) => d.status === 'COMPLETED' || isTerminalStage(d.currentStage)),
-    [activeDossiers],
+    () => relatedList.filter((d) => d.status === 'COMPLETED' || isTerminalStage(d.currentStage)),
+    [relatedList],
   );
   const lateList = useMemo(
-    () => activeDossiers.filter((d) => d.reviewDeadline.isOverdue),
-    [activeDossiers],
+    () => relatedList.filter((d) => d.reviewDeadline.isOverdue),
+    [relatedList],
   );
 
   const totalCostRial = useMemo(
-    () => activeDossiers.reduce((sum, d) => sum + d.estimatedCostRial, 0),
-    [activeDossiers],
+    () => relatedList.reduce((sum, d) => sum + d.estimatedCostRial, 0),
+    [relatedList],
   );
   const totalMillionRial = Math.round(totalCostRial / 1_000_000);
   const activeStageCount = useMemo(
-    () => new Set(activeDossiers.map((d) => d.currentStage)).size,
-    [activeDossiers],
+    () => new Set(relatedList.map((d) => d.currentStage)).size,
+    [relatedList],
   );
 
   const filteredList = useMemo(() => {
@@ -172,9 +173,7 @@ export function CartablePage() {
             ? approvedList
             : filter === 'returned'
               ? returnedList
-              : filter === 'completed'
-                ? completedList
-                : activeDossiers;
+              : completedList;
 
     const q = searchQuery.trim().toLowerCase();
     if (!q) return base;
@@ -184,16 +183,7 @@ export function CartablePage() {
         d.trackingCode.toLowerCase().includes(q) ||
         d.applicantUnitId.toLowerCase().includes(q),
     );
-  }, [
-    activeDossiers,
-    approvedList,
-    completedList,
-    filter,
-    mineList,
-    relatedList,
-    returnedList,
-    searchQuery,
-  ]);
+  }, [approvedList, completedList, filter, mineList, relatedList, returnedList, searchQuery]);
 
   const selectedDossier = useMemo(() => {
     if (selectedId) {
@@ -212,9 +202,8 @@ export function CartablePage() {
   const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
 
   const filterOptions: { key: CartableFilter; label: string }[] = [
-    { key: 'related', label: t('phase1.tabs.related') },
-    { key: 'all', label: t('phase1.tabs.all') },
     { key: 'awaitingMe', label: t('phase1.tabs.awaitingMe') },
+    { key: 'related', label: t('phase1.tabs.related') },
     { key: 'approved', label: t('phase1.tabs.approved') },
     { key: 'returned', label: t('phase1.tabs.returned') },
     { key: 'completed', label: t('phase1.tabs.completed') },
@@ -320,8 +309,8 @@ export function CartablePage() {
 
         <button
           type="button"
-          onClick={() => setFilter('all')}
-          aria-pressed={filter === 'all'}
+          onClick={() => setFilter('related')}
+          aria-pressed={filter === 'related'}
           className="sokan-tile lg:col-span-3"
         >
           <div className="flex items-center gap-2 text-[13px] text-text-muted">
@@ -330,10 +319,10 @@ export function CartablePage() {
           </div>
           <div className="mt-1.5 flex items-end justify-between gap-2">
             <div className="text-[30px] leading-[1.1] font-bold tabular-nums text-text-primary">
-              {fmtNum(activeDossiers.length)}
+              {fmtNum(relatedList.length)}
             </div>
             <Sparkline
-              values={[2, 3, 3, 4, 3, 5, 4, Math.max(activeDossiers.length, 1)]}
+              values={[2, 3, 3, 4, 3, 5, 4, Math.max(relatedList.length, 1)]}
               className="shrink-0 text-accent"
             />
           </div>
@@ -454,18 +443,25 @@ export function CartablePage() {
                 const isSelected = selectedDossier?.id === dossier.id;
                 const stageMeta = getStageMeta(dossier.currentStage);
                 const statusPill = getListStatusPill(dossier, isFa);
+                const canAct = canUserActOnDossier(dossier, user).allowed;
                 const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
                 const stageNumDisplay = isFa
                   ? toFaDigits(Math.min(stageMeta.num, 9))
                   : Math.min(stageMeta.num, 9);
 
                 return (
-                  <button
+                  <div
                     key={dossier.id}
-                    type="button"
                     role="option"
+                    tabIndex={0}
                     aria-selected={isSelected}
                     onClick={() => setSelectedId(dossier.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedId(dossier.id);
+                      }
+                    }}
                     className="sokan-li"
                   >
                     <span
@@ -518,8 +514,21 @@ export function CartablePage() {
                           ? `${fmtMoney(millionRial)} ${t('cartable.millionRialShort')}`
                           : t('cartable.unspecified')}
                       </span>
+                      {canAct ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenDesk(dossier.id);
+                          }}
+                          className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-brand bg-brand px-3 text-[12px] font-medium text-on-primary transition-opacity hover:opacity-90"
+                        >
+                          <EditOutlined aria-hidden />
+                          <span>{t('needRequests.actOnDossier')}</span>
+                        </button>
+                      ) : null}
                     </span>
-                  </button>
+                  </div>
                 );
               })}
             </div>

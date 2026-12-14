@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -89,11 +90,14 @@ describe('CartablePage & NeedRequestDecisionPage', () => {
     const applicant = MOCK_SOKAN_USERS[0]!;
     server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(applicant)));
 
+    const user = userEvent.setup();
     renderWithProviders(<CartablePage />, { locale: 'fa' });
 
+    expect(await screen.findByText('ثبت درخواست نیاز جدید')).toBeInTheDocument();
+    // Default filter is awaitingMe — click related to view unit's submitted dossiers
+    await user.click(screen.getByRole('button', { name: 'درخواست‌های مرتبط با واحد من' }));
     const matches = await screen.findAllByText('DOM-PRV-05-D01-000001');
     expect(matches.length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('ثبت درخواست نیاز جدید')).toBeInTheDocument();
   });
 
   it('renders Stage 8 technical liaison form for logistics role on NeedRequestDecisionPage', async () => {

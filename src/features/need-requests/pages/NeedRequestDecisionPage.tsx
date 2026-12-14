@@ -327,7 +327,9 @@ export function NeedRequestDecisionPage() {
             <tbody>
               {dossier.items.map((item, idx) => {
                 const unitPrice = item.unitPriceRial ?? 0;
+                const unitPriceUsd = item.unitPriceUsd ?? 0;
                 const rowTotal = unitPrice * item.quantity;
+                const rowTotalUsd = unitPriceUsd * item.quantity;
                 return (
                   <tr key={item.id ?? idx}>
                     <td className="tabular-nums">{fmtNum(idx + 1)}</td>
@@ -341,10 +343,20 @@ export function NeedRequestDecisionPage() {
                       {fmtNum(item.quantity)} {unitLabel(item.unit)}
                     </td>
                     <td className="whitespace-nowrap tabular-nums">
-                      {unitPrice > 0 ? fmtMoney(Math.round(unitPrice / 1_000_000)) : '—'}
+                      <div>{unitPrice > 0 ? fmtMoney(Math.round(unitPrice / 1_000_000)) : '—'}</div>
+                      {unitPriceUsd > 0 ? (
+                        <div className="text-[11px] text-text-muted">
+                          {fmtMoney(unitPriceUsd)} {isFa ? 'دلار' : 'USD'}
+                        </div>
+                      ) : null}
                     </td>
                     <td className="whitespace-nowrap font-semibold tabular-nums text-text-primary">
-                      {rowTotal > 0 ? fmtMoney(Math.round(rowTotal / 1_000_000)) : '—'}
+                      <div>{rowTotal > 0 ? fmtMoney(Math.round(rowTotal / 1_000_000)) : '—'}</div>
+                      {rowTotalUsd > 0 ? (
+                        <div className="text-[11px] font-normal text-text-muted">
+                          {fmtMoney(rowTotalUsd)} {isFa ? 'دلار' : 'USD'}
+                        </div>
+                      ) : null}
                     </td>
                   </tr>
                 );

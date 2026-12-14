@@ -75,6 +75,7 @@ export const dossierStatusSchema = z.enum([
 export type DossierStatus = z.infer<typeof dossierStatusSchema>;
 
 export const importanceLevelSchema = z.enum([
+  'DETERRENT',
   'CRITICAL',
   'VERY_IMPORTANT',
   'MODERATELY_IMPORTANT',
@@ -115,6 +116,7 @@ export const needRequestItemSchema = z.object({
   quantity: z.coerce.number().int().min(1),
   unit: itemUnitSchema,
   unitPriceRial: z.coerce.number().int().min(0).nullable().optional(),
+  unitPriceUsd: z.coerce.number().min(0).nullable().optional(),
   specifications: z.string().trim().max(2000).nullable().optional(),
 });
 export type NeedRequestItem = z.infer<typeof needRequestItemSchema>;

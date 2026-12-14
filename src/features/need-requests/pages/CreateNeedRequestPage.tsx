@@ -15,19 +15,7 @@ import {
   SafetyCertificateOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Alert,
-  App,
-  AutoComplete,
-  Button,
-  Card,
-  Form,
-  Input,
-  Select,
-  Tag,
-  Typography,
-  Upload,
-} from 'antd';
+import { Alert, App, Button, Card, Form, Input, Select, Tag, Typography, Upload } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -78,7 +66,7 @@ interface WizardFormValues {
   domesticSupplierType?: 'INDUSTRY' | 'PRIVATE_COMPANY' | null | undefined;
   discoveryChannel: 'INDUSTRY' | 'KNOWLEDGE_BASED' | 'EXHIBITION' | 'EXPERT_REVIEW' | 'OTHER';
   requiredDate: string;
-  targetUtilizationLocation: string;
+  targetUtilizationLocation: string[];
   initialDescription: string;
   discoveryNotes?: string | undefined;
   necessity: string;
@@ -147,6 +135,14 @@ export function CreateNeedRequestPage() {
   const costInfo = useMemo(
     () => computeItemsHybridCost(itemsWatch, Number(manualCostWatch || 0)),
     [itemsWatch, manualCostWatch],
+  );
+  const totalCostUsd = useMemo(
+    () =>
+      itemsWatch.reduce(
+        (sum, item) => sum + Number(item?.quantity || 0) * Number(item?.unitPriceUsd || 0),
+        0,
+      ),
+    [itemsWatch],
   );
 
   const dateInterval = useMemo(() => getJalaliIntervalInfo(requiredDateWatch), [requiredDateWatch]);
@@ -242,7 +238,12 @@ export function CreateNeedRequestPage() {
       domesticSupplierType: values.domesticSupplierType ?? null,
       discoveryChannel: values.discoveryChannel,
       requiredDate: values.requiredDate,
-      targetUtilizationLocation: values.targetUtilizationLocation,
+      targetUtilizationLocation: Array.isArray(values.targetUtilizationLocation)
+        ? values.targetUtilizationLocation
+            .map((loc: string) => String(loc).trim())
+            .filter(Boolean)
+            .join('، ')
+        : String(values.targetUtilizationLocation ?? '').trim(),
       initialDescription: values.initialDescription,
       discoveryNotes: values.discoveryNotes || null,
       necessity: values.necessity,
@@ -252,6 +253,7 @@ export function CreateNeedRequestPage() {
         sortOrder: idx + 1,
         quantity: Number(item.quantity || 1),
         unitPriceRial: item.unitPriceRial != null ? Number(item.unitPriceRial) : null,
+        unitPriceUsd: item.unitPriceUsd != null ? Number(item.unitPriceUsd) : null,
       })),
       attachments: attachments.map((att) => ({
         fileId: att.fileId,
@@ -390,7 +392,7 @@ export function CreateNeedRequestPage() {
               domesticSupplierType: 'INDUSTRY',
               discoveryChannel: 'KNOWLEDGE_BASED',
               requiredDate: '1406-03-01',
-              targetUtilizationLocation: '',
+              targetUtilizationLocation: [],
               items: [
                 {
                   name: '',
@@ -528,12 +530,25 @@ export function CreateNeedRequestPage() {
                   <Form.Item
                     name="targetUtilizationLocation"
                     label="محل دقیق بهره‌برداری و یگان استفاده‌کننده"
-                    rules={[{ required: true, message: t('validation.required') }]}
+                    rules={[
+                      {
+                        required: true,
+                        type: 'array',
+                        min: 1,
+                        message: t('validation.required'),
+                      },
+                    ]}
                   >
-                    <AutoComplete
-                      options={(lookups?.utilizationLocations ?? []).map((loc) => ({ value: loc }))}
+                    <Select
+                      mode="tags"
+                      allowClear
+                      showSearch
+                      options={(lookups?.utilizationLocations ?? []).map((loc) => ({
+                        value: loc,
+                        label: loc,
+                      }))}
                       filterOption={(inputValue, option) =>
-                        (option?.value ?? '').includes(inputValue.trim())
+                        String(option?.label ?? '').includes(inputValue.trim())
                       }
                       placeholder={t('needRequests.locationPlaceholder')}
                     />
@@ -604,6 +619,7 @@ export function CreateNeedRequestPage() {
                         {fields.map((field, index) => {
                           const currentItem = itemsWatch[index];
                           const unitPrice = Number(currentItem?.unitPriceRial || 0);
+                          const unitPriceUsd = Number(currentItem?.unitPriceUsd || 0);
                           return (
                             <Card
                               key={field.key}
@@ -669,7 +685,7 @@ export function CreateNeedRequestPage() {
                                 <Form.Item
                                   name={[field.name, 'unitPriceRial']}
                                   label="برآورد قیمت واحد (ریال)"
-                                  className="md:col-span-3"
+                                  className="md:col-span-2"
                                   extra={
                                     <span className="text-[11px] font-semibold text-brand">
                                       {unitPrice > 0
@@ -682,9 +698,24 @@ export function CreateNeedRequestPage() {
                                 </Form.Item>
 
                                 <Form.Item
+                                  name={[field.name, 'unitPriceUsd']}
+                                  label="برآورد قیمت واحد (دلار)"
+                                  className="md:col-span-2"
+                                  extra={
+                                    <span className="text-[11px] font-semibold text-accent">
+                                      {unitPriceUsd > 0
+                                        ? `${new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(unitPriceUsd)} دلار`
+                                        : 'اختیاری — برآورد ارزی (دلار)'}
+                                    </span>
+                                  }
+                                >
+                                  <NumericInput thousandSeparator min={0} />
+                                </Form.Item>
+
+                                <Form.Item
                                   name={[field.name, 'specifications']}
                                   label="مشخصات"
-                                  className="md:col-span-3"
+                                  className="md:col-span-2"
                                 >
                                   <Input maxLength={2000} />
                                 </Form.Item>
@@ -700,7 +731,7 @@ export function CreateNeedRequestPage() {
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <small className="text-[12.5px] text-white/75">
-                          برآورد اولیه کل هزینه (ریال) — مدل هیبریدی
+                          برآورد اولیه کل هزینه (میلیون ریال) — مدل هیبریدی
                         </small>
                         <span className="sokan-pill sokan-pill--gold">
                           {costInfo.mode === 'AUTO_FROM_ITEMS' ? 'محاسبه خودکار' : 'ورود دستی'}
@@ -709,9 +740,11 @@ export function CreateNeedRequestPage() {
 
                       {costInfo.mode === 'AUTO_FROM_ITEMS' ? (
                         <div className="text-[32px] leading-[1.2] font-bold tabular-nums text-white">
-                          {formatRial(totalMillionRial)}{' '}
+                          {new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(
+                            costInfo.totalCostRial / 1_000_000,
+                          )}{' '}
                           <small className="text-[13.5px] font-normal text-white/70">
-                            {t('cartable.millionRialShort')}
+                            میلیون ریال
                           </small>
                         </div>
                       ) : (
@@ -727,8 +760,17 @@ export function CreateNeedRequestPage() {
                       <div className="text-[12.5px] text-white/80">
                         {costInfo.totalCostRial > 0
                           ? rialToPersianWords(costInfo.totalCostRial)
-                          : 'مبلغی وارد نشده است'}
+                          : 'مبلغ ریالی وارد نشده است'}
                       </div>
+                      {totalCostUsd > 0 ? (
+                        <div className="text-[13px] font-semibold tabular-nums text-[#e7c96b]">
+                          برآورد ارزی:{' '}
+                          {new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(
+                            totalCostUsd,
+                          )}{' '}
+                          دلار
+                        </div>
+                      ) : null}
                     </div>
 
                     <div className="grid gap-2">
@@ -890,7 +932,9 @@ export function CreateNeedRequestPage() {
                           محل دقیق بهره‌برداری
                         </small>
                         <b className="block text-[13.5px] font-medium text-text-primary">
-                          {watchedValues?.targetUtilizationLocation || '—'}
+                          {Array.isArray(watchedValues?.targetUtilizationLocation)
+                            ? watchedValues.targetUtilizationLocation.join('، ') || '—'
+                            : watchedValues?.targetUtilizationLocation || '—'}
                         </b>
                       </div>
                       <div className="sokan-di sokan-di--full">
@@ -901,6 +945,9 @@ export function CreateNeedRequestPage() {
                           {costInfo.totalCostRial > 0
                             ? `${formatRial(costInfo.totalCostRial)} ریال (${rialToPersianWords(costInfo.totalCostRial)})`
                             : 'تعیین نشده'}
+                          {totalCostUsd > 0
+                            ? ` · ${new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(totalCostUsd)} دلار`
+                            : ''}
                         </b>
                       </div>
                     </div>
