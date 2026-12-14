@@ -4,7 +4,11 @@ import '@/app/styles/index.css';
 import App from './App.tsx';
 
 async function enableMocking(): Promise<void> {
-  if (!import.meta.env.DEV || import.meta.env.VITE_ENABLE_MOCKS === 'false') {
+  const shouldEnableMocks =
+    import.meta.env.VITE_ENABLE_MOCKS === 'true' ||
+    (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCKS !== 'false');
+
+  if (!shouldEnableMocks) {
     return;
   }
   const { worker } = await import('@/test/browserWorker');

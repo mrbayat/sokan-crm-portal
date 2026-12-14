@@ -28,7 +28,7 @@ function InnerProviders({
   children,
   queryClient,
   showDevtools = import.meta.env.DEV,
-  enablePwaPrompt = true,
+  enablePwaPrompt = import.meta.env.VITE_ENABLE_MOCKS !== 'true',
 }: InnerProvidersProps) {
   const resolvedTheme = useResolvedTheme();
   const language = useUiStore((state) => state.language);
