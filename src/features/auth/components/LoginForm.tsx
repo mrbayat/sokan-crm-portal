@@ -2,7 +2,7 @@ import { LockOutlined, UserOutlined } from '@ant-design/icons';
 import { Alert, App, Form, Input, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { env } from '@/app/config/env';
+import { env, isMocksEnabled } from '@/app/config/env';
 import { isHttpError } from '@/shared/api/problemDetails';
 import { applyProblemDetailsToAntdForm, zodFieldRule } from '@/shared/forms/antdZod';
 import { useLoginMutation } from '../api/authApi';
@@ -52,7 +52,7 @@ export function LoginForm({ onSuccess, pendingCountsByUserId }: LoginFormProps) 
   const [form] = Form.useForm<LoginInput>();
   const [rootError, setRootError] = useState<string | null>(null);
 
-  const showDevSelector = import.meta.env.DEV && import.meta.env.MODE !== 'test';
+  const showDevSelector = isMocksEnabled && import.meta.env.MODE !== 'test';
   const defaultDemoUser = showDevSelector
     ? MOCK_SOKAN_USERS.find((u) => u.userId === DEFAULT_DEMO_USER_ID)
     : undefined;

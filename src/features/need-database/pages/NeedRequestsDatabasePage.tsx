@@ -162,7 +162,7 @@ export function NeedRequestsDatabasePage() {
             <WarningOutlined aria-hidden />
             <span>{t('database.kpiAttention')}</span>
           </div>
-          <div className="mt-2 text-[44px] leading-[1.1] font-bold tabular-nums text-danger">
+          <div className="mt-2 text-[32px] leading-[1.1] font-bold tabular-nums text-danger sm:text-[44px]">
             {fmtNum(attentionCount)}
           </div>
           <div className="mt-1 text-[12.5px] text-text-muted">{t('database.kpiAttentionSub')}</div>

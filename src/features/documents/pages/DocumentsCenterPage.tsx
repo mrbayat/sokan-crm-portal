@@ -161,7 +161,7 @@ export function DocumentsCenterPage() {
         </div>
       </header>
 
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         {filterTiles.map((tile) => (
           <button
             key={tile.key}
@@ -178,7 +178,7 @@ export function DocumentsCenterPage() {
               {tile.icon}
               <span>{tile.label}</span>
             </div>
-            <div className="mt-2 text-[42px] leading-[1.1] font-bold tabular-nums">
+            <div className="mt-2 text-[32px] leading-[1.1] font-bold tabular-nums sm:text-[42px]">
               {fmtNum(tile.count)}
             </div>
           </button>
