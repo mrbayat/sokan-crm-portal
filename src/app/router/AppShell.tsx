@@ -86,27 +86,11 @@ export function AppShell() {
               })
             : undefined,
       },
-      ...(user?.roleCode === 'ROLE_APPLICANT_UNIT'
-        ? [
-            {
-              key: '/need-requests/new',
-              label: t('nav.createNeedShort'),
-              icon: <PlusOutlined />,
-              isActive: location.pathname === '/need-requests/new',
-            },
-          ]
-        : []),
       {
         key: '/need-requests/database',
         label: t('nav.databaseShort'),
         icon: <DatabaseOutlined />,
         isActive: location.pathname === '/need-requests/database',
-      },
-      {
-        key: '/documents',
-        label: t('nav.documentsShort'),
-        icon: <FolderOpenOutlined />,
-        isActive: location.pathname === '/documents',
       },
       {
         key: '/reports',
@@ -117,7 +101,7 @@ export function AppShell() {
         title: t('nav.reportsSoonTitle'),
       },
     ],
-    [isCartableActive, isFa, location.pathname, pendingCount, t, user?.roleCode],
+    [isCartableActive, isFa, location.pathname, pendingCount, t],
   );
 
   const commandPaletteItems: CommandPaletteItem[] = useMemo(() => {

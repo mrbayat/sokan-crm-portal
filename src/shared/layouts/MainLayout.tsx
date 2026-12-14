@@ -185,13 +185,16 @@ export function MainLayout({
             type="button"
             onClick={() => onNavSelect('/')}
             aria-label={t('app.name')}
-            className="flex shrink-0 cursor-pointer items-center border-y-0 border-s-0 border-e border-solid border-white/10 bg-transparent pe-2.5 text-start sm:pe-4"
+            className="flex shrink-0 cursor-pointer items-center gap-2.5 border-y-0 border-s-0 border-e border-solid border-white/10 bg-transparent pe-2.5 text-start sm:pe-4"
           >
             <img
-              src="/logo/sokan-wordmark.webp"
-              alt={t('app.name')}
-              className="sokan-topnav-logo-img h-[32px] w-auto shrink-0 object-contain sm:h-[42px]"
+              src="/logo/logo.webp"
+              alt=""
+              className="sokan-topnav-logo-img h-10 w-10 shrink-0 object-contain"
             />
+            <span className="sokan-topnav-logo-title text-base font-semibold tracking-tight">
+              {t('app.name')}
+            </span>
           </button>
 
           {isDesktop ? (
