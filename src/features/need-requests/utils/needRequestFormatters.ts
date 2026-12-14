@@ -347,12 +347,14 @@ export function isDossierRelatedToUser(
   user: AuthUser | null | undefined,
 ): boolean {
   if (!user) return false;
-  if (dossier.createdByUserId === user.userId) return true;
-  const stage = STAGE_MAP[dossier.currentStage];
-  if (stage?.role === user.roleCode) return true;
-  return dossier.submissions.some(
-    (s) => s.actor.roleCode === user.roleCode || s.actor.userId === user.userId,
-  );
+
+  if (user.roleCode === 'ROLE_APPLICANT_UNIT') {
+    return dossier.createdByUserId === user.userId;
+  }
+
+  const ownedStages = NAV_STAGES_BY_ROLE[user.roleCode];
+  if (ownedStages?.includes(dossier.currentStage)) return true;
+  return STAGE_MAP[dossier.currentStage]?.role === user.roleCode;
 }
 
 export function canUserActOnDossier(

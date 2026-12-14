@@ -167,17 +167,15 @@ export function CartablePage() {
 
   const filteredList = useMemo(() => {
     const base =
-      filter === 'all'
-        ? activeDossiers
-        : filter === 'related'
-          ? relatedList
-          : filter === 'awaitingMe'
-            ? mineList
-            : filter === 'approved'
-              ? approvedList
-              : filter === 'returned'
-                ? returnedList
-                : completedList;
+      filter === 'all' || filter === 'related'
+        ? relatedList
+        : filter === 'awaitingMe'
+          ? mineList
+          : filter === 'approved'
+            ? approvedList
+            : filter === 'returned'
+              ? returnedList
+              : completedList;
 
     const q = searchQuery.trim().toLowerCase();
     if (!q) return base;
@@ -187,16 +185,7 @@ export function CartablePage() {
         d.trackingCode.toLowerCase().includes(q) ||
         d.applicantUnitId.toLowerCase().includes(q),
     );
-  }, [
-    activeDossiers,
-    approvedList,
-    completedList,
-    filter,
-    mineList,
-    relatedList,
-    returnedList,
-    searchQuery,
-  ]);
+  }, [approvedList, completedList, filter, mineList, relatedList, returnedList, searchQuery]);
 
   const selectedDossier = useMemo(() => {
     if (selectedId) {
