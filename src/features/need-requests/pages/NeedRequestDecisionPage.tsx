@@ -22,7 +22,7 @@ import { App, Button, Card, Input, Spin } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
-import { sessionQueryOptions } from '@/features/auth';
+import { sessionQueryOptions, SignatureStamp } from '@/features/auth';
 import { EmptyState } from '@/shared/components/EmptyState';
 import {
   needRequestDetailQueryOptions,
@@ -434,7 +434,11 @@ export function NeedRequestDecisionPage() {
                     <td>{sub.actor.fullName}</td>
                     <td className="whitespace-nowrap text-text-muted">{sub.signedAt}</td>
                     <td>
-                      <span className="sokan-code">{sub.signatureReceiptId}</span>
+                      <SignatureStamp
+                        fullName={sub.actor.fullName}
+                        markClassName="h-7 w-auto max-w-[90px] object-contain"
+                        nameClassName="mt-0.5 text-[9px] font-semibold text-slate-700"
+                      />
                     </td>
                   </tr>
                 );

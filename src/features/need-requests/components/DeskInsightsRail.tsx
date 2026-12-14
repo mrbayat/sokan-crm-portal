@@ -1,5 +1,6 @@
 import { MessageOutlined, SafetyOutlined, WalletOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { SignatureStamp } from '@/features/auth';
 import type { NeedRequestDossier } from '../schemas/needRequestSchemas';
 import { formatRial, rialToPersianWords, toFaDigits } from '../utils/needRequestFormatters';
 
@@ -98,8 +99,12 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
         <div className="sokan-card-body">
           {lastSubmission ? (
             <div className="flex items-start gap-3">
-              <div className="sokan-seal h-16 w-16 whitespace-pre-line text-[8px]">
-                {t('desk.sealValid')}
+              <div className="rounded-[8px] border border-border-subtle bg-white px-1.5 py-1">
+                <SignatureStamp
+                  fullName={lastSubmission.actor.fullName}
+                  markClassName="h-10 w-[88px] object-contain"
+                  nameClassName="mt-0.5 text-[9px] font-semibold text-slate-700"
+                />
               </div>
               <div className="min-w-0 flex-1">
                 <b className="block text-[13px] font-semibold text-text-primary">
@@ -108,9 +113,9 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
                 <small className="mt-0.5 block text-[12px] text-text-muted">
                   {lastSubmission.returnSummary || lastSubmission.actor.roleLabel}
                 </small>
-                <span className="sokan-code mt-1 text-[11px]">
-                  {lastSubmission.signatureReceiptId}
-                </span>
+                <small className="mt-1 block text-[11.5px] text-text-muted">
+                  {lastSubmission.signedAt}
+                </small>
               </div>
             </div>
           ) : (

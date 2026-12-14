@@ -1,10 +1,10 @@
 import { PrinterOutlined } from '@ant-design/icons';
 import { Button, Modal } from 'antd';
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { SignatureStamp } from '@/features/auth';
-import type { NeedRequestDossier } from '../schemas/needRequestSchemas';
+import type { NeedRequestDossier, StageSubmission } from '../schemas/needRequestSchemas';
 import {
   formatRial,
   getJalaliIntervalInfo,
@@ -22,6 +22,20 @@ interface PrintPreviewModalProps {
   open: boolean;
   dossier: NeedRequestDossier;
   onClose: () => void;
+}
+
+function getSubmissionFinalOpinion(sub: StageSubmission): string | undefined {
+  const fromEval = sub.evaluationData?.finalOpinion?.trim();
+  if (fromEval) return fromEval;
+
+  const fromPayload =
+    sub.payload.finalOpinion?.trim() ||
+    sub.payload['نظریه نهایی']?.trim() ||
+    sub.payload['نظریه نهایی / جمع‌بندی کارشناس']?.trim();
+  if (fromPayload) return fromPayload;
+
+  const fromReturn = sub.returnSummary?.trim();
+  return fromReturn || undefined;
 }
 
 function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
@@ -198,81 +212,92 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
 
       {/* Stage 2 Evaluation & Prioritization Snapshot */}
       {dossier.submissions
-        .filter((sub) => sub.stage === 'EVALUATION_PRIORITIZATION' && sub.evaluationData)
-        .map((sub) => (
-          <table key={`print-eval-${sub.id}`} className="mt-4 w-full border-collapse">
-            <thead>
-              <tr>
-                <th
-                  colSpan={2}
-                  className="border border-[#0f172a] bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white"
-                >
-                  گام ۲: ارزیابی و اولویت‌بندی (نسخه v{toFaDigits(sub.revision)})
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {sub.evaluationData?.operationalNeedLevel ? (
+        .filter(
+          (sub) =>
+            sub.stage === 'EVALUATION_PRIORITIZATION' &&
+            (sub.evaluationData || getSubmissionFinalOpinion(sub) || sub.questionAnswers?.length),
+        )
+        .map((sub) => {
+          const stage2Opinion = getSubmissionFinalOpinion(sub);
+          return (
+            <table key={`print-eval-${sub.id}`} className="mt-4 w-full border-collapse">
+              <thead>
                 <tr>
-                  <td className="w-[34%] border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
-                    میزان نیاز عملیاتی
-                  </td>
-                  <td className="border border-[#d1d5db] px-2.5 py-1.5">
-                    {IMPORTANCE_LEVEL_LABELS[sub.evaluationData.operationalNeedLevel]}
-                  </td>
+                  <th
+                    colSpan={2}
+                    className="border border-[#0f172a] bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white"
+                  >
+                    گام ۲: ارزیابی و اولویت‌بندی (نسخه v{toFaDigits(sub.revision)})
+                  </th>
                 </tr>
-              ) : null}
-              {sub.evaluationData?.missionImportanceLevel ? (
-                <tr>
-                  <td className="border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
-                    اهمیت مأموریتی
-                  </td>
-                  <td className="border border-[#d1d5db] px-2.5 py-1.5">
-                    {IMPORTANCE_LEVEL_LABELS[sub.evaluationData.missionImportanceLevel]}
-                  </td>
-                </tr>
-              ) : null}
-              {sub.evaluationData?.suggestedPriorityRank ? (
-                <tr>
-                  <td className="border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
-                    اولویت پیشنهادی
-                  </td>
-                  <td className="border border-[#d1d5db] px-2.5 py-1.5">
-                    {PRIORITY_RANK_LABELS[sub.evaluationData.suggestedPriorityRank]}
-                  </td>
-                </tr>
-              ) : null}
-              {sub.evaluationData?.evaluationJustification ? (
-                <tr>
-                  <td className="border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
-                    توجیه ارزیابی
-                  </td>
-                  <td className="border border-[#d1d5db] px-2.5 py-1.5">
-                    {sub.evaluationData.evaluationJustification}
-                  </td>
-                </tr>
-              ) : null}
-              {sub.questionAnswers?.map((qa) => (
-                <tr key={qa.questionCode}>
-                  <td className="border border-[#d1d5db] bg-[#f9fafb] px-2.5 py-1.5 font-medium">
-                    {qa.questionCode}: {qa.questionTextSnapshot}
-                  </td>
-                  <td className="border border-[#d1d5db] px-2.5 py-1.5">{qa.answerText || '—'}</td>
-                </tr>
-              ))}
-              <tr>
-                <td className="border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
-                  نظریه نهایی
-                </td>
-                <td className="border border-[#d1d5db] px-2.5 py-1.5 font-medium">
-                  {sub.evaluationData?.finalOpinion}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        ))}
+              </thead>
+              <tbody>
+                {sub.evaluationData?.operationalNeedLevel ? (
+                  <tr>
+                    <td className="w-[34%] border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
+                      میزان نیاز عملیاتی
+                    </td>
+                    <td className="border border-[#d1d5db] px-2.5 py-1.5">
+                      {IMPORTANCE_LEVEL_LABELS[sub.evaluationData.operationalNeedLevel]}
+                    </td>
+                  </tr>
+                ) : null}
+                {sub.evaluationData?.missionImportanceLevel ? (
+                  <tr>
+                    <td className="border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
+                      اهمیت مأموریتی
+                    </td>
+                    <td className="border border-[#d1d5db] px-2.5 py-1.5">
+                      {IMPORTANCE_LEVEL_LABELS[sub.evaluationData.missionImportanceLevel]}
+                    </td>
+                  </tr>
+                ) : null}
+                {sub.evaluationData?.suggestedPriorityRank ? (
+                  <tr>
+                    <td className="border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
+                      اولویت پیشنهادی
+                    </td>
+                    <td className="border border-[#d1d5db] px-2.5 py-1.5">
+                      {PRIORITY_RANK_LABELS[sub.evaluationData.suggestedPriorityRank]}
+                    </td>
+                  </tr>
+                ) : null}
+                {sub.evaluationData?.evaluationJustification ? (
+                  <tr>
+                    <td className="border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
+                      توجیه ارزیابی
+                    </td>
+                    <td className="border border-[#d1d5db] px-2.5 py-1.5">
+                      {sub.evaluationData.evaluationJustification}
+                    </td>
+                  </tr>
+                ) : null}
+                {sub.questionAnswers?.map((qa) => (
+                  <tr key={qa.questionCode}>
+                    <td className="border border-[#d1d5db] bg-[#f9fafb] px-2.5 py-1.5 font-medium">
+                      {qa.questionCode}: {qa.questionTextSnapshot}
+                    </td>
+                    <td className="border border-[#d1d5db] px-2.5 py-1.5">
+                      {qa.answerText || '—'}
+                    </td>
+                  </tr>
+                ))}
+                {stage2Opinion ? (
+                  <tr>
+                    <td className="border border-[#d1d5db] bg-[#f3f4f6] px-2.5 py-1.5 font-medium">
+                      نظریه نهایی
+                    </td>
+                    <td className="border border-[#d1d5db] px-2.5 py-1.5 font-medium">
+                      {stage2Opinion}
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          );
+        })}
 
-      {/* Signatures Table */}
+      {/* Signatures + final opinion per stage */}
       <table className="mt-4 w-full border-collapse">
         <thead>
           <tr>
@@ -291,35 +316,43 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
           </tr>
         </thead>
         <tbody>
-          {dossier.submissions.map((sub) => (
-            <tr key={sub.id}>
-              <td className="border border-[#d1d5db] px-2.5 py-1.5">
-                {STAGE_MAP[sub.stage]?.title ?? sub.stage}
-              </td>
-              <td className="border border-[#d1d5db] px-2.5 py-1.5">{sub.actor.fullName}</td>
-              <td className="border border-[#d1d5db] px-2.5 py-1.5 whitespace-nowrap">
-                {sub.signedAt}
-              </td>
-              <td className="border border-[#d1d5db] px-2.5 py-1.5">
-                <div className="flex items-center gap-2">
-                  <SignatureStamp
-                    fullName={sub.actor.fullName}
-                    markClassName="h-8 w-auto max-w-[100px] object-contain"
-                    nameClassName="mt-0.5 text-[9px] font-semibold text-slate-700"
-                  />
-                  <span className="font-mono text-[9px] text-slate-600" dir="ltr">
-                    {sub.signatureReceiptId}
-                  </span>
-                </div>
-              </td>
-            </tr>
-          ))}
+          {dossier.submissions.map((sub) => {
+            const finalOpinion = getSubmissionFinalOpinion(sub);
+            return (
+              <Fragment key={sub.id}>
+                <tr>
+                  <td className="border border-[#d1d5db] px-2.5 py-1.5">
+                    {STAGE_MAP[sub.stage]?.title ?? sub.stage}
+                  </td>
+                  <td className="border border-[#d1d5db] px-2.5 py-1.5">{sub.actor.fullName}</td>
+                  <td className="border border-[#d1d5db] px-2.5 py-1.5 whitespace-nowrap">
+                    {sub.signedAt}
+                  </td>
+                  <td className="border border-[#d1d5db] px-2.5 py-1.5">
+                    <SignatureStamp
+                      fullName={sub.actor.fullName}
+                      markClassName="h-8 w-auto max-w-[100px] object-contain"
+                      nameClassName="mt-0.5 text-[9px] font-semibold text-slate-700"
+                    />
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    colSpan={4}
+                    className="border border-[#d1d5db] bg-[#f9fafb] px-2.5 py-1.5 align-top"
+                  >
+                    <span className="font-semibold text-[#0f172a]">نظریه نهایی: </span>
+                    <span className="text-[#111827]">{finalOpinion || '—'}</span>
+                  </td>
+                </tr>
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
 
       <p className="mt-4 mb-0 text-[9.5px] text-[#6b7280]">
-        این سند به‌صورت الکترونیکی تولید شده و امضاهای دیجیتال آن از طریق سامانه سُکان قابل استعلام
-        است.
+        این سند به‌صورت الکترونیکی از سامانه سُکان تولید شده است.
       </p>
     </div>
   );

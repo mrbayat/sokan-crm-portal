@@ -74,7 +74,6 @@ export function StageHistoryDrawer({
                       <CalendarOutlined aria-hidden />
                       {sub.signedAt}
                     </span>
-                    <span className="sokan-code text-[11.5px]">{sub.signatureReceiptId}</span>
                   </div>
                 </div>
                 <div className="flex flex-col items-center rounded-[12px] border border-primary-border bg-white px-2.5 py-2">

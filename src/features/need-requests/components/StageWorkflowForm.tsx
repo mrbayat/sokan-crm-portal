@@ -1,6 +1,7 @@
 import {
   DeleteOutlined,
   DownloadOutlined,
+  NodeIndexOutlined,
   ReloadOutlined,
   SafetyCertificateOutlined,
   UploadOutlined,
@@ -35,7 +36,8 @@ import { QuantityAllocationField } from './QuantityAllocationField';
 import { SignatureModal } from './SignatureModal';
 import { YesNoChoice } from './YesNoChoice';
 
-const STAGE4_DETAIL_FIELDS = new Set([
+const STAGE4_SECTION_FIELDS = new Set([
+  'structureExistsInSystem',
   'designedStructureSummary',
   'structureApprovalRef',
   'proposedDeploymentLocation',
@@ -83,7 +85,11 @@ export function StageWorkflowForm({
   const isStage3 = stageCode === 'OPERATIONAL_COMPLIANCE';
   const isStage4 = stageCode === 'STRUCTURE_REVIEW';
   const watchedRequiresStructure = Form.useWatch('requiresStructure', form) as string | undefined;
-  const structureQuestionsDisabled = isStage4 && watchedRequiresStructure === 'NO';
+  const watchedStructureExistsInSystem = Form.useWatch('structureExistsInSystem', form) as
+    string | undefined;
+  const structureSectionDisabled = isStage4 && watchedRequiresStructure === 'NO';
+  const showNewStructureBanner =
+    isStage4 && !structureSectionDisabled && watchedStructureExistsInSystem === 'NO';
   const stage3ImpactRange =
     isStage3 && watchedStage3Importance
       ? STAGE3_IMPACT_RANGE_BY_IMPORTANCE[watchedStage3Importance]
@@ -102,9 +108,9 @@ export function StageWorkflowForm({
   };
 
   useEffect(() => {
-    if (!structureQuestionsDisabled) return;
-    form.setFields([...STAGE4_DETAIL_FIELDS].map((name) => ({ name, errors: [] })));
-  }, [form, structureQuestionsDisabled]);
+    if (!structureSectionDisabled) return;
+    form.setFields([...STAGE4_SECTION_FIELDS].map((name) => ({ name, errors: [] })));
+  }, [form, structureSectionDisabled]);
 
   const isStage6 = stageCode === 'FINAL_OPERATIONAL_APPROVAL';
   const activeDecisionValue = isStage6 ? watchedOpsDecision : watchedActionResult;
@@ -539,133 +545,190 @@ export function StageWorkflowForm({
       ) : null}
 
       <Form form={form} layout="vertical" requiredMark>
-        {sections.map((section) => (
-          <section
-            key={section.sectionKey}
-            className="mb-4 rounded-[16px] border border-border-base bg-bg-subtle p-4 last:mb-0 sm:p-5"
-          >
-            <h3 className="m-0 mb-3 text-[14.5px] font-semibold text-text-primary">
-              {t(section.sectionKey)}
-            </h3>
+        {sections.map((section) => {
+          const isStructureDetailsSection = section.sectionKey === 'phase1.step4.sectionDetails';
+          const sectionLocked = isStructureDetailsSection && structureSectionDisabled;
 
-            <div className="space-y-3.5">
-              {section.fields.map((field) => {
-                // On Stage 3, render requiredQuantity + depotAllocations + utilizationAllocations
-                // together inside one unified card with side-by-side desktop tables.
-                if (
-                  isStage3 &&
-                  (field.name === 'depotAllocations' || field.name === 'utilizationAllocations')
-                ) {
-                  return null;
-                }
+          return (
+            <section
+              key={section.sectionKey}
+              aria-disabled={sectionLocked || undefined}
+              className={`mb-4 rounded-[16px] border border-border-base bg-bg-subtle p-4 last:mb-0 sm:p-5 ${
+                sectionLocked ? 'pointer-events-none opacity-55' : ''
+              }`}
+            >
+              <h3 className="m-0 mb-3 text-[14.5px] font-semibold text-text-primary">
+                {t(section.sectionKey)}
+              </h3>
 
-                if (isStage3 && field.name === 'requiredQuantity') {
-                  const depotField = section.fields.find((f) => f.name === 'depotAllocations');
-                  const utilField = section.fields.find((f) => f.name === 'utilizationAllocations');
-                  return (
-                    <div
-                      key="stage3-allocation-card"
-                      style={{
-                        borderColor: token.colorBorder,
-                        backgroundColor: token.colorBgLayout,
-                        borderWidth: 1,
-                        borderStyle: 'solid',
-                        borderRadius: token.borderRadiusLG,
-                      }}
-                      className="space-y-3 p-3.5 sm:p-4"
-                    >
-                      <div className="text-[13.5px] font-semibold text-text-primary">
-                        {t('phase1.step3.complianceQ2')}
-                      </div>
+              <div className="space-y-3.5">
+                {section.fields.map((field) => {
+                  // On Stage 3, render requiredQuantity + depotAllocations + utilizationAllocations
+                  // together inside one unified card with side-by-side desktop tables.
+                  if (
+                    isStage3 &&
+                    (field.name === 'depotAllocations' || field.name === 'utilizationAllocations')
+                  ) {
+                    return null;
+                  }
 
-                      <div className="max-w-[260px]">
-                        <Form.Item
-                          name={field.name}
-                          label={t(field.labelKey)}
-                          required
-                          rules={[{ required: true, message: t('validation.required') }]}
-                          className="mb-0"
-                        >
-                          {renderControl(field)}
-                        </Form.Item>
-                      </div>
+                  if (isStage3 && field.name === 'requiredQuantity') {
+                    const depotField = section.fields.find((f) => f.name === 'depotAllocations');
+                    const utilField = section.fields.find(
+                      (f) => f.name === 'utilizationAllocations',
+                    );
+                    return (
+                      <div
+                        key="stage3-allocation-card"
+                        style={{
+                          borderColor: token.colorBorder,
+                          backgroundColor: token.colorBgLayout,
+                          borderWidth: 1,
+                          borderStyle: 'solid',
+                          borderRadius: token.borderRadiusLG,
+                        }}
+                        className="space-y-3 p-3.5 sm:p-4"
+                      >
+                        <div className="text-[13.5px] font-semibold text-text-primary">
+                          {t('phase1.step3.complianceQ2')}
+                        </div>
 
-                      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                        {depotField ? (
+                        <div className="max-w-[260px]">
                           <Form.Item
-                            name={depotField.name}
-                            label={t(depotField.labelKey)}
+                            name={field.name}
+                            label={t(field.labelKey)}
                             required
                             rules={[{ required: true, message: t('validation.required') }]}
                             className="mb-0"
                           >
-                            {renderControl(depotField)}
+                            {renderControl(field)}
                           </Form.Item>
-                        ) : null}
+                        </div>
 
-                        {utilField ? (
-                          <Form.Item
-                            name={utilField.name}
-                            label={t(utilField.labelKey)}
-                            required
-                            rules={[{ required: true, message: t('validation.required') }]}
-                            className="mb-0"
-                          >
-                            {renderControl(utilField)}
-                          </Form.Item>
-                        ) : null}
+                        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                          {depotField ? (
+                            <Form.Item
+                              name={depotField.name}
+                              label={t(depotField.labelKey)}
+                              required
+                              rules={[{ required: true, message: t('validation.required') }]}
+                              className="mb-0"
+                            >
+                              {renderControl(depotField)}
+                            </Form.Item>
+                          ) : null}
+
+                          {utilField ? (
+                            <Form.Item
+                              name={utilField.name}
+                              label={t(utilField.labelKey)}
+                              required
+                              rules={[{ required: true, message: t('validation.required') }]}
+                              className="mb-0"
+                            >
+                              {renderControl(utilField)}
+                            </Form.Item>
+                          ) : null}
+                        </div>
                       </div>
+                    );
+                  }
+
+                  const isImpactPercent = field.name === 'operationalImpactPercent';
+                  const structureLocked =
+                    structureSectionDisabled &&
+                    typeof field.name === 'string' &&
+                    STAGE4_SECTION_FIELDS.has(field.name);
+                  const fieldRequired = field.required && !structureLocked;
+                  const fieldKey = Array.isArray(field.name) ? field.name.join('.') : field.name;
+                  const fieldNode = (
+                    <div key={fieldKey}>
+                      <Form.Item
+                        name={field.control === 'files' ? undefined : field.name}
+                        label={t(field.labelKey)}
+                        required={fieldRequired}
+                        {...(field.name === 'requiresStructure' ||
+                        field.name === 'structureExistsInSystem'
+                          ? { initialValue: 'YES' }
+                          : {})}
+                        extra={
+                          isImpactPercent && stage3ImpactRange
+                            ? t('phase1.step3.impactRangeHint', {
+                                min: toFaDigits(stage3ImpactRange.min),
+                                max: toFaDigits(stage3ImpactRange.max),
+                              })
+                            : undefined
+                        }
+                        {...(fieldRequired && field.control !== 'files'
+                          ? {
+                              rules: [
+                                {
+                                  required: true,
+                                  ...(field.control === 'text' || field.control === 'textarea'
+                                    ? { whitespace: true }
+                                    : {}),
+                                  message: t('validation.required'),
+                                },
+                              ],
+                            }
+                          : {})}
+                        className="mb-0"
+                      >
+                        {renderControl(field, structureLocked)}
+                      </Form.Item>
                     </div>
                   );
-                }
 
-                const isImpactPercent = field.name === 'operationalImpactPercent';
-                const structureLocked =
-                  structureQuestionsDisabled &&
-                  typeof field.name === 'string' &&
-                  STAGE4_DETAIL_FIELDS.has(field.name);
-                const fieldRequired = field.required && !structureLocked;
-                return (
-                  <div
-                    key={Array.isArray(field.name) ? field.name.join('.') : field.name}
-                    className={structureLocked ? 'opacity-60' : undefined}
-                  >
-                    <Form.Item
-                      name={field.control === 'files' ? undefined : field.name}
-                      label={t(field.labelKey)}
-                      required={fieldRequired}
-                      {...(field.name === 'requiresStructure' ? { initialValue: 'YES' } : {})}
-                      extra={
-                        isImpactPercent && stage3ImpactRange
-                          ? t('phase1.step3.impactRangeHint', {
-                              min: toFaDigits(stage3ImpactRange.min),
-                              max: toFaDigits(stage3ImpactRange.max),
-                            })
-                          : undefined
-                      }
-                      {...(fieldRequired && field.control !== 'files'
-                        ? {
-                            rules: [
-                              {
-                                required: true,
-                                ...(field.control === 'text' || field.control === 'textarea'
-                                  ? { whitespace: true }
-                                  : {}),
-                                message: t('validation.required'),
-                              },
-                            ],
-                          }
-                        : {})}
-                      className="mb-0"
-                    >
-                      {renderControl(field, structureLocked)}
-                    </Form.Item>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        ))}
+                  if (field.name === 'designedStructureSummary' && showNewStructureBanner) {
+                    return (
+                      <div key="new-structure-block" className="space-y-3.5">
+                        <div
+                          role="status"
+                          className="flex items-start gap-3 overflow-hidden rounded-[14px] border"
+                          style={{
+                            borderColor: `color-mix(in srgb, ${token.colorWarning} 35%, ${token.colorBorder})`,
+                            backgroundColor: `color-mix(in srgb, ${token.colorWarning} 10%, ${token.colorBgContainer})`,
+                          }}
+                        >
+                          <span
+                            aria-hidden
+                            className="w-1.5 shrink-0 self-stretch"
+                            style={{ backgroundColor: token.colorWarning }}
+                          />
+                          <div className="flex min-w-0 flex-1 items-start gap-3 py-3 pe-3.5">
+                            <span
+                              className="grid size-9 shrink-0 place-items-center rounded-full"
+                              style={{
+                                backgroundColor: `color-mix(in srgb, ${token.colorWarning} 18%, ${token.colorBgContainer})`,
+                                color: token.colorWarning,
+                              }}
+                            >
+                              <NodeIndexOutlined className="text-[16px]" aria-hidden />
+                            </span>
+                            <div className="min-w-0 leading-snug">
+                              <div
+                                className="text-[13.5px] font-semibold"
+                                style={{ color: token.colorWarning }}
+                              >
+                                {t('phase1.step4.newStructureBanner')}
+                              </div>
+                              <p className="m-0 mt-1 text-[12.5px] text-text-secondary">
+                                {t('phase1.step4.newStructureHint')}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                        {fieldNode}
+                      </div>
+                    );
+                  }
+
+                  return fieldNode;
+                })}
+              </div>
+            </section>
+          );
+        })}
       </Form>
 
       <div

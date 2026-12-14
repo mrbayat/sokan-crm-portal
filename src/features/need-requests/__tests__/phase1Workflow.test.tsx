@@ -530,7 +530,7 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
     expect(textareas[0]).toHaveValue('متن آزمایشی');
   });
 
-  it('renders Decision Cards above finalOpinion, validates required selection, updates dynamic CTA & placeholder, and shows decision banner in SignatureModal', async () => {
+  it('renders Decision Cards after finalOpinion, validates required selection, updates dynamic CTA & placeholder, and shows decision banner in SignatureModal', async () => {
     const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPS_EVAL_MGR')!;
     server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(opsUser)));
 
@@ -545,6 +545,13 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
     expect(await screen.findByText('ارسال به: انطباق عملیاتی')).toBeInTheDocument();
     expect(screen.getByText('بازگشت به: تکمیل مدارک توسط یگان متقاضی')).toBeInTheDocument();
     expect(screen.getByText('توقف فرآیند و مختومه‌سازی')).toBeInTheDocument();
+
+    const finalOpinionLabel = screen.getByText('نظریه نهایی / جمع‌بندی کارشناس');
+    const actionResultLabel = screen.getByText('نتیجه اقدام');
+    expect(
+      finalOpinionLabel.compareDocumentPosition(actionResultLabel) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
     // Clicking submit without selecting/filling required fields shows errors on ALL 9 required fields (including all 4 questions evalQ1..evalQ4)
     await user.click(screen.getByRole('button', { name: /ثبت نظریه و ارجاع/ }));

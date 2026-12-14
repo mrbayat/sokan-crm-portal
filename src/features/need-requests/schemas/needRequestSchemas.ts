@@ -160,7 +160,6 @@ export const stageSubmissionSchema = z.object({
   questionAnswers: z.array(questionAnswerSchema).optional(),
   actor: stageSubmissionActorSchema,
   signedAt: z.string(),
-  signatureReceiptId: z.string(),
 });
 export type StageSubmission = z.infer<typeof stageSubmissionSchema>;
 

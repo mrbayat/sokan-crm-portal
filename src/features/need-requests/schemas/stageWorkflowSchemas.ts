@@ -158,6 +158,7 @@ const STAGE4_DETAIL_PATHS = [
 export const stage4InputSchema = z
   .object({
     requiresStructure: yesNoSchema.default('YES'),
+    structureExistsInSystem: yesNoSchema.default('YES'),
     designedStructureSummary: z.string().trim().max(4000).default(''),
     structureApprovalRef: z.string().trim().max(300).default(''),
     proposedDeploymentLocation: z.string().trim().max(500).default(''),
@@ -368,8 +369,15 @@ const YES_NO_COMPLETION_OPTIONS: StageFieldOption[] = [
   { value: 'NEEDS_COMPLETION', labelKey: 'phase1.step8.clarityOptions.NEEDS_COMPLETION' },
 ];
 
-/** actionResult (Decision Cards) is rendered ABOVE finalOpinion inside the common final card */
+/** finalOpinion then actionResult — matches docs/project-document.md field order */
 const COMMON_FINAL_FIELDS: StageFieldDef[] = [
+  {
+    name: 'finalOpinion',
+    labelKey: 'phase1.common.finalOpinion',
+    sectionKey: 'phase1.common.sectionTitle',
+    control: 'textarea',
+    required: true,
+  },
   {
     name: 'actionResult',
     labelKey: 'phase1.common.actionResult',
@@ -378,13 +386,6 @@ const COMMON_FINAL_FIELDS: StageFieldDef[] = [
     layout: 'cols-3',
     required: true,
     options: ACTION_RESULT_OPTIONS,
-  },
-  {
-    name: 'finalOpinion',
-    labelKey: 'phase1.common.finalOpinion',
-    sectionKey: 'phase1.common.sectionTitle',
-    control: 'textarea',
-    required: true,
   },
 ];
 
@@ -542,30 +543,37 @@ export const STAGE_FORM_CONFIGS: Record<ActionablePhase1StageCode, StageFormConf
         required: true,
       },
       {
+        name: 'structureExistsInSystem',
+        labelKey: 'phase1.step4.structureExistsInSystem',
+        sectionKey: 'phase1.step4.sectionDetails',
+        control: 'yes-no',
+        required: true,
+      },
+      {
         name: 'designedStructureSummary',
         labelKey: 'phase1.step4.designedStructureSummary',
-        sectionKey: 'phase1.step4.sectionTitle',
+        sectionKey: 'phase1.step4.sectionDetails',
         control: 'textarea',
         required: true,
       },
       {
         name: 'structureApprovalRef',
         labelKey: 'phase1.step4.structureApprovalRef',
-        sectionKey: 'phase1.step4.sectionTitle',
+        sectionKey: 'phase1.step4.sectionDetails',
         control: 'text',
         required: true,
       },
       {
         name: 'proposedDeploymentLocation',
         labelKey: 'phase1.step4.proposedDeploymentLocation',
-        sectionKey: 'phase1.step4.sectionTitle',
+        sectionKey: 'phase1.step4.sectionDetails',
         control: 'text',
         required: true,
       },
       {
         name: 'proposedOrganization',
         labelKey: 'phase1.step4.proposedOrganization',
-        sectionKey: 'phase1.step4.sectionTitle',
+        sectionKey: 'phase1.step4.sectionDetails',
         control: 'textarea',
         required: true,
       },

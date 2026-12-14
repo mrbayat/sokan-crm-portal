@@ -227,7 +227,6 @@ export const handlers = [
             signatureImageUrl: actor.signatureImageUrl,
           },
           signedAt: '۱۴۰۵/۰۹/۲۰ — ۱۰:۳۰',
-          signatureReceiptId: `SIG-1405-${Math.floor(1000 + Math.random() * 9000)}`,
         },
       ],
     };
@@ -447,7 +446,6 @@ export const handlers = [
         signatureImageUrl: actor.signatureImageUrl,
       },
       signedAt: '۱۴۰۵/۰۹/۲۱ — ۱۱:۱۵',
-      signatureReceiptId: `SIG-1405-${Math.floor(1000 + Math.random() * 9000)}`,
     };
 
     const updated: NeedRequestDossier = {
@@ -570,7 +568,6 @@ export const handlers = [
             signatureImageUrl: actor.signatureImageUrl,
           },
           signedAt: '۱۴۰۵/۰۹/۲۲ — ۰۹:۱۰',
-          signatureReceiptId: `SIG-1405-${Math.floor(1000 + Math.random() * 9000)}`,
         },
       ],
     };
@@ -645,7 +642,6 @@ export const handlers = [
             signatureImageUrl: actor.signatureImageUrl,
           },
           signedAt: '۱۴۰۵/۰۹/۲۰ — ۱۰:۴۵',
-          signatureReceiptId: `SIG-1405-${Math.floor(1000 + Math.random() * 9000)}`,
         },
       ],
     };
