@@ -603,7 +603,7 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
     expect(screen.queryByText('نظریه نهایی و تصمیم این واحد')).toBeNull();
     expect(screen.queryByText('نتیجه اقدام')).toBeNull();
 
-    const finalOpinionLabel = screen.getByText('نظریه نهایی / جمع‌بندی کارشناس');
+    const finalOpinionLabel = screen.getByText('نظریه نهایی / جمع‌بندی معاونت');
     const opsDecisionLabel = screen.getByText('تصمیم نهایی معاون عملیات');
     expect(
       finalOpinionLabel.compareDocumentPosition(opsDecisionLabel) &
