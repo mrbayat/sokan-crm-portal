@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CloseOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { Button, Modal, Tag, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { getSignatureForActor, type AuthUser } from '@/features/auth';
+import { SignatureStamp, type AuthUser } from '@/features/auth';
 
 export interface SignatureDecisionSummary {
   label: string;
@@ -29,7 +29,6 @@ export function SignatureModal({
 }: SignatureModalProps) {
   const { t } = useTranslation('common');
   const { token } = theme.useToken();
-  const signatureUrl = getSignatureForActor(user);
   const [signatureApplied, setSignatureApplied] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -145,16 +144,12 @@ export function SignatureModal({
 
           {signatureApplied ? (
             <div className="flex w-[138px] shrink-0 flex-col items-center rounded-[12px] border border-primary-border bg-white px-1.5 py-1.5">
-              <div className="flex h-[52px] w-full items-center justify-center overflow-hidden">
-                <img
-                  src={signatureUrl}
-                  alt={user.fullName}
-                  className="block h-[70px] w-[168px] max-w-none origin-center scale-[1.35] object-contain"
-                />
-              </div>
-              <span className="mt-0.5 text-[9.5px] font-semibold text-slate-500">
-                {t('needRequests.signPadApplied')}
-              </span>
+              <SignatureStamp
+                fullName={user.fullName}
+                className="flex w-full flex-col items-center"
+                markClassName="block h-[48px] w-full origin-center scale-[1.2] object-contain"
+                nameClassName="mt-1 text-[10px] font-semibold leading-tight text-slate-700"
+              />
             </div>
           ) : (
             <button

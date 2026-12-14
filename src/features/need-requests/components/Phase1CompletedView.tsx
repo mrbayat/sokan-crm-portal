@@ -1,7 +1,7 @@
 import { CheckCircleOutlined, DownloadOutlined, PrinterOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { getSignatureForActor } from '@/features/auth';
+import { SignatureStamp } from '@/features/auth';
 import type { NeedRequestDossier } from '../schemas/needRequestSchemas';
 import { formatFileSize, formatRial, STAGE_MAP, toFaDigits } from '../utils/needRequestFormatters';
 
@@ -66,11 +66,13 @@ export function Phase1CompletedView({
                   <div className="text-[12.5px] text-text-secondary">
                     {sub.actor.fullName} — {sub.actor.roleLabel}
                   </div>
-                  <img
-                    src={getSignatureForActor(sub.actor)}
-                    alt={sub.actor.fullName}
-                    className="h-[44px] w-[112px] rounded-[6px] border border-border-subtle bg-white object-contain px-1"
-                  />
+                  <div className="rounded-[6px] border border-border-subtle bg-white px-1.5 py-1">
+                    <SignatureStamp
+                      fullName={sub.actor.fullName}
+                      markClassName="h-[36px] w-[112px] object-contain"
+                      nameClassName="mt-0.5 text-[9.5px] font-semibold text-slate-700"
+                    />
+                  </div>
                 </div>
 
                 {Object.keys(sub.payload).length > 0 ? (

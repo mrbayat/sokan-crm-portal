@@ -1,7 +1,7 @@
 import { CalendarOutlined, LockOutlined } from '@ant-design/icons';
 import { Button, Drawer } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { getSignatureForActor } from '@/features/auth';
+import { SignatureStamp } from '@/features/auth';
 import type { StageSubmission, WorkflowStageCode } from '../schemas/needRequestSchemas';
 import { DOSSIER_STATUS_LABELS, STAGE_MAP, toFaDigits } from '../utils/needRequestFormatters';
 
@@ -78,14 +78,11 @@ export function StageHistoryDrawer({
                   </div>
                 </div>
                 <div className="flex flex-col items-center rounded-[12px] border border-primary-border bg-white px-2.5 py-2">
-                  <img
-                    src={getSignatureForActor(sub.actor)}
-                    alt={sub.actor.fullName}
-                    className="block h-[56px] w-[128px] object-contain"
+                  <SignatureStamp
+                    fullName={sub.actor.fullName}
+                    markClassName="block h-[48px] w-[128px] object-contain"
+                    nameClassName="mt-1 text-[10px] font-semibold text-slate-700"
                   />
-                  <span className="mt-0.5 text-[9.5px] font-semibold text-slate-500">
-                    تصویر امضای صاحب سمت
-                  </span>
                 </div>
               </div>
 

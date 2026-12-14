@@ -3,7 +3,7 @@ import { Button, Modal } from 'antd';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { getSignatureForActor } from '@/features/auth';
+import { SignatureStamp } from '@/features/auth';
 import type { NeedRequestDossier } from '../schemas/needRequestSchemas';
 import {
   formatRial,
@@ -302,10 +302,10 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
               </td>
               <td className="border border-[#d1d5db] px-2.5 py-1.5">
                 <div className="flex items-center gap-2">
-                  <img
-                    src={getSignatureForActor(sub.actor)}
-                    alt={sub.actor.fullName}
-                    className="h-9 w-auto max-w-[110px] object-contain"
+                  <SignatureStamp
+                    fullName={sub.actor.fullName}
+                    markClassName="h-8 w-auto max-w-[100px] object-contain"
+                    nameClassName="mt-0.5 text-[9px] font-semibold text-slate-700"
                   />
                   <span className="font-mono text-[9px] text-slate-600" dir="ltr">
                     {sub.signatureReceiptId}
