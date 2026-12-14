@@ -11,7 +11,7 @@ import type { UploadProps } from 'antd';
 import type { NamePath } from 'antd/es/form/interface';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AuthUser } from '@/features/auth';
+import { isDeputyRole, type AuthUser } from '@/features/auth';
 import { isHttpError } from '@/shared/api/problemDetails';
 import { applyProblemDetailsToAntdForm } from '@/shared/forms/antdZod';
 import { useSubmitStageActionMutation } from '../api/needRequestApi';
@@ -73,6 +73,12 @@ export function StageWorkflowForm({
 
   const mutation = useSubmitStageActionMutation(dossier.id, stageCode);
   const config = STAGE_FORM_CONFIGS[stageCode];
+  const resolveFieldLabel = (field: StageFieldDef): string => {
+    if (field.name === 'finalOpinion' && isDeputyRole(user.roleCode)) {
+      return t('phase1.common.finalOpinionDeputy');
+    }
+    return t(field.labelKey);
+  };
 
   const watchedActionResult = Form.useWatch('actionResult', form) as string | undefined;
   const watchedOpsDecision = Form.useWatch('operationsFinalDecision', form) as string | undefined;
@@ -645,7 +651,7 @@ export function StageWorkflowForm({
                     <div key={fieldKey}>
                       <Form.Item
                         name={field.control === 'files' ? undefined : field.name}
-                        label={t(field.labelKey)}
+                        label={resolveFieldLabel(field)}
                         required={fieldRequired}
                         {...(field.name === 'requiresStructure' ||
                         field.name === 'structureExistsInSystem'

@@ -11,6 +11,8 @@ export {
 } from './data/mockUsers';
 export { LoginPage } from './pages/LoginPage';
 export {
+  DEPUTY_ROLE_CODES,
+  isDeputyRole,
   sokanRoleCodeSchema,
   type AuthUser,
   type LoginInput,

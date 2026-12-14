@@ -14,6 +14,16 @@ export const sokanRoleCodeSchema = z.enum([
 
 export type SokanRoleCode = z.infer<typeof sokanRoleCodeSchema>;
 
+/** Roles whose UI copy uses «معاونت» instead of «کارشناس» on finalOpinion. */
+export const DEPUTY_ROLE_CODES = new Set<SokanRoleCode>([
+  'ROLE_OPERATIONS_DEP',
+  'ROLE_PLAN_BUDGET_DEP',
+]);
+
+export function isDeputyRole(roleCode: SokanRoleCode): boolean {
+  return DEPUTY_ROLE_CODES.has(roleCode);
+}
+
 export const loginSchema = z.object({
   username: z.string().trim().min(3, 'validation.usernameMin'),
   password: z.string().min(8, 'validation.passwordMin'),

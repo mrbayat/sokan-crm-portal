@@ -354,6 +354,7 @@
     "common": {
       "sectionTitle": "نظریه نهایی و تصمیم این واحد",
       "finalOpinion": "نظریه نهایی / جمع‌بندی کارشناس",
+      "finalOpinionDeputy": "نظریه نهایی / جمع‌بندی معاونت",
       "actionResult": "نتیجه اقدام",
       "actionOptions": {
         "APPROVE_NEXT": "تأیید و ارجاع به مرحله بعد",

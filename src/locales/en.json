@@ -354,6 +354,7 @@
     "common": {
       "sectionTitle": "Final Opinion & Unit Decision",
       "finalOpinion": "Final Opinion / Expert Summary",
+      "finalOpinionDeputy": "Final Opinion / Deputy Summary",
       "actionResult": "Action Result",
       "actionOptions": {
         "APPROVE_NEXT": "Approve & Refer to Next Stage",
