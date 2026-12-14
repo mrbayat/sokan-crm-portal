@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import '@/shared/layouts/auth/auth-portal.css';
 
@@ -23,26 +23,12 @@ const COMPASS_TICKS = Array.from({ length: 120 }, (_, i) => {
 
 export function AuthLayout({ children }: AuthLayoutProps) {
   const { t } = useTranslation('common');
-  const [scale, setScale] = useState(1);
-
-  useEffect(() => {
-    const fit = () => {
-      setScale(Math.max(window.innerWidth / 1440, window.innerHeight / 900));
-    };
-    fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, []);
 
   return (
     <div className="sokan-login-shell flex flex-col items-center justify-center px-4 py-4">
       <div className="sokan-login-backdrop" aria-hidden="true" />
 
-      <div
-        className="sokan-login-frame"
-        style={{ transform: `scale(${scale})` }}
-        aria-hidden="true"
-      >
+      <div className="sokan-login-frame" aria-hidden="true">
         <div className="sokan-login-heli">
           <img src="/images/auth-heli.webp" alt="" />
         </div>

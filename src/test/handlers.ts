@@ -1,8 +1,11 @@
 import { http, HttpResponse } from 'msw';
 import { MOCK_SOKAN_USERS, type MockSokanUser } from '@/features/auth/data/mockUsers';
 import {
+  clearPersistedMockDossiers,
   INITIAL_NEED_REQUEST_DOSSIERS,
+  loadPersistedMockDossiers,
   MOCK_NEED_REQUEST_LOOKUPS,
+  savePersistedMockDossiers,
 } from '@/features/need-requests/data/mockNeedRequests';
 import {
   createNeedRequestSchema,
@@ -27,11 +30,17 @@ import {
 
 const SESSION_KEY = 'sokan.mock.userId';
 
-let mockDossiers: NeedRequestDossier[] = structuredClone(INITIAL_NEED_REQUEST_DOSSIERS);
-let nextRecordSeq = INITIAL_NEED_REQUEST_DOSSIERS.length + 1;
+let mockDossiers: NeedRequestDossier[] = loadPersistedMockDossiers();
+let nextRecordSeq = mockDossiers.reduce((max, d) => Math.max(max, d.recordSeq), 0) + 1;
 let memorySessionUserId: string | null = null;
 
+function setMockDossiers(next: NeedRequestDossier[]): void {
+  mockDossiers = next;
+  savePersistedMockDossiers(next);
+}
+
 export function resetSokanMockStore(): void {
+  clearPersistedMockDossiers();
   mockDossiers = structuredClone(INITIAL_NEED_REQUEST_DOSSIERS);
   nextRecordSeq = INITIAL_NEED_REQUEST_DOSSIERS.length + 1;
   memorySessionUserId = null;
@@ -222,7 +231,7 @@ export const handlers = [
       ],
     };
 
-    mockDossiers = [created, ...mockDossiers];
+    setMockDossiers([created, ...mockDossiers]);
     return HttpResponse.json(created, { status: 201 });
   }),
 
@@ -458,7 +467,7 @@ export const handlers = [
       submissions: [...current.submissions, submission],
     };
 
-    mockDossiers = mockDossiers.map((d, i) => (i === idx ? updated : d));
+    setMockDossiers(mockDossiers.map((d, i) => (i === idx ? updated : d)));
     return HttpResponse.json(updated);
   }),
 
@@ -565,7 +574,7 @@ export const handlers = [
       ],
     };
 
-    mockDossiers = mockDossiers.map((d, i) => (i === idx ? updated : d));
+    setMockDossiers(mockDossiers.map((d, i) => (i === idx ? updated : d)));
     return HttpResponse.json(updated);
   }),
 
@@ -637,7 +646,7 @@ export const handlers = [
       ],
     };
 
-    mockDossiers = mockDossiers.map((d, i) => (i === idx ? updated : d));
+    setMockDossiers(mockDossiers.map((d, i) => (i === idx ? updated : d)));
     return HttpResponse.json(updated);
   }),
 ];

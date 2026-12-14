@@ -26,16 +26,17 @@
 
 .sokan-login-frame {
   position: fixed;
-  left: 50%;
-  top: 50%;
-  width: 1440px;
-  height: 900px;
-  margin: -450px 0 0 -720px;
-  background: url('/images/auth-bg.webp') 0 0 / 100% 100% no-repeat;
-  transform-origin: 50% 50%;
+  inset: 0;
+  background: url('/images/auth-bg.webp') center / cover no-repeat;
   overflow: hidden;
   pointer-events: none;
   z-index: 1;
+}
+
+@media (min-width: 768px) {
+  .sokan-login-frame {
+    background-size: 100% 100%;
+  }
 }
 
 .sokan-login-frame::before {
@@ -48,9 +49,9 @@
 
 .sokan-login-heli {
   position: absolute;
-  left: 1000px;
-  top: 160px;
-  width: 270px;
+  left: 69%;
+  top: 18%;
+  width: clamp(130px, 18.75vw, 270px);
   filter: drop-shadow(0 8px 12px rgba(0, 10, 30, 0.3));
 }
 
@@ -72,8 +73,8 @@
 /* Seal & rotating compass rings */
 .sokan-login-seal {
   position: relative;
-  width: 196px;
-  height: 196px;
+  width: 228px;
+  height: 228px;
   display: grid;
   place-items: center;
 }
@@ -102,8 +103,8 @@
 
 .sokan-login-seal img {
   position: relative;
-  width: 170px;
-  height: 170px;
+  width: 198px;
+  height: 198px;
   border-radius: 50%;
   object-fit: cover;
   background: #ffffff;
@@ -116,8 +117,8 @@
 
 .sokan-login-shine {
   position: absolute;
-  width: 170px;
-  height: 170px;
+  width: 198px;
+  height: 198px;
   border-radius: 50%;
   overflow: hidden;
   pointer-events: none;

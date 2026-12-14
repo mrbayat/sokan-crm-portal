@@ -9,13 +9,12 @@ export const router = createBrowserRouter([
     path: '/login',
     ErrorBoundary: RouteErrorFallback,
     lazy: async () => {
-      const [
-        { LoginPage, MOCK_SOKAN_USERS },
-        { canUserActOnDossier, INITIAL_NEED_REQUEST_DOSSIERS },
-      ] = await Promise.all([import('@/features/auth'), import('@/features/need-requests')]);
+      const [{ LoginPage, MOCK_SOKAN_USERS }, { canUserActOnDossier, loadPersistedMockDossiers }] =
+        await Promise.all([import('@/features/auth'), import('@/features/need-requests')]);
+      const currentDossiers = loadPersistedMockDossiers();
       const pendingCountsByUserId: Record<string, number> = {};
       for (const user of MOCK_SOKAN_USERS) {
-        pendingCountsByUserId[user.userId] = INITIAL_NEED_REQUEST_DOSSIERS.filter(
+        pendingCountsByUserId[user.userId] = currentDossiers.filter(
           (dossier) => canUserActOnDossier(dossier, user).allowed,
         ).length;
       }

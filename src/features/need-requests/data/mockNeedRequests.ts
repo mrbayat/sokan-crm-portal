@@ -387,3 +387,46 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     ],
   },
 ];
+
+const MOCK_DOSSIERS_STORAGE_KEY = 'sokan.mock.dossiers.v1';
+
+export function loadPersistedMockDossiers(): NeedRequestDossier[] {
+  if (typeof window === 'undefined' || import.meta.env.MODE === 'test') {
+    return structuredClone(INITIAL_NEED_REQUEST_DOSSIERS);
+  }
+  try {
+    const raw = window.localStorage.getItem(MOCK_DOSSIERS_STORAGE_KEY);
+    if (!raw) {
+      return structuredClone(INITIAL_NEED_REQUEST_DOSSIERS);
+    }
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed as NeedRequestDossier[];
+    }
+  } catch {
+    // Fall back to initial mock dossiers if storage is unavailable or corrupted.
+  }
+  return structuredClone(INITIAL_NEED_REQUEST_DOSSIERS);
+}
+
+export function savePersistedMockDossiers(dossiers: NeedRequestDossier[]): void {
+  if (typeof window === 'undefined' || import.meta.env.MODE === 'test') {
+    return;
+  }
+  try {
+    window.localStorage.setItem(MOCK_DOSSIERS_STORAGE_KEY, JSON.stringify(dossiers));
+  } catch {
+    // Ignore storage quota errors in mock mode.
+  }
+}
+
+export function clearPersistedMockDossiers(): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.localStorage.removeItem(MOCK_DOSSIERS_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors.
+  }
+}
