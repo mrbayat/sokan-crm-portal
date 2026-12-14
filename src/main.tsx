@@ -1,14 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { isMocksEnabled } from '@/app/config/env';
 import '@/app/styles/index.css';
 import App from './App.tsx';
 
 async function enableMocking(): Promise<void> {
-  const shouldEnableMocks =
-    import.meta.env.VITE_ENABLE_MOCKS === 'true' ||
-    (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCKS !== 'false');
-
-  if (!shouldEnableMocks) {
+  if (!isMocksEnabled) {
     return;
   }
   const { worker } = await import('@/test/browserWorker');

@@ -6,7 +6,7 @@ import enUS from 'antd/locale/en_US';
 import faIR from 'antd/locale/fa_IR';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { env } from '@/app/config/env';
+import { env, isMocksEnabled } from '@/app/config/env';
 import { i18n } from '@/app/config/i18n';
 import { getAntdTheme } from '@/app/theme/antd-theme';
 import { configureHttpClient } from '@/shared/api/httpClient';
@@ -28,7 +28,7 @@ function InnerProviders({
   children,
   queryClient,
   showDevtools = import.meta.env.DEV,
-  enablePwaPrompt = import.meta.env.VITE_ENABLE_MOCKS !== 'true',
+  enablePwaPrompt = !isMocksEnabled,
 }: InnerProvidersProps) {
   const resolvedTheme = useResolvedTheme();
   const language = useUiStore((state) => state.language);
