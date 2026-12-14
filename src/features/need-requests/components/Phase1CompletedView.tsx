@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SignatureStamp } from '@/features/auth';
 import type { NeedRequestDossier } from '../schemas/needRequestSchemas';
 import { formatFileSize, formatRial, STAGE_MAP, toFaDigits } from '../utils/needRequestFormatters';
+import { getStagePayloadDisplayRows } from '../utils/stageSubmissionDisplay';
 
 interface Phase1CompletedViewProps {
   dossier: NeedRequestDossier;
@@ -53,12 +54,9 @@ export function Phase1CompletedView({
                 className="rounded-[12px] border border-border-base bg-bg-subtle p-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="sokan-pill sokan-pill--accent">v{fmtNum(sub.revision)}</span>
-                    <b className="text-[13.5px] font-semibold text-text-primary">
-                      {stageMeta ? `${fmtNum(stageMeta.num)}. ${stageMeta.title}` : sub.stage}
-                    </b>
-                  </div>
+                  <b className="text-[13.5px] font-semibold text-text-primary">
+                    {stageMeta ? `${fmtNum(stageMeta.num)}. ${stageMeta.title}` : sub.stage}
+                  </b>
                   <span className="text-[11.5px] text-text-muted">{sub.signedAt}</span>
                 </div>
 
@@ -77,10 +75,10 @@ export function Phase1CompletedView({
 
                 {Object.keys(sub.payload).length > 0 ? (
                   <div className="mt-2 grid grid-cols-1 gap-1.5 border-t border-border-subtle pt-2 text-[12px] sm:grid-cols-2">
-                    {Object.entries(sub.payload).map(([k, v]) => (
-                      <div key={k}>
-                        <span className="text-text-muted">{k}: </span>
-                        <span className="font-medium text-text-primary">{v}</span>
+                    {getStagePayloadDisplayRows(sub.stage, sub.payload, t).map((row) => (
+                      <div key={row.key}>
+                        <span className="text-text-muted">{row.label}: </span>
+                        <span className="font-medium text-text-primary">{row.value}</span>
                       </div>
                     ))}
                   </div>

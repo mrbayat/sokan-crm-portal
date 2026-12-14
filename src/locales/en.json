@@ -287,7 +287,6 @@
   },
   "overlays": {
     "historyAction": "Action",
-    "historyVersion": "Revision",
     "historyStatus": "Status",
     "historyImmutable": "Final · Immutable",
     "printBismillah": "In the Name of God",

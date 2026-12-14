@@ -227,7 +227,7 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
                     colSpan={2}
                     className="border border-[#0f172a] bg-[#0f172a] px-2.5 py-1.5 text-start font-medium text-white"
                   >
-                    گام ۲: ارزیابی و اولویت‌بندی (نسخه v{toFaDigits(sub.revision)})
+                    گام ۲: ارزیابی و اولویت‌بندی
                   </th>
                 </tr>
               </thead>

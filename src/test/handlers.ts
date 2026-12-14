@@ -19,6 +19,7 @@ import {
   STAGE_SCHEMA_BY_CODE,
   STAGE_SLUG_BY_CODE,
   type ActionablePhase1StageCode,
+  type Stage2Input,
 } from '@/features/need-requests/schemas/stageWorkflowSchemas';
 import { StageQuestionsService } from '@/features/need-requests/services/stageQuestionsService';
 import {
@@ -27,6 +28,7 @@ import {
   normalizeDigits,
   STAGE_MAP,
 } from '@/features/need-requests/utils/needRequestFormatters';
+import { buildStagePayloadRecord } from '@/features/need-requests/utils/stageSubmissionDisplay';
 
 const SESSION_KEY = 'sokan.mock.userId';
 
@@ -409,16 +411,23 @@ export const handlers = [
       }
     }
 
-    const payloadRecord: Record<string, string> = {};
-    for (const [key, val] of Object.entries(data)) {
-      if (key === 'lockVersion' || key === 'attachments' || key === 'answers') continue;
-      if (val !== undefined && val !== null && String(val).trim() !== '') {
-        payloadRecord[key] = String(val);
-      }
-    }
+    const payloadRecord = buildStagePayloadRecord(stageCode, data);
 
     const rawAnswers = (data['answers'] ?? {}) as Record<string, string | undefined>;
     const questionAnswers = StageQuestionsService.buildQuestionSnapshots(stageCode, rawAnswers);
+
+    let evaluationData: StageSubmission['evaluationData'];
+    if (stageCode === 'EVALUATION_PRIORITIZATION') {
+      const stage2 = data as Stage2Input;
+      evaluationData = {
+        operationalNeedLevel: stage2.operationalNeedLevel,
+        missionImportanceLevel: stage2.missionImportanceLevel,
+        suggestedPriorityRank: stage2.suggestedPriorityRank ?? null,
+        evaluationJustification: stage2.evaluationJustification,
+        finalOpinion: stage2.finalOpinion,
+        decision: stage2.actionResult,
+      };
+    }
 
     const newAttachments =
       stageCode === 'DOCUMENT_COMPLETION' && Array.isArray(data['attachments'])
@@ -436,6 +445,7 @@ export const handlers = [
       ...(returnTargetStage ? { returnTargetStage } : {}),
       ...(returnSummary ? { returnSummary } : {}),
       payload: payloadRecord,
+      ...(evaluationData ? { evaluationData } : {}),
       ...(questionAnswers.length > 0 ? { questionAnswers } : {}),
       actor: {
         userId: actor.userId,

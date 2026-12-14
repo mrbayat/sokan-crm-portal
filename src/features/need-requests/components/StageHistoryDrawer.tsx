@@ -4,6 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { SignatureStamp } from '@/features/auth';
 import type { StageSubmission, WorkflowStageCode } from '../schemas/needRequestSchemas';
 import { DOSSIER_STATUS_LABELS, STAGE_MAP, toFaDigits } from '../utils/needRequestFormatters';
+import {
+  getStagePayloadDisplayRows,
+  SUBMISSION_DECISION_LABELS,
+} from '../utils/stageSubmissionDisplay';
 
 interface StageHistoryDrawerProps {
   open: boolean;
@@ -60,13 +64,8 @@ export function StageHistoryDrawer({
             >
               <div className="sokan-card flex flex-wrap items-center gap-4 p-5">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="sokan-pill sokan-pill--accent">
-                      v{isRtl ? toFaDigits(sub.revision) : sub.revision}
-                    </span>
-                    <div className="text-[15.5px] font-bold text-text-primary">
-                      {sub.actor.fullName}
-                    </div>
+                  <div className="text-[15.5px] font-bold text-text-primary">
+                    {sub.actor.fullName}
                   </div>
                   <div className="text-[12.5px] text-text-muted">{sub.actor.rankAndTitle}</div>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -88,18 +87,16 @@ export function StageHistoryDrawer({
               <div className="sokan-card px-5 py-2">
                 <div className="sokan-kv">
                   <span className="text-text-muted">{t('overlays.historyAction')}</span>
-                  <b className="text-text-primary">{sub.decision}</b>
-                </div>
-                <div className="sokan-kv">
-                  <span className="text-text-muted">{t('overlays.historyVersion')}</span>
                   <b className="text-text-primary">
-                    v{isRtl ? toFaDigits(sub.revision) : sub.revision}
+                    {SUBMISSION_DECISION_LABELS[sub.decision] ?? sub.decision}
                   </b>
                 </div>
-                {Object.entries(sub.payload).map(([k, v]) => (
-                  <div key={k} className="sokan-kv">
-                    <span className="text-text-muted">{k}</span>
-                    <b className="max-w-[60%] text-end font-medium text-text-primary">{v}</b>
+                {getStagePayloadDisplayRows(sub.stage, sub.payload, t).map((row) => (
+                  <div key={row.key} className="sokan-kv">
+                    <span className="text-text-muted">{row.label}</span>
+                    <b className="max-w-[60%] text-end font-medium text-text-primary">
+                      {row.value}
+                    </b>
                   </div>
                 ))}
                 <div className="sokan-kv">

@@ -119,9 +119,8 @@ describe('Phase 1 v2.2.0 schema & structure rules', () => {
         complianceApprovalOpinion: 'تأیید انطباق',
         structureApprovalResult: 'APPROVED',
         structureApprovalOpinion: 'تأیید ساختار',
-        operationsFinalDecision: 'INVALID_OPTION',
         finalOpinion: 'نظریه نهایی',
-        actionResult: 'APPROVE_NEXT',
+        operationsFinalDecision: 'INVALID_OPTION',
         lockVersion: 6,
       }).success,
     ).toBe(false);
@@ -257,9 +256,8 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
         complianceApprovalOpinion: 'تأیید انطباق',
         structureApprovalResult: 'APPROVED',
         structureApprovalOpinion: 'تأیید ساختار',
-        operationsFinalDecision: 'APPROVE_TO_UNIT',
         finalOpinion: 'تأیید نهایی معاون عملیات',
-        actionResult: 'APPROVE_NEXT',
+        operationsFinalDecision: 'APPROVE_TO_UNIT',
         lockVersion: lock,
       }),
     });
@@ -467,9 +465,8 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
           complianceApprovalOpinion: 'ن',
           structureApprovalResult: 'APPROVED',
           structureApprovalOpinion: 'ن',
-          operationsFinalDecision: c.decision,
           finalOpinion: 'ن',
-          actionResult: 'APPROVE_NEXT',
+          operationsFinalDecision: c.decision,
           lockVersion: (s5 as { lockVersion: number }).lockVersion,
         }),
       });
@@ -603,6 +600,15 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
       await screen.findByText('بازگشت به: تأیید ساختار معاون طرح و برنامه'),
     ).toBeInTheDocument();
     expect(screen.getByText('بازگشت به: انطباق عملیاتی')).toBeInTheDocument();
+    expect(screen.queryByText('نظریه نهایی و تصمیم این واحد')).toBeNull();
+    expect(screen.queryByText('نتیجه اقدام')).toBeNull();
+
+    const finalOpinionLabel = screen.getByText('نظریه نهایی / جمع‌بندی کارشناس');
+    const opsDecisionLabel = screen.getByText('تصمیم نهایی معاون عملیات');
+    expect(
+      finalOpinionLabel.compareDocumentPosition(opsDecisionLabel) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
     // Select RETURN_TO_PLANNING and verify dynamic CTA
     const returnPlanRadio = screen.getByRole('radio', { name: /عودت به معاونت طرح و برنامه/ });

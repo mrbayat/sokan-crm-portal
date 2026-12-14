@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { needRequestAttachmentSchema } from './needRequestSchemas';
 import { normalizeDigits } from '../utils/needRequestFormatters';
 
-/** Shared actionResult enum for stages 2, 3, 4, 5, 6, 8 */
+/** Shared actionResult enum for stages 2, 3, 4, 5, 8 (stage 6 uses operationsFinalDecision) */
 export const actionResultSchema = z.enum(['APPROVE_NEXT', 'RETURN_FOR_REVISION', 'REJECT']);
 export type ActionResult = z.infer<typeof actionResultSchema>;
 
@@ -192,15 +192,14 @@ export const stage5InputSchema = z.object({
 });
 export type Stage5Input = z.infer<typeof stage5InputSchema>;
 
-/** Stage 6: FINAL_OPERATIONAL_APPROVAL (7 fields — NO file upload) */
+/** Stage 6: FINAL_OPERATIONAL_APPROVAL (6 fields — NO common actionResult; routing via operationsFinalDecision) */
 export const stage6InputSchema = z.object({
   complianceApprovalResult: approvalResultSchema,
   complianceApprovalOpinion: requiredText,
   structureApprovalResult: approvalResultSchema,
   structureApprovalOpinion: requiredText,
-  operationsFinalDecision: operationsFinalDecisionSchema,
   finalOpinion: requiredText,
-  actionResult: actionResultSchema,
+  operationsFinalDecision: operationsFinalDecisionSchema,
   lockVersion: z.number().int().min(1),
 });
 export type Stage6Input = z.infer<typeof stage6InputSchema>;
@@ -648,6 +647,13 @@ export const STAGE_FORM_CONFIGS: Record<ActionablePhase1StageCode, StageFormConf
         required: true,
       },
       {
+        name: 'finalOpinion',
+        labelKey: 'phase1.common.finalOpinion',
+        sectionKey: 'phase1.step6.sectionStructure',
+        control: 'textarea',
+        required: true,
+      },
+      {
         name: 'operationsFinalDecision',
         labelKey: 'phase1.step6.operationsFinalDecision',
         sectionKey: 'phase1.step6.sectionStructure',
@@ -656,7 +662,6 @@ export const STAGE_FORM_CONFIGS: Record<ActionablePhase1StageCode, StageFormConf
         required: true,
         options: OPERATIONS_FINAL_DECISION_OPTIONS,
       },
-      ...COMMON_FINAL_FIELDS,
     ],
   },
   DOCUMENT_COMPLETION: {
