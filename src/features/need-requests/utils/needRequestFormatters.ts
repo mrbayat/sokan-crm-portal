@@ -1,5 +1,6 @@
 import type { AuthUser, SokanRoleCode } from '@/features/auth';
 import type {
+  ApprovalAuthorityLevel,
   CostEstimateMode,
   DiscoveryChannel,
   DomesticSupplierType,
@@ -478,6 +479,21 @@ export const ITEM_UNIT_OPTIONS: { value: ItemUnit; label: string }[] = [
   { value: 'BRANCH', label: 'شاخه' },
   { value: 'METER', label: 'متر' },
 ];
+
+export const APPROVAL_AUTHORITY_LEVEL_OPTIONS: {
+  value: ApprovalAuthorityLevel;
+  label: string;
+}[] = [
+  { value: 'LOGISTICS_DEPUTY', label: 'معاونت آماد' },
+  { value: 'LEVEL1_COMMAND', label: 'فرماندهی سطح ۱' },
+  { value: 'BOARD', label: 'هیئت رئیسه' },
+];
+
+export const APPROVAL_AUTHORITY_LEVEL_LABELS: Record<ApprovalAuthorityLevel, string> = {
+  LOGISTICS_DEPUTY: 'معاونت آماد',
+  LEVEL1_COMMAND: 'فرماندهی سطح ۱',
+  BOARD: 'هیئت رئیسه',
+};
 
 export const DOCUMENT_TYPE_OPTIONS: { value: NeedDocumentType; label: string }[] = [
   { value: 'TECHNICAL_ANNEX', label: 'پیوست فنی' },

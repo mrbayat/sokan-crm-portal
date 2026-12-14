@@ -33,12 +33,15 @@ import {
 import { SignatureModal } from '../components/SignatureModal';
 import {
   createNeedRequestSchema,
+  type ApprovalAuthorityLevel,
   type CreateNeedRequestInput,
   type NeedDocumentType,
   type NeedRequestAttachment,
   type NeedRequestItem,
 } from '../schemas/needRequestSchemas';
 import {
+  APPROVAL_AUTHORITY_LEVEL_LABELS,
+  APPROVAL_AUTHORITY_LEVEL_OPTIONS,
   buildTrackingCode,
   computeItemsHybridCost,
   DISCOVERY_CHANNEL_OPTIONS,
@@ -71,7 +74,7 @@ interface WizardFormValues {
   discoveryNotes?: string | undefined;
   necessity: string;
   items: NeedRequestItem[];
-  manualCostEstimate?: number | undefined;
+  approvalAuthorityLevel?: ApprovalAuthorityLevel | undefined;
 }
 
 function jalaliYmdToIso(ymd: string): string | null {
@@ -129,13 +132,10 @@ export function CreateNeedRequestPage() {
   const watchedValues = Form.useWatch([], form);
   const rawItemsWatch = Form.useWatch('items', form);
   const itemsWatch = useMemo(() => rawItemsWatch ?? [], [rawItemsWatch]);
-  const manualCostWatch = Form.useWatch('manualCostEstimate', form) ?? 0;
   const requiredDateWatch = Form.useWatch('requiredDate', form) ?? '1406-03-01';
+  const approvalAuthorityWatch = Form.useWatch('approvalAuthorityLevel', form);
 
-  const costInfo = useMemo(
-    () => computeItemsHybridCost(itemsWatch, Number(manualCostWatch || 0)),
-    [itemsWatch, manualCostWatch],
-  );
+  const costInfo = useMemo(() => computeItemsHybridCost(itemsWatch, 0), [itemsWatch]);
   const totalCostUsd = useMemo(
     () =>
       itemsWatch.reduce(
@@ -212,7 +212,7 @@ export function CreateNeedRequestPage() {
     }
     if (step === 1) {
       try {
-        await form.validateFields(['items']);
+        await form.validateFields(['items', 'approvalAuthorityLevel']);
       } catch {
         return;
       }
@@ -248,12 +248,14 @@ export function CreateNeedRequestPage() {
       discoveryNotes: values.discoveryNotes || null,
       necessity: values.necessity,
       estimatedCostRial: costInfo.totalCostRial,
+      approvalAuthorityLevel: values.approvalAuthorityLevel!,
       items: values.items.map((item: NeedRequestItem, idx: number) => ({
         ...item,
         sortOrder: idx + 1,
         quantity: Number(item.quantity || 1),
         unitPriceRial: item.unitPriceRial != null ? Number(item.unitPriceRial) : null,
         unitPriceUsd: item.unitPriceUsd != null ? Number(item.unitPriceUsd) : null,
+        specifications: item.specifications || null,
       })),
       attachments: attachments.map((att) => ({
         fileId: att.fileId,
@@ -301,9 +303,9 @@ export function CreateNeedRequestPage() {
     { title: 'مرور و امضای نهایی', description: 'کنترل نهایی و ارسال به عملیات' },
   ];
 
-  const totalMillionRial = Math.round(costInfo.totalCostRial / 1_000_000);
-  const approvalLevel =
-    totalMillionRial > 100_000 ? t('wizard.levelCommittee') : t('wizard.levelLogistics');
+  const approvalLevelLabel = approvalAuthorityWatch
+    ? APPROVAL_AUTHORITY_LEVEL_LABELS[approvalAuthorityWatch]
+    : '—';
   const getExtClass = (fileName: string) => {
     const ext = (fileName.split('.').pop() ?? '').toLowerCase();
     if (ext === 'pdf') return 'sokan-fx--pdf';
@@ -393,6 +395,7 @@ export function CreateNeedRequestPage() {
               discoveryChannel: 'KNOWLEDGE_BASED',
               requiredDate: '1406-03-01',
               targetUtilizationLocation: [],
+              approvalAuthorityLevel: undefined,
               items: [
                 {
                   name: '',
@@ -401,7 +404,7 @@ export function CreateNeedRequestPage() {
                   quantity: 1,
                   unit: 'DEVICE',
                   unitPriceRial: undefined,
-                  specifications: '',
+                  unitPriceUsd: undefined,
                 },
               ],
             }}
@@ -608,7 +611,7 @@ export function CreateNeedRequestPage() {
                                 quantity: 1,
                                 unit: 'DEVICE',
                                 unitPriceRial: undefined,
-                                specifications: '',
+                                unitPriceUsd: undefined,
                               })
                             }
                           >
@@ -711,14 +714,6 @@ export function CreateNeedRequestPage() {
                                 >
                                   <NumericInput thousandSeparator min={0} />
                                 </Form.Item>
-
-                                <Form.Item
-                                  name={[field.name, 'specifications']}
-                                  label="مشخصات"
-                                  className="md:col-span-2"
-                                >
-                                  <Input maxLength={2000} />
-                                </Form.Item>
                               </div>
                             </Card>
                           );
@@ -727,50 +722,58 @@ export function CreateNeedRequestPage() {
                     )}
                   </Form.List>
 
+                  <Form.Item
+                    name="approvalAuthorityLevel"
+                    label={t('wizard.approvalLevelLabel')}
+                    className="max-w-md"
+                    rules={[{ required: true, message: t('validation.required') }]}
+                  >
+                    <Select
+                      placeholder={t('wizard.approvalLevelPlaceholder')}
+                      options={APPROVAL_AUTHORITY_LEVEL_OPTIONS}
+                    />
+                  </Form.Item>
+
                   <div className="sokan-cost-banner">
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <small className="text-[12.5px] text-white/75">
-                          برآورد اولیه کل هزینه (میلیون ریال) — مدل هیبریدی
+                          برآورد اولیه کل هزینه (میلیون ریال)
                         </small>
-                        <span className="sokan-pill sokan-pill--gold">
-                          {costInfo.mode === 'AUTO_FROM_ITEMS' ? 'محاسبه خودکار' : 'ورود دستی'}
-                        </span>
+                        <span className="sokan-pill sokan-pill--gold">محاسبه هیبریدی</span>
                       </div>
 
-                      {costInfo.mode === 'AUTO_FROM_ITEMS' ? (
-                        <div className="text-[32px] leading-[1.2] font-bold tabular-nums text-white">
-                          {new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(
-                            costInfo.totalCostRial / 1_000_000,
-                          )}{' '}
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[32px] leading-[1.2] font-bold tabular-nums text-white">
+                        <span>
+                          {costInfo.totalCostRial > 0
+                            ? new Intl.NumberFormat('fa-IR', {
+                                maximumFractionDigits: 2,
+                              }).format(costInfo.totalCostRial / 1_000_000)
+                            : '—'}{' '}
                           <small className="text-[13.5px] font-normal text-white/70">
                             میلیون ریال
                           </small>
-                        </div>
-                      ) : (
-                        <Form.Item name="manualCostEstimate" className="mb-0 max-w-[300px]">
-                          <NumericInput
-                            thousandSeparator
-                            min={0}
-                            placeholder={t('needRequests.manualCostPlaceholder')}
-                          />
-                        </Form.Item>
-                      )}
+                        </span>
+                        <span className="text-[22px] font-semibold text-white/55" aria-hidden>
+                          +
+                        </span>
+                        <span className="text-[#e7c96b]">
+                          {totalCostUsd > 0
+                            ? new Intl.NumberFormat('fa-IR', {
+                                maximumFractionDigits: 2,
+                              }).format(totalCostUsd)
+                            : '—'}{' '}
+                          <small className="text-[13.5px] font-normal text-[#e7c96b]/90">
+                            دلار
+                          </small>
+                        </span>
+                      </div>
 
                       <div className="text-[12.5px] text-white/80">
                         {costInfo.totalCostRial > 0
                           ? rialToPersianWords(costInfo.totalCostRial)
-                          : 'مبلغ ریالی وارد نشده است'}
+                          : 'مبلغ از قیمت واحد اقلام محاسبه می‌شود'}
                       </div>
-                      {totalCostUsd > 0 ? (
-                        <div className="text-[13px] font-semibold tabular-nums text-[#e7c96b]">
-                          برآورد ارزی:{' '}
-                          {new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(
-                            totalCostUsd,
-                          )}{' '}
-                          دلار
-                        </div>
-                      ) : null}
                     </div>
 
                     <div className="grid gap-2">
@@ -780,7 +783,7 @@ export function CreateNeedRequestPage() {
                       </div>
                       <div className="sokan-cost-glass flex items-center justify-between text-[13px]">
                         <span className="text-white/75">{t('wizard.approvalLevelLabel')}</span>
-                        <b className="text-[#e7c96b]">{approvalLevel}</b>
+                        <b className="text-[#e7c96b]">{approvalLevelLabel}</b>
                       </div>
                     </div>
                   </div>
@@ -948,6 +951,14 @@ export function CreateNeedRequestPage() {
                           {totalCostUsd > 0
                             ? ` · ${new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(totalCostUsd)} دلار`
                             : ''}
+                        </b>
+                      </div>
+                      <div className="sokan-di">
+                        <small className="block text-[12px] text-text-muted">
+                          {t('wizard.approvalLevelLabel')}
+                        </small>
+                        <b className="block text-[13.5px] font-medium text-text-primary">
+                          {approvalLevelLabel}
                         </b>
                       </div>
                     </div>

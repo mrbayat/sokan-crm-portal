@@ -69,7 +69,7 @@ export function Phase1CompletedView({
                   <img
                     src={getSignatureForActor(sub.actor)}
                     alt={sub.actor.fullName}
-                    className="h-[32px] w-[96px] rounded-[6px] border border-border-subtle bg-white object-contain px-1"
+                    className="h-[44px] w-[112px] rounded-[6px] border border-border-subtle bg-white object-contain px-1"
                   />
                 </div>
 

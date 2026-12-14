@@ -193,6 +193,7 @@ export const handlers = [
       requiresJahadVerification: false,
       estimatedCostRial: costInfo.totalCostRial,
       costEstimateMode: costInfo.mode,
+      approvalAuthorityLevel: input.approvalAuthorityLevel,
       requiredDate: input.requiredDate,
       reviewDeadline: {
         daysRemaining: 5,

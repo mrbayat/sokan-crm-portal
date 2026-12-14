@@ -132,12 +132,14 @@ export function SignatureModal({
             <div className="text-[11.5px] text-text-muted">{user.organizationUnit}</div>
           </div>
 
-          <div className="flex min-w-[138px] flex-col items-center rounded-[12px] border border-primary-border bg-white px-2.5 py-2">
-            <img
-              src={signatureUrl}
-              alt={user.fullName}
-              className="block h-[46px] w-[124px] object-contain"
-            />
+          <div className="flex w-[138px] shrink-0 flex-col items-center rounded-[12px] border border-primary-border bg-white px-1.5 py-1.5">
+            <div className="flex h-[52px] w-full items-center justify-center overflow-hidden">
+              <img
+                src={signatureUrl}
+                alt={user.fullName}
+                className="block h-[70px] w-[168px] max-w-none origin-center scale-[1.35] object-contain"
+              />
+            </div>
             <span className="mt-0.5 text-[9.5px] font-semibold text-slate-500">
               تصویر امضای فرد
             </span>

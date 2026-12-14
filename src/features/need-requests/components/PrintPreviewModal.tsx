@@ -305,7 +305,7 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
                   <img
                     src={getSignatureForActor(sub.actor)}
                     alt={sub.actor.fullName}
-                    className="h-7 w-auto max-w-[90px] object-contain"
+                    className="h-9 w-auto max-w-[110px] object-contain"
                   />
                   <span className="font-mono text-[9px] text-slate-600" dir="ltr">
                     {sub.signatureReceiptId}

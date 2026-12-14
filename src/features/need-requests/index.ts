@@ -16,6 +16,7 @@ export { CreateNeedRequestPage } from './pages/CreateNeedRequestPage';
 export { NeedRequestDecisionPage } from './pages/NeedRequestDecisionPage';
 export { StageQuestionsService } from './services/stageQuestionsService';
 export type {
+  ApprovalAuthorityLevel,
   CreateNeedRequestInput,
   DossierStatus,
   EvaluationData,
@@ -38,6 +39,8 @@ export {
   type ActionablePhase1StageCode,
 } from './schemas/stageWorkflowSchemas';
 export {
+  APPROVAL_AUTHORITY_LEVEL_LABELS,
+  APPROVAL_AUTHORITY_LEVEL_OPTIONS,
   canUserActOnDossier,
   DOCUMENT_TYPE_OPTIONS,
   DOMESTIC_SUPPLIER_LABELS,

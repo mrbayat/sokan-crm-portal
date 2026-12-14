@@ -4,11 +4,24 @@ export interface MockSokanUser extends AuthUser {
   password: string;
 }
 
-export function makeSignatureDataUri(strokePath: string, flourishPath: string): string {
+/** Abstract Iranian-style mark + plain Persian name under it (demo signatures). */
+export function makeSignatureDataUri(
+  displayName: string,
+  strokePath: string,
+  flourishPath: string,
+  accentPath?: string,
+): string {
+  const accent = accentPath
+    ? `<path d="${accentPath}" stroke="#1d4ed8" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>`
+    : '';
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 82" width="220" height="82" fill="none">` +
-    `<path d="${strokePath}" stroke="#102a68" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<path d="${flourishPath}" stroke="#1d4ed8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/></svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 108" width="220" height="108" fill="none">` +
+    `<path d="${strokePath}" stroke="#102a68" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${flourishPath}" stroke="#102a68" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>` +
+    accent +
+    `<text x="110" y="98" text-anchor="middle" direction="rtl" xml:lang="fa"` +
+    ` font-family="Tahoma, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#475569">${displayName}</text>` +
+    `</svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
@@ -27,8 +40,10 @@ export const MOCK_SOKAN_USERS: MockSokanUser[] = [
     roleLabel: 'یگان متقاضی',
     organizationUnit: 'یگان ۱',
     signatureImageUrl: makeSignatureDataUri(
-      'M188 26 C172 14, 152 46, 134 38 C118 30, 126 16, 108 32 C92 46, 78 52, 62 34 C50 20, 38 48, 22 44',
-      'M182 54 C140 48, 86 64, 30 58',
+      'مهدی کریمی',
+      'M34 52 C48 38, 66 60, 84 44 C98 32, 112 56, 128 40 C138 30, 148 48, 162 42',
+      'M108 40 C118 22, 140 18, 150 36 C156 48, 144 58, 130 52',
+      'M42 66 C86 74, 140 58, 178 70',
     ),
   },
   {
@@ -44,8 +59,10 @@ export const MOCK_SOKAN_USERS: MockSokanUser[] = [
     roleLabel: 'مدیر ارزیاب عملیات',
     organizationUnit: 'معاونت عملیات ستاد نداجا',
     signatureImageUrl: makeSignatureDataUri(
-      'M190 28 C174 12, 158 50, 140 28 C124 12, 110 52, 92 34 C76 18, 60 50, 42 36 C30 26, 22 44, 16 48',
-      'M186 58 C134 48, 84 66, 24 56',
+      'امیر حسینی',
+      'M48 58 C52 28, 78 22, 86 44 C92 60, 74 66, 66 52 C78 40, 108 34, 132 48 C148 58, 166 40, 178 46',
+      'M86 44 L118 18',
+      'M54 70 C96 62, 138 76, 176 68',
     ),
   },
   {
@@ -61,8 +78,10 @@ export const MOCK_SOKAN_USERS: MockSokanUser[] = [
     roleLabel: 'مدیر انطباق عملیات',
     organizationUnit: 'معاونت عملیات ستاد نداجا',
     signatureImageUrl: makeSignatureDataUri(
-      'M188 40 C172 18, 156 54, 138 30 C122 12, 108 50, 90 36 C74 22, 58 52, 40 38 C28 28, 20 46, 14 50',
-      'M180 60 C132 50, 86 68, 26 58',
+      'مرتضی اکبری',
+      'M40 50 C58 34, 72 62, 90 46 C104 34, 116 60, 134 44 C146 34, 158 54, 172 48',
+      'M90 46 C102 24, 128 26, 132 46 C134 58, 118 62, 110 50',
+      'M46 68 C90 58, 134 72, 180 64',
     ),
   },
   {
@@ -78,8 +97,10 @@ export const MOCK_SOKAN_USERS: MockSokanUser[] = [
     roleLabel: 'مدیر طرح و برنامه',
     organizationUnit: 'معاونت طرح و برنامه نیرو',
     signatureImageUrl: makeSignatureDataUri(
-      'M192 34 C176 14, 160 52, 142 28 C126 10, 112 48, 94 32 C78 18, 64 50, 46 36 C34 26, 24 44, 16 46',
-      'M184 56 C136 62, 80 48, 24 60',
+      'کاظم جعفری',
+      'M36 56 C54 48, 64 28, 82 42 C96 52, 108 30, 126 46 C140 56, 156 34, 174 50',
+      'M126 46 C136 58, 152 62, 168 54',
+      'M44 70 C88 78, 132 64, 176 72',
     ),
   },
   {
@@ -95,8 +116,10 @@ export const MOCK_SOKAN_USERS: MockSokanUser[] = [
     roleLabel: 'معاونت طرح و برنامه و بودجه',
     organizationUnit: 'معاونت طرح و برنامه نیرو',
     signatureImageUrl: makeSignatureDataUri(
-      'M194 42 C176 28, 168 14, 150 34 C132 54, 118 22, 100 38 C84 52, 74 20, 56 36 C42 48, 30 34, 18 42',
-      'M176 56 C138 62, 78 50, 24 62',
+      'حسین نادری',
+      'M32 48 C56 58, 78 36, 102 50 C120 60, 138 34, 158 48 C168 54, 178 44, 186 48',
+      'M102 50 L148 20',
+      'M40 66 C84 72, 128 58, 174 68',
     ),
   },
   {
@@ -112,8 +135,10 @@ export const MOCK_SOKAN_USERS: MockSokanUser[] = [
     roleLabel: 'معاونت عملیات نداجا',
     organizationUnit: 'معاونت عملیات ستاد نداجا',
     signatureImageUrl: makeSignatureDataUri(
-      'M192 38 C178 16, 160 56, 142 26 C128 12, 114 54, 96 36 C82 22, 66 56, 46 38 C36 28, 28 42, 18 48',
-      'M186 58 C132 46, 90 70, 26 56',
+      'علیرضا رضایی',
+      'M38 54 C50 40, 62 62, 78 48 C90 38, 98 58, 116 42 C128 32, 136 54, 152 46 C162 40, 172 52, 182 48',
+      'M116 42 C128 20, 152 22, 156 42 C158 54, 142 60, 132 48',
+      'M48 68 C94 60, 140 74, 182 66',
     ),
   },
   {
@@ -129,8 +154,10 @@ export const MOCK_SOKAN_USERS: MockSokanUser[] = [
     roleLabel: 'رابط فنی آماد',
     organizationUnit: 'معاونت آماد و پشتیبانی ستاد',
     signatureImageUrl: makeSignatureDataUri(
-      'M192 30 C174 16, 158 52, 140 30 C124 14, 110 48, 92 34 C76 22, 62 48, 44 34 C32 24, 24 44, 16 48',
-      'M184 54 C138 64, 88 46, 22 60',
+      'رضا فرهادی',
+      'M42 50 C58 36, 70 58, 86 42 C98 32, 108 56, 124 40 C136 30, 146 52, 162 44 C170 40, 178 50, 184 46',
+      'M86 42 L110 22 M162 44 L178 28',
+      'M50 66 C96 74, 142 60, 180 70',
     ),
   },
   {
@@ -146,8 +173,10 @@ export const MOCK_SOKAN_USERS: MockSokanUser[] = [
     roleLabel: 'فرماندهی آماد و پشتیبانی',
     organizationUnit: 'فرماندهی آماد و پشتیبانی نداجا',
     signatureImageUrl: makeSignatureDataUri(
-      'M190 22 C170 48, 154 18, 138 44 C122 60, 106 20, 90 42 C72 58, 58 24, 40 42 C30 50, 22 38, 16 34',
-      'M192 56 C146 42, 92 68, 22 52',
+      'سعید محمودی',
+      'M30 60 C48 44, 64 66, 84 48 C98 36, 112 62, 132 44 C144 34, 156 56, 170 48',
+      'M132 44 C142 26, 166 24, 172 42 C176 54, 160 60, 150 50',
+      'M38 72 C86 64, 134 78, 182 70',
     ),
   },
   {
@@ -163,8 +192,10 @@ export const MOCK_SOKAN_USERS: MockSokanUser[] = [
     roleLabel: 'سازمان تحقیقات و جهاد خودکفایی',
     organizationUnit: 'جهاد خودکایی نداجا',
     signatureImageUrl: makeSignatureDataUri(
-      'M186 44 C172 18, 156 18, 144 40 C130 56, 116 28, 98 30 C82 32, 72 54, 52 32 C38 18, 28 48, 18 40',
-      'M178 60 C136 52, 82 62, 28 58',
+      'حمید شریفی',
+      'M44 46 C60 58, 76 30, 96 48 C110 58, 124 28, 144 46 C156 56, 168 36, 180 48',
+      'M96 48 C108 34, 122 36, 126 50 C128 58, 116 60, 110 52',
+      'M52 68 C98 76, 144 62, 184 72',
     ),
   },
 ];

@@ -47,6 +47,9 @@ export type NeedDocumentType = z.infer<typeof documentTypeSchema>;
 export const costEstimateModeSchema = z.enum(['AUTO_FROM_ITEMS', 'MANUAL', 'UNSPECIFIED']);
 export type CostEstimateMode = z.infer<typeof costEstimateModeSchema>;
 
+export const approvalAuthorityLevelSchema = z.enum(['LOGISTICS_DEPUTY', 'LEVEL1_COMMAND', 'BOARD']);
+export type ApprovalAuthorityLevel = z.infer<typeof approvalAuthorityLevelSchema>;
+
 /** Canonical 8-stage Phase 1 workflow map (docs/project-document.md v2.1.0) */
 export const workflowStageCodeSchema = z.enum([
   'NEED_REGISTRATION',
@@ -175,6 +178,7 @@ export const createNeedRequestSchema = z.object({
   discoveryNotes: z.string().trim().max(4000).nullable().optional(),
   necessity: z.string().trim().min(5, 'validation.necessityMin').max(4000),
   estimatedCostRial: z.number().int().min(0).optional(),
+  approvalAuthorityLevel: approvalAuthorityLevelSchema,
   items: z.array(needRequestItemSchema).min(1, 'validation.minOneItem'),
   attachments: z.array(needRequestAttachmentSchema).default([]),
 });
@@ -222,6 +226,7 @@ export const needRequestDossierSchema = z.object({
   requiresJahadVerification: z.boolean(),
   estimatedCostRial: z.number().min(0),
   costEstimateMode: costEstimateModeSchema,
+  approvalAuthorityLevel: approvalAuthorityLevelSchema.nullable().optional(),
   requiredDate: z.string(),
   reviewDeadline: z.object({
     daysRemaining: z.number().int(),

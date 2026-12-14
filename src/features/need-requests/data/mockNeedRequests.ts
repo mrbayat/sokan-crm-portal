@@ -63,6 +63,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     requiresJahadVerification: false,
     estimatedCostRial: 84_000_000_000,
     costEstimateMode: 'AUTO_FROM_ITEMS',
+    approvalAuthorityLevel: 'LOGISTICS_DEPUTY',
     requiredDate: '1406-02-15',
     reviewDeadline: {
       daysRemaining: 3,
@@ -144,6 +145,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     requiresJahadVerification: false,
     estimatedCostRial: 38_500_000_000,
     costEstimateMode: 'AUTO_FROM_ITEMS',
+    approvalAuthorityLevel: 'LOGISTICS_DEPUTY',
     requiredDate: '1405-12-20',
     reviewDeadline: {
       daysRemaining: 1,
@@ -210,6 +212,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     requiresJahadVerification: false,
     estimatedCostRial: 112_000_000_000,
     costEstimateMode: 'AUTO_FROM_ITEMS',
+    approvalAuthorityLevel: 'LEVEL1_COMMAND',
     requiredDate: '1406-01-25',
     reviewDeadline: {
       daysRemaining: 4,
@@ -276,6 +279,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     requiresJahadVerification: true,
     estimatedCostRial: 184_500_000_000,
     costEstimateMode: 'AUTO_FROM_ITEMS',
+    approvalAuthorityLevel: 'BOARD',
     requiredDate: '1406-05-01',
     reviewDeadline: {
       daysRemaining: -2,
@@ -342,6 +346,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     requiresJahadVerification: false,
     estimatedCostRial: 46_000_000_000,
     costEstimateMode: 'AUTO_FROM_ITEMS',
+    approvalAuthorityLevel: 'LEVEL1_COMMAND',
     requiredDate: '1405-10-05',
     reviewDeadline: {
       daysRemaining: 2,

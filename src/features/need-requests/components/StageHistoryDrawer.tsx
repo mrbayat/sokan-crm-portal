@@ -81,7 +81,7 @@ export function StageHistoryDrawer({
                   <img
                     src={getSignatureForActor(sub.actor)}
                     alt={sub.actor.fullName}
-                    className="block h-[42px] w-[112px] object-contain"
+                    className="block h-[56px] w-[128px] object-contain"
                   />
                   <span className="mt-0.5 text-[9.5px] font-semibold text-slate-500">
                     تصویر امضای صاحب سمت
