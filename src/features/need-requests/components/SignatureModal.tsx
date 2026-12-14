@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CloseOutlined } from '@ant-design/icons';
+import { CloseOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { Button, Modal, Tag, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { getSignatureForActor, type AuthUser } from '@/features/auth';
