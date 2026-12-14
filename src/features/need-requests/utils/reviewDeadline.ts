@@ -12,10 +12,7 @@ export type ReviewDeadlineSnapshot = {
   daysRemaining: number;
   isOverdue: boolean;
   label: string;
-  isEscalated: boolean;
 };
-
-const ESCALATION_OVERDUE_DAYS = 2;
 
 function calendarDaysElapsed(stageEnteredAt: string, now: string | Date): number {
   const entered = dayjs(stageEnteredAt).startOf('day');
@@ -26,11 +23,9 @@ function calendarDaysElapsed(stageEnteredAt: string, now: string | Date): number
   return Math.max(0, today.diff(entered, 'day'));
 }
 
-function formatDeadlineLabel(daysRemaining: number, isEscalated: boolean): string {
+function formatDeadlineLabel(daysRemaining: number): string {
   if (daysRemaining < 0) {
-    const overdueDays = Math.abs(daysRemaining);
-    const base = `${toFaDigits(overdueDays)} روز عبور از مهلت`;
-    return isEscalated ? `${base} · تشدید` : base;
+    return `${toFaDigits(Math.abs(daysRemaining))} روز عبور از مهلت`;
   }
   if (daysRemaining === 0) {
     return 'مهلت امروز';
@@ -53,7 +48,6 @@ export function computeReviewDeadline(input: {
       daysRemaining: 0,
       isOverdue: false,
       label: 'مختومه — عدم تأیید',
-      isEscalated: false,
     };
   }
 
@@ -68,21 +62,17 @@ export function computeReviewDeadline(input: {
       daysRemaining: 0,
       isOverdue: false,
       label: 'تکمیل فرآیند فاز اول',
-      isEscalated: false,
     };
   }
 
   const slaDays = URGENCY_REVIEW_SLA_DAYS[urgency];
   const elapsed = calendarDaysElapsed(stageEnteredAt, now);
   const daysRemaining = slaDays - elapsed;
-  const isOverdue = daysRemaining < 0;
-  const isEscalated = daysRemaining <= -ESCALATION_OVERDUE_DAYS;
 
   return {
     daysRemaining,
-    isOverdue,
-    label: formatDeadlineLabel(daysRemaining, isEscalated),
-    isEscalated,
+    isOverdue: daysRemaining < 0,
+    label: formatDeadlineLabel(daysRemaining),
   };
 }
 

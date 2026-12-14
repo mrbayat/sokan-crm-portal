@@ -233,7 +233,6 @@ export const needRequestDossierSchema = z.object({
     daysRemaining: z.number().int(),
     isOverdue: z.boolean(),
     label: z.string(),
-    isEscalated: z.boolean(),
   }),
   items: z.array(needRequestItemSchema),
   attachments: z.array(needRequestAttachmentSchema),
