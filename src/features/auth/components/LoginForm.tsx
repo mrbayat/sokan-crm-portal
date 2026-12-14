@@ -16,19 +16,13 @@ export interface LoginFormProps {
 
 const DEFAULT_DEMO_USER_ID = 'usr-req-01';
 
-const SHORT_ROLE_LABELS: Record<string, string> = {
-  ROLE_APPLICANT_UNIT: 'یگان متقاضی',
-  ROLE_OPERATIONS_DEP: 'معاونت عملیات',
-  ROLE_PLAN_BUDGET_DEP: 'طرح و برنامه',
-  ROLE_LOGISTICS_CMD: 'فرماندهی آماد',
-  ROLE_RND_ORG: 'جهاد خودکفایی',
-  ROLE_LOGISTICS_DEP: 'معاونت آماد',
-};
-
 const AVATAR_META: Record<string, { char: string; bg: string; fg: string }> = {
   ROLE_APPLICANT_UNIT: { char: 'ک', bg: '#e6f1f8', fg: '#0369a1' },
   ROLE_OPERATIONS_DEP: { char: 'ر', bg: '#faf3e2', fg: '#9a6b12' },
+  ROLE_OPS_EVAL_MGR: { char: 'ا', bg: '#fef6e8', fg: '#b45309' },
+  ROLE_OPS_COMPLIANCE_MGR: { char: 'ط', bg: '#f3f0e8', fg: '#92400e' },
   ROLE_PLAN_BUDGET_DEP: { char: 'ن', bg: '#e5f4ee', fg: '#047857' },
+  ROLE_PLAN_MGR: { char: 'ب', bg: '#e8f5ef', fg: '#065f46' },
   ROLE_LOGISTICS_CMD: { char: 'م', bg: '#eef0f3', fg: '#0f172a' },
   ROLE_RND_ORG: { char: 'ش', bg: '#fdf1e1', fg: '#b45309' },
   ROLE_LOGISTICS_DEP: { char: 'ف', bg: '#f1ebfd', fg: '#6d28d9' },
@@ -123,9 +117,6 @@ export function LoginForm({ onSuccess, pendingCountsByUserId }: LoginFormProps) 
                 fg: '#0b1220',
               };
               const displayCount = formatPendingCount(pendingCount, isFa);
-              const shortRole = isFa
-                ? (SHORT_ROLE_LABELS[user.roleCode] ?? user.roleLabel)
-                : user.roleLabel;
 
               return {
                 value: user.userId,
@@ -139,7 +130,7 @@ export function LoginForm({ onSuccess, pendingCountsByUserId }: LoginFormProps) 
                       {avatar.char}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium">
-                      {shortRole} · {user.fullName}
+                      {user.roleLabel} · {user.fullName}
                     </span>
                     <span className="rounded-full bg-[#e2be62]/25 px-1.5 text-[10.5px] font-semibold text-[#9a6b12]">
                       {displayCount}

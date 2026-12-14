@@ -1,7 +1,7 @@
 export { authKeys, sessionQueryOptions, useLoginMutation, useLogoutMutation } from './api/authApi';
 export { AuthGuard } from './components/AuthGuard';
 export { LoginForm } from './components/LoginForm';
-export { getSignatureForActor, MOCK_SOKAN_USERS } from './data/mockUsers';
+export { getMockUserByRole, getSignatureForActor, MOCK_SOKAN_USERS } from './data/mockUsers';
 export { LoginPage } from './pages/LoginPage';
 export {
   sokanRoleCodeSchema,

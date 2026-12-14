@@ -26,8 +26,8 @@ export const MOCK_NEED_REQUEST_LOOKUPS: NeedRequestLookups = {
   ],
 };
 
-function toActorSnapshot(idx: number) {
-  const u = MOCK_SOKAN_USERS[idx] ?? MOCK_SOKAN_USERS[0]!;
+function toActorSnapshot(userId: string) {
+  const u = MOCK_SOKAN_USERS.find((user) => user.userId === userId) ?? MOCK_SOKAN_USERS[0]!;
   return {
     userId: u.userId,
     fullName: u.fullName,
@@ -116,7 +116,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
           'یگان متقاضی': 'یگان ۱',
           'محل دقیق بهره‌برداری': 'ناوشکن‌های کلاس موج — یگان ۱',
         },
-        actor: toActorSnapshot(0),
+        actor: toActorSnapshot('usr-req-01'),
         signedAt: '۱۴۰۵/۰۸/۱۲ — ۰۹:۴۲',
         signatureReceiptId: 'SIG-1405-8812A',
       },
@@ -182,7 +182,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
         revision: 1,
         decision: 'SUBMIT',
         payload: { عنوان: 'تجهیزات ارتباط رادیویی امن باند HF/VHF' },
-        actor: toActorSnapshot(0),
+        actor: toActorSnapshot('usr-req-01'),
         signedAt: '۱۴۰۵/۰۷/۲۰ — ۱۰:۱۵',
         signatureReceiptId: 'SIG-1405-7201',
       },
@@ -248,7 +248,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
         revision: 1,
         decision: 'SUBMIT',
         payload: { عنوان: 'بسته قطعات اورهال دیزل ژنراتور' },
-        actor: toActorSnapshot(0),
+        actor: toActorSnapshot('usr-req-01'),
         signedAt: '۱۴۰۵/۰۷/۰۵ — ۰۸:۳۰',
         signatureReceiptId: 'SIG-1405-7051',
       },
@@ -314,7 +314,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
         revision: 1,
         decision: 'SUBMIT',
         payload: { عنوان: 'رادار جست‌وجوی سطحی باند X' },
-        actor: toActorSnapshot(0),
+        actor: toActorSnapshot('usr-req-01'),
         signedAt: '۱۴۰۵/۰۶/۱۸ — ۰۹:۰۰',
         signatureReceiptId: 'SIG-1405-6181',
       },
@@ -380,7 +380,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
         revision: 1,
         decision: 'APPROVE',
         payload: { 'شماره پرونده تأمین': 'SUP-1405-412' },
-        actor: toActorSnapshot(3),
+        actor: toActorSnapshot('usr-cmd-01'),
         signedAt: '۱۴۰۵/۰۸/۰۹ — ۱۵:۰۰',
         signatureReceiptId: 'SIG-1405-8094',
       },

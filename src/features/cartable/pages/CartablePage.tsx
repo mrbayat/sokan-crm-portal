@@ -43,7 +43,7 @@ import {
   StageProgressSegments,
 } from '../components/CartableVisuals';
 
-type CartableFilter = 'awaitingMe' | 'related' | 'approved' | 'returned' | 'completed';
+type CartableFilter = 'awaitingMe' | 'related' | 'approved' | 'returned' | 'completed' | 'all';
 
 const JALALI_MONTHS = [
   'فروردین',
@@ -163,17 +163,21 @@ export function CartablePage() {
     [relatedList],
   );
 
+  const isApplicant = user?.roleCode === 'ROLE_APPLICANT_UNIT';
+
   const filteredList = useMemo(() => {
     const base =
-      filter === 'related'
-        ? relatedList
-        : filter === 'awaitingMe'
-          ? mineList
-          : filter === 'approved'
-            ? approvedList
-            : filter === 'returned'
-              ? returnedList
-              : completedList;
+      filter === 'all'
+        ? activeDossiers
+        : filter === 'related'
+          ? relatedList
+          : filter === 'awaitingMe'
+            ? mineList
+            : filter === 'approved'
+              ? approvedList
+              : filter === 'returned'
+                ? returnedList
+                : completedList;
 
     const q = searchQuery.trim().toLowerCase();
     if (!q) return base;
@@ -183,7 +187,16 @@ export function CartablePage() {
         d.trackingCode.toLowerCase().includes(q) ||
         d.applicantUnitId.toLowerCase().includes(q),
     );
-  }, [approvedList, completedList, filter, mineList, relatedList, returnedList, searchQuery]);
+  }, [
+    activeDossiers,
+    approvedList,
+    completedList,
+    filter,
+    mineList,
+    relatedList,
+    returnedList,
+    searchQuery,
+  ]);
 
   const selectedDossier = useMemo(() => {
     if (selectedId) {
@@ -201,13 +214,23 @@ export function CartablePage() {
   const fmtNum = (n: number) => (isFa ? toFaDigits(n) : String(n));
   const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
 
-  const filterOptions: { key: CartableFilter; label: string }[] = [
-    { key: 'awaitingMe', label: t('phase1.tabs.awaitingMe') },
-    { key: 'related', label: t('phase1.tabs.related') },
-    { key: 'approved', label: t('phase1.tabs.approved') },
-    { key: 'returned', label: t('phase1.tabs.returned') },
-    { key: 'completed', label: t('phase1.tabs.completed') },
-  ];
+  const filterOptions: { key: CartableFilter; label: string }[] = useMemo(() => {
+    if (isApplicant) {
+      return [
+        { key: 'awaitingMe', label: t('phase1.tabs.awaitingMe') },
+        { key: 'related', label: t('phase1.tabs.related') },
+        { key: 'approved', label: t('phase1.tabs.approved') },
+        { key: 'returned', label: t('phase1.tabs.returned') },
+        { key: 'completed', label: t('phase1.tabs.completed') },
+      ];
+    }
+    return [
+      { key: 'awaitingMe', label: t('phase1.tabs.awaitingMe') },
+      { key: 'approved', label: t('phase1.tabs.approved') },
+      { key: 'returned', label: t('phase1.tabs.returned') },
+      { key: 'all', label: t('phase1.tabs.all') },
+    ];
+  }, [isApplicant, t]);
 
   const handleOpenDesk = (id: string) => {
     void navigate(`/need-requests/${id}`);

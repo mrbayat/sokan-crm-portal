@@ -3,7 +3,10 @@ import { z } from 'zod';
 export const sokanRoleCodeSchema = z.enum([
   'ROLE_APPLICANT_UNIT',
   'ROLE_OPERATIONS_DEP',
+  'ROLE_OPS_EVAL_MGR',
+  'ROLE_OPS_COMPLIANCE_MGR',
   'ROLE_PLAN_BUDGET_DEP',
+  'ROLE_PLAN_MGR',
   'ROLE_LOGISTICS_CMD',
   'ROLE_RND_ORG',
   'ROLE_LOGISTICS_DEP',

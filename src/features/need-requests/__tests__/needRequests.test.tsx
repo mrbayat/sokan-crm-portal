@@ -55,8 +55,8 @@ describe('needRequests domain utilities (v2.0 contract)', () => {
   });
 
   it('enforces Separation of Duties (SoD) and stage role checks', () => {
-    const applicant = MOCK_SOKAN_USERS[0]!;
-    const opsUser = MOCK_SOKAN_USERS[1]!;
+    const applicant = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_APPLICANT_UNIT')!;
+    const evalMgr = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPS_EVAL_MGR')!;
 
     expect(
       canUserActOnDossier(
@@ -68,14 +68,14 @@ describe('needRequests domain utilities (v2.0 contract)', () => {
     expect(
       canUserActOnDossier(
         { currentStage: 'EVALUATION_PRIORITIZATION', createdByUserId: applicant.userId },
-        opsUser,
+        evalMgr,
       ).allowed,
     ).toBe(true);
 
     expect(
       canUserActOnDossier(
-        { currentStage: 'EVALUATION_PRIORITIZATION', createdByUserId: opsUser.userId },
-        opsUser,
+        { currentStage: 'EVALUATION_PRIORITIZATION', createdByUserId: evalMgr.userId },
+        evalMgr,
       ).allowed,
     ).toBe(false);
   });
@@ -87,7 +87,7 @@ describe('CartablePage & NeedRequestDecisionPage', () => {
   });
 
   it('renders cartable KPI cards and dossiers from MSW API', async () => {
-    const applicant = MOCK_SOKAN_USERS[0]!;
+    const applicant = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_APPLICANT_UNIT')!;
     server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(applicant)));
 
     const user = userEvent.setup();
@@ -119,7 +119,7 @@ describe('CartablePage & NeedRequestDecisionPage', () => {
   });
 
   it('renders empty state when dossier is not found (404)', async () => {
-    const opsUser = MOCK_SOKAN_USERS[1]!;
+    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPS_EVAL_MGR')!;
     server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(opsUser)));
 
     renderWithProviders(

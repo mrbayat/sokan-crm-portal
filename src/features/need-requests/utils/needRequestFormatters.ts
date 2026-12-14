@@ -222,8 +222,8 @@ export const WORKFLOW_STAGES: WorkflowStageMeta[] = [
     code: 'EVALUATION_PRIORITIZATION',
     title: 'ارزیابی و اولویت‌بندی',
     short: 'ارزیابی و اولویت‌بندی',
-    role: 'ROLE_OPERATIONS_DEP',
-    roleLabel: 'معاونت عملیات',
+    role: 'ROLE_OPS_EVAL_MGR',
+    roleLabel: 'مدیر ارزیاب عملیات',
     isRequesterAction: false,
   },
   {
@@ -231,8 +231,8 @@ export const WORKFLOW_STAGES: WorkflowStageMeta[] = [
     code: 'OPERATIONAL_COMPLIANCE',
     title: 'انطباق عملیاتی',
     short: 'انطباق عملیاتی',
-    role: 'ROLE_OPERATIONS_DEP',
-    roleLabel: 'معاونت عملیات',
+    role: 'ROLE_OPS_COMPLIANCE_MGR',
+    roleLabel: 'مدیر انطباق عملیات',
     isRequesterAction: false,
   },
   {
@@ -240,8 +240,8 @@ export const WORKFLOW_STAGES: WorkflowStageMeta[] = [
     code: 'STRUCTURE_REVIEW',
     title: 'بررسی ساختار',
     short: 'بررسی ساختار',
-    role: 'ROLE_PLAN_BUDGET_DEP',
-    roleLabel: 'معاونت طرح و برنامه و بودجه نیرو',
+    role: 'ROLE_PLAN_MGR',
+    roleLabel: 'مدیر طرح و برنامه',
     isRequesterAction: false,
   },
   {
@@ -277,7 +277,7 @@ export const WORKFLOW_STAGES: WorkflowStageMeta[] = [
     title: 'رابط فنی تخصصی',
     short: 'رابط فنی تخصصی',
     role: 'ROLE_LOGISTICS_DEP',
-    roleLabel: 'معاونت آماد و پشتیبانی',
+    roleLabel: 'رابط فنی آماد',
     isRequesterAction: false,
   },
   {
@@ -295,15 +295,14 @@ export const STAGE_MAP = Object.fromEntries(WORKFLOW_STAGES.map((s) => [s.code, 
   Record<WorkflowStageCode, WorkflowStageMeta>
 >;
 
-/** Role-based menu & stage permissions matching `navByRole` in docs/project-document.md v2.2.0 */
+/** Role-based menu & stage permissions matching `navByRole` in docs/project-document.md */
 export const NAV_STAGES_BY_ROLE: Partial<Record<SokanRoleCode, readonly WorkflowStageCode[]>> = {
   ROLE_APPLICANT_UNIT: ['NEED_REGISTRATION', 'DOCUMENT_COMPLETION'],
-  ROLE_OPERATIONS_DEP: [
-    'EVALUATION_PRIORITIZATION',
-    'OPERATIONAL_COMPLIANCE',
-    'FINAL_OPERATIONAL_APPROVAL',
-  ],
-  ROLE_PLAN_BUDGET_DEP: ['STRUCTURE_REVIEW', 'STRUCTURE_APPROVAL_PLANNING'],
+  ROLE_OPS_EVAL_MGR: ['EVALUATION_PRIORITIZATION'],
+  ROLE_OPS_COMPLIANCE_MGR: ['OPERATIONAL_COMPLIANCE'],
+  ROLE_OPERATIONS_DEP: ['FINAL_OPERATIONAL_APPROVAL'],
+  ROLE_PLAN_MGR: ['STRUCTURE_REVIEW'],
+  ROLE_PLAN_BUDGET_DEP: ['STRUCTURE_APPROVAL_PLANNING'],
   ROLE_LOGISTICS_DEP: ['TECHNICAL_LIAISON_REVIEW'],
 };
 

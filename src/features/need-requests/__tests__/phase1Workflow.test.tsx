@@ -142,8 +142,8 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
   it('advances dossier d-101 end-to-end from Stage 2 through Stage 8 to PHASE1_COMPLETED with append-only history', async () => {
     let lock = 2;
 
-    // Stage 2 (operations)
-    await loginAs('ROLE_OPERATIONS_DEP');
+    // Stage 2 (ops eval manager)
+    await loginAs('ROLE_OPS_EVAL_MGR');
     let res = await fetch('/api/v1/need-requests/d-101/stages/evaluation-prioritization', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -173,7 +173,8 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
     expect(data.status).toBe('IN_PROGRESS');
     lock = data.lockVersion;
 
-    // Stage 3 (operations)
+    // Stage 3 (ops compliance manager)
+    await loginAs('ROLE_OPS_COMPLIANCE_MGR');
     res = await fetch('/api/v1/need-requests/d-101/stages/operational-compliance', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -207,8 +208,8 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
     expect(data.currentStage).toBe('STRUCTURE_REVIEW');
     lock = data.lockVersion;
 
-    // Stage 4 (planning)
-    await loginAs('ROLE_PLAN_BUDGET_DEP');
+    // Stage 4 (plan manager)
+    await loginAs('ROLE_PLAN_MGR');
     res = await fetch('/api/v1/need-requests/d-101/stages/structure-review', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -227,7 +228,8 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
     expect(data.currentStage).toBe('STRUCTURE_APPROVAL_PLANNING');
     lock = data.lockVersion;
 
-    // Stage 5 (planning)
+    // Stage 5 (planning deputy)
+    await loginAs('ROLE_PLAN_BUDGET_DEP');
     res = await fetch('/api/v1/need-requests/d-101/stages/structure-approval-planning', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -319,7 +321,7 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
   });
 
   it('routes Stage 2 RETURN_FOR_REVISION to DOCUMENT_COMPLETION (RETURNED) and REJECT to REJECTED', async () => {
-    await loginAs('ROLE_OPERATIONS_DEP');
+    await loginAs('ROLE_OPS_EVAL_MGR');
 
     const retRes = await fetch('/api/v1/need-requests/d-101/stages/evaluation-prioritization', {
       method: 'POST',
@@ -340,7 +342,7 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
     expect(retData.status).toBe('RETURNED');
 
     resetSokanMockStore();
-    await loginAs('ROLE_OPERATIONS_DEP');
+    await loginAs('ROLE_OPS_EVAL_MGR');
     const rejRes = await fetch('/api/v1/need-requests/d-101/stages/evaluation-prioritization', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -389,7 +391,7 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
 
     for (const c of cases) {
       resetSokanMockStore();
-      await loginAs('ROLE_OPERATIONS_DEP');
+      await loginAs('ROLE_OPS_EVAL_MGR');
       // Move d-101 rapidly to Stage 6 via 4 valid calls
       const s2 = await (
         await fetch('/api/v1/need-requests/d-101/stages/evaluation-prioritization', {
@@ -406,6 +408,7 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
           }),
         })
       ).json();
+      await loginAs('ROLE_OPS_COMPLIANCE_MGR');
       const s3 = await (
         await fetch('/api/v1/need-requests/d-101/stages/operational-compliance', {
           method: 'POST',
@@ -424,7 +427,7 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
           }),
         })
       ).json();
-      await loginAs('ROLE_PLAN_BUDGET_DEP');
+      await loginAs('ROLE_PLAN_MGR');
       const s4 = await (
         await fetch('/api/v1/need-requests/d-101/stages/structure-review', {
           method: 'POST',
@@ -440,6 +443,7 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
           }),
         })
       ).json();
+      await loginAs('ROLE_PLAN_BUDGET_DEP');
       const s5 = await (
         await fetch('/api/v1/need-requests/d-101/stages/structure-approval-planning', {
           method: 'POST',
@@ -501,7 +505,7 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
   });
 
   it('renders Stage 2 without file upload and opens read-only drawer without clearing form state', async () => {
-    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPERATIONS_DEP')!;
+    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPS_EVAL_MGR')!;
     server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(opsUser)));
 
     const user = userEvent.setup();
@@ -527,7 +531,7 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
   });
 
   it('renders Decision Cards above finalOpinion, validates required selection, updates dynamic CTA & placeholder, and shows decision banner in SignatureModal', async () => {
-    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPERATIONS_DEP')!;
+    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPS_EVAL_MGR')!;
     server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(opsUser)));
 
     const user = userEvent.setup();
@@ -619,7 +623,7 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
   });
 
   it('validates ALL 7 required fields (including both questions) on Stage 3 empty submit', async () => {
-    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPERATIONS_DEP')!;
+    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPS_COMPLIANCE_MGR')!;
     const baseDossier = await (await fetch('/api/v1/need-requests/d-101')).json();
     server.use(
       http.get('/api/v1/auth/me', () => HttpResponse.json(opsUser)),

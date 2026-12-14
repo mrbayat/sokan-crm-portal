@@ -339,7 +339,7 @@
     "tabs": {
       "related": "Related to My Unit",
       "all": "All Requests",
-      "awaitingMe": "Awaiting My Action",
+      "awaitingMe": "Awaiting Action",
       "approved": "Approved",
       "returned": "Returned",
       "completed": "Completed"

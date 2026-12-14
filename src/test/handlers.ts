@@ -605,7 +605,10 @@ export const handlers = [
       );
     }
 
-    const actor = getCurrentMockUser() ?? MOCK_SOKAN_USERS[1]!;
+    const actor =
+      getCurrentMockUser() ??
+      MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPS_EVAL_MGR') ??
+      MOCK_SOKAN_USERS[0]!;
     const nextMap: Partial<Record<WorkflowStageCode, WorkflowStageCode>> = {
       EVALUATION_PRIORITIZATION: 'OPERATIONAL_COMPLIANCE',
       OPERATIONAL_COMPLIANCE: 'STRUCTURE_REVIEW',
