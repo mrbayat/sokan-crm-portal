@@ -7,6 +7,7 @@ import {
   toFaDigits,
   type NeedRequestDossier,
 } from '@/features/need-requests';
+import { formatCalendarDate } from '@/shared/utils/date';
 import { DossierVerticalTimeline } from './CartableVisuals';
 
 export interface CartablePreviewPanelProps {
@@ -66,6 +67,19 @@ export function CartablePreviewPanel({
   const stageNumDisplay = isFa
     ? toFaDigits(Math.min(stageMeta.num, 9))
     : Math.min(stageMeta.num, 9);
+  const isDocumentCompletion = dossier.currentStage === 'DOCUMENT_COMPLETION';
+  const actLabel =
+    canAct && isDocumentCompletion
+      ? t('needRequests.completeDocuments')
+      : canAct
+        ? t('needRequests.actOnDossier')
+        : t('needRequests.viewDossier');
+  const actButtonClass =
+    canAct && isDocumentCompletion
+      ? 'border-accent bg-accent text-white'
+      : canAct
+        ? 'border-brand bg-brand text-on-primary'
+        : 'border-border-base bg-bg-surface text-text-primary hover:bg-chip';
 
   const latestReturn = [...dossier.submissions]
     .reverse()
@@ -127,6 +141,14 @@ export function CartablePreviewPanel({
             {dossier.reviewDeadline.label}
           </b>
         </div>
+        <div>
+          <small className="block text-[12px] text-text-muted">
+            {t('cartable.factRegisteredAt')}
+          </small>
+          <b className="text-[13.5px] font-medium tabular-nums text-text-primary" dir="ltr">
+            {formatCalendarDate(dossier.registeredAt, isFa ? 'fa' : 'en')}
+          </b>
+        </div>
       </div>
 
       {dossier.status === 'RETURNED' && latestReturn?.returnSummary ? (
@@ -149,14 +171,10 @@ export function CartablePreviewPanel({
         <button
           type="button"
           onClick={() => onOpenDesk(dossier.id)}
-          className={`inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[12px] border px-4 text-[13.5px] font-medium transition-opacity hover:opacity-90 ${
-            canAct
-              ? 'border-brand bg-brand text-on-primary'
-              : 'border-border-base bg-bg-surface text-text-primary hover:bg-chip'
-          }`}
+          className={`inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[12px] border px-4 text-[13.5px] font-medium transition-opacity hover:opacity-90 ${actButtonClass}`}
         >
           {canAct ? <EditOutlined aria-hidden /> : <EyeOutlined aria-hidden />}
-          <span>{canAct ? t('needRequests.actOnDossier') : t('needRequests.viewDossier')}</span>
+          <span>{actLabel}</span>
         </button>
 
         <button

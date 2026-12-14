@@ -1,5 +1,10 @@
 import { MOCK_SOKAN_USERS } from '@/features/auth';
 import type { NeedRequestDossier, NeedRequestLookups } from '../schemas/needRequestSchemas';
+import { computeReviewDeadline, withLiveReviewDeadline } from '../utils/reviewDeadline';
+
+function daysAgoIso(days: number): string {
+  return new Date(Date.now() - days * 86_400_000).toISOString();
+}
 
 export const MOCK_NEED_REQUEST_LOOKUPS: NeedRequestLookups = {
   applicantUnits: [
@@ -57,6 +62,8 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     necessity:
       'جایگزینی کنسول‌های قدیمی با نرخ خرابی بالا و ایجاد دید یکپارچه ناوبری در مأموریت‌های اقیانوسی.',
     createdByUserId: 'usr-req-01',
+    registeredAt: '2026-11-03T06:12:00.000Z',
+    stageEnteredAt: daysAgoIso(1),
     currentStage: 'EVALUATION_PRIORITIZATION',
     status: 'IN_PROGRESS',
     urgency: 'URGENT',
@@ -65,12 +72,12 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     costEstimateMode: 'AUTO_FROM_ITEMS',
     approvalAuthorityLevel: 'LOGISTICS_DEPUTY',
     requiredDate: '1406-02-15',
-    reviewDeadline: {
-      daysRemaining: 3,
-      isOverdue: false,
-      label: '۳ روز باقی‌مانده',
-      isEscalated: false,
-    },
+    reviewDeadline: computeReviewDeadline({
+      urgency: 'URGENT',
+      stageEnteredAt: daysAgoIso(1),
+      status: 'IN_PROGRESS',
+      currentStage: 'EVALUATION_PRIORITIZATION',
+    }),
     items: [
       {
         id: 'itm-101-1',
@@ -138,6 +145,8 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     initialDescription: 'فرستنده و گیرنده ساحلی پرقدرت HF با توان ۱ کیلووات و پرش فرکانسی.',
     necessity: 'پوشش نقاط کور ارتباطی ساحل به دریا در شرایط جنگ الکترونیک.',
     createdByUserId: 'usr-req-01',
+    registeredAt: '2026-10-12T06:45:00.000Z',
+    stageEnteredAt: daysAgoIso(2),
     currentStage: 'STRUCTURE_REVIEW',
     status: 'IN_PROGRESS',
     urgency: 'IMPORTANT',
@@ -146,12 +155,12 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     costEstimateMode: 'AUTO_FROM_ITEMS',
     approvalAuthorityLevel: 'LOGISTICS_DEPUTY',
     requiredDate: '1405-12-20',
-    reviewDeadline: {
-      daysRemaining: 1,
-      isOverdue: false,
-      label: '۱ روز باقی‌مانده',
-      isEscalated: false,
-    },
+    reviewDeadline: computeReviewDeadline({
+      urgency: 'IMPORTANT',
+      stageEnteredAt: daysAgoIso(2),
+      status: 'IN_PROGRESS',
+      currentStage: 'STRUCTURE_REVIEW',
+    }),
     items: [
       {
         id: 'itm-102-1',
@@ -204,6 +213,8 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     initialDescription: 'کیت کامل اورهال دیزل ژنراتور ۶۵۰ کیلووات با گواهینامه اصالت.',
     necessity: 'تضمین آمادگی تحرک ناوگان در مأموریت‌های سال ۱۴۰۶.',
     createdByUserId: 'usr-req-01',
+    registeredAt: '2026-09-27T05:00:00.000Z',
+    stageEnteredAt: daysAgoIso(0),
     currentStage: 'DOCUMENT_COMPLETION',
     status: 'IN_PROGRESS',
     urgency: 'URGENT',
@@ -212,12 +223,12 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     costEstimateMode: 'AUTO_FROM_ITEMS',
     approvalAuthorityLevel: 'LEVEL1_COMMAND',
     requiredDate: '1406-01-25',
-    reviewDeadline: {
-      daysRemaining: 4,
-      isOverdue: false,
-      label: '۴ روز باقی‌مانده',
-      isEscalated: false,
-    },
+    reviewDeadline: computeReviewDeadline({
+      urgency: 'URGENT',
+      stageEnteredAt: daysAgoIso(0),
+      status: 'IN_PROGRESS',
+      currentStage: 'DOCUMENT_COMPLETION',
+    }),
     items: [
       {
         id: 'itm-103-1',
@@ -270,6 +281,8 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     initialDescription: 'رادار حالت جامد باند X با برد ۱۲۰ کیلومتر.',
     necessity: 'ارتقای کشف شناورهای تندرو با سطح مقطع راداری پایین.',
     createdByUserId: 'usr-req-01',
+    registeredAt: '2026-09-09T05:30:00.000Z',
+    stageEnteredAt: daysAgoIso(4),
     currentStage: 'TECHNICAL_LIAISON_REVIEW',
     status: 'IN_PROGRESS',
     urgency: 'URGENT',
@@ -278,12 +291,12 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     costEstimateMode: 'AUTO_FROM_ITEMS',
     approvalAuthorityLevel: 'BOARD',
     requiredDate: '1406-05-01',
-    reviewDeadline: {
-      daysRemaining: -2,
-      isOverdue: true,
-      label: '۲ روز عبور از مهلت · تشدید',
-      isEscalated: true,
-    },
+    reviewDeadline: computeReviewDeadline({
+      urgency: 'URGENT',
+      stageEnteredAt: daysAgoIso(4),
+      status: 'IN_PROGRESS',
+      currentStage: 'TECHNICAL_LIAISON_REVIEW',
+    }),
     items: [
       {
         id: 'itm-104-1',
@@ -336,6 +349,8 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     initialDescription: 'لایف‌رفت ۲۵ نفره و لباس ضدحریق استاندارد EN469.',
     necessity: 'تکمیل استاندارد بین‌المللی ایمنی دریانوردی.',
     createdByUserId: 'usr-req-01',
+    registeredAt: '2026-10-31T11:30:00.000Z',
+    stageEnteredAt: daysAgoIso(1),
     currentStage: 'TECHNICAL_LIAISON_REVIEW',
     status: 'IN_PROGRESS',
     urgency: 'IMPORTANT',
@@ -344,12 +359,12 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     costEstimateMode: 'AUTO_FROM_ITEMS',
     approvalAuthorityLevel: 'LEVEL1_COMMAND',
     requiredDate: '1405-10-05',
-    reviewDeadline: {
-      daysRemaining: 2,
-      isOverdue: false,
-      label: '۲ روز باقی‌مانده',
-      isEscalated: false,
-    },
+    reviewDeadline: computeReviewDeadline({
+      urgency: 'IMPORTANT',
+      stageEnteredAt: daysAgoIso(1),
+      status: 'IN_PROGRESS',
+      currentStage: 'TECHNICAL_LIAISON_REVIEW',
+    }),
     items: [
       {
         id: 'itm-105-1',
@@ -388,25 +403,46 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
   },
 ];
 
-const MOCK_DOSSIERS_STORAGE_KEY = 'sokan.mock.dossiers.v1';
+const MOCK_DOSSIERS_STORAGE_KEY = 'sokan.mock.dossiers.v3';
+const LEGACY_MOCK_DOSSIERS_STORAGE_KEYS = [
+  'sokan.mock.dossiers.v2',
+  'sokan.mock.dossiers.v1',
+] as const;
+
+function hydrateMockDossier(
+  dossier: NeedRequestDossier & { registeredAt?: string; stageEnteredAt?: string },
+): NeedRequestDossier {
+  const registeredAt = dossier.registeredAt ?? new Date().toISOString();
+  const stageEnteredAt = dossier.stageEnteredAt ?? registeredAt;
+  return withLiveReviewDeadline({
+    ...dossier,
+    registeredAt,
+    stageEnteredAt,
+  });
+}
 
 export function loadPersistedMockDossiers(): NeedRequestDossier[] {
   if (typeof window === 'undefined' || import.meta.env.MODE === 'test') {
-    return structuredClone(INITIAL_NEED_REQUEST_DOSSIERS);
+    return structuredClone(INITIAL_NEED_REQUEST_DOSSIERS).map(hydrateMockDossier);
   }
   try {
-    const raw = window.localStorage.getItem(MOCK_DOSSIERS_STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(MOCK_DOSSIERS_STORAGE_KEY) ??
+      LEGACY_MOCK_DOSSIERS_STORAGE_KEYS.map((key) => window.localStorage.getItem(key)).find(
+        (value) => value != null,
+      ) ??
+      null;
     if (!raw) {
-      return structuredClone(INITIAL_NEED_REQUEST_DOSSIERS);
+      return structuredClone(INITIAL_NEED_REQUEST_DOSSIERS).map(hydrateMockDossier);
     }
     const parsed = JSON.parse(raw) as unknown;
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed as NeedRequestDossier[];
+      return (parsed as NeedRequestDossier[]).map(hydrateMockDossier);
     }
   } catch {
     // Fall back to initial mock dossiers if storage is unavailable or corrupted.
   }
-  return structuredClone(INITIAL_NEED_REQUEST_DOSSIERS);
+  return structuredClone(INITIAL_NEED_REQUEST_DOSSIERS).map(hydrateMockDossier);
 }
 
 export function savePersistedMockDossiers(dossiers: NeedRequestDossier[]): void {

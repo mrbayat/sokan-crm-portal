@@ -28,6 +28,10 @@ import {
   normalizeDigits,
   STAGE_MAP,
 } from '@/features/need-requests/utils/needRequestFormatters';
+import {
+  computeReviewDeadline,
+  withLiveReviewDeadline,
+} from '@/features/need-requests/utils/reviewDeadline';
 import { buildStagePayloadRecord } from '@/features/need-requests/utils/stageSubmissionDisplay';
 
 const SESSION_KEY = 'sokan.mock.userId';
@@ -132,7 +136,7 @@ export const handlers = [
   }),
 
   http.get('/api/v1/need-requests', () => {
-    return HttpResponse.json(mockDossiers);
+    return HttpResponse.json(mockDossiers.map((d) => withLiveReviewDeadline(d)));
   }),
 
   http.get('/api/v1/need-requests/:id', ({ params }) => {
@@ -143,7 +147,7 @@ export const handlers = [
         { status: 404 },
       );
     }
-    return HttpResponse.json(found);
+    return HttpResponse.json(withLiveReviewDeadline(found));
   }),
 
   http.post('/api/v1/need-requests', async ({ request }) => {
@@ -172,6 +176,7 @@ export const handlers = [
 
     const costInfo = computeItemsHybridCost(input.items, input.estimatedCostRial ?? 0);
     const newId = `d-${Date.now()}`;
+    const nowIso = new Date().toISOString();
 
     const created: NeedRequestDossier = {
       id: newId,
@@ -189,6 +194,8 @@ export const handlers = [
       initialDescription: input.initialDescription,
       necessity: input.necessity,
       createdByUserId: actor.userId,
+      registeredAt: nowIso,
+      stageEnteredAt: nowIso,
       currentStage: 'EVALUATION_PRIORITIZATION',
       status: 'IN_PROGRESS',
       urgency: input.urgency,
@@ -197,12 +204,13 @@ export const handlers = [
       costEstimateMode: costInfo.mode,
       approvalAuthorityLevel: input.approvalAuthorityLevel,
       requiredDate: input.requiredDate,
-      reviewDeadline: {
-        daysRemaining: 5,
-        isOverdue: false,
-        label: '۵ روز باقی‌مانده',
-        isEscalated: false,
-      },
+      reviewDeadline: computeReviewDeadline({
+        urgency: input.urgency,
+        stageEnteredAt: nowIso,
+        status: 'IN_PROGRESS',
+        currentStage: 'EVALUATION_PRIORITIZATION',
+        now: nowIso,
+      }),
       items: input.items.map((item, idx) => ({
         ...item,
         id: item.id ?? `itm-${newId}-${idx + 1}`,
@@ -336,8 +344,6 @@ export const handlers = [
     let subDecision: StageSubmission['decision'];
     let returnTargetStage: WorkflowStageCode | undefined;
     let returnSummary: string | undefined;
-    let deadlineLabel = '۵ روز باقی‌مانده';
-    let daysRemaining = 5;
 
     const actionResult = String(data['actionResult'] ?? 'APPROVE_NEXT');
     const finalOpinion =
@@ -355,34 +361,25 @@ export const handlers = [
         subDecision = 'RETURN';
         returnTargetStage = 'STRUCTURE_APPROVAL_PLANNING';
         returnSummary = finalOpinion;
-        deadlineLabel = 'برگشتی — نیازمند بررسی معاونت طرح و برنامه';
-        daysRemaining = 3;
       } else if (opsDecision === 'RETURN_TO_COMPLIANCE') {
         nextStage = 'OPERATIONAL_COMPLIANCE';
         nextStatus = 'RETURNED';
         subDecision = 'RETURN';
         returnTargetStage = 'OPERATIONAL_COMPLIANCE';
         returnSummary = finalOpinion;
-        deadlineLabel = 'برگشتی — نیازمند بررسی انطباق عملیاتی';
-        daysRemaining = 3;
       } else {
         nextStage = 'FINAL_OPERATIONAL_APPROVAL';
         nextStatus = 'REJECTED';
         subDecision = 'REJECT';
-        deadlineLabel = 'مختومه — عدم تأیید';
-        daysRemaining = 0;
       }
     } else if (stageCode === 'DOCUMENT_COMPLETION') {
       nextStage = 'TECHNICAL_LIAISON_REVIEW';
       nextStatus = 'IN_PROGRESS';
       subDecision = 'SUBMIT';
-      deadlineLabel = '۵ روز باقی‌مانده';
     } else if (stageCode === 'TECHNICAL_LIAISON_REVIEW') {
       nextStage = 'PHASE1_COMPLETED';
       nextStatus = 'COMPLETED';
       subDecision = 'APPROVE';
-      deadlineLabel = 'تکمیل فرآیند فاز اول';
-      daysRemaining = 0;
     } else {
       const forwardMap: Partial<Record<ActionablePhase1StageCode, WorkflowStageCode>> = {
         EVALUATION_PRIORITIZATION: 'OPERATIONAL_COMPLIANCE',
@@ -400,16 +397,14 @@ export const handlers = [
         subDecision = 'RETURN';
         returnTargetStage = 'DOCUMENT_COMPLETION';
         returnSummary = finalOpinion;
-        deadlineLabel = 'برگشتی — نیازمند تکمیل مدارک';
-        daysRemaining = 3;
       } else {
         nextStage = stageCode;
         nextStatus = 'REJECTED';
         subDecision = 'REJECT';
-        deadlineLabel = 'مختومه — عدم تأیید';
-        daysRemaining = 0;
       }
     }
+
+    const stageEnteredAt = new Date().toISOString();
 
     const payloadRecord = buildStagePayloadRecord(stageCode, data);
 
@@ -463,12 +458,14 @@ export const handlers = [
       lockVersion: current.lockVersion + 1,
       currentStage: nextStage,
       status: nextStatus,
-      reviewDeadline: {
-        daysRemaining,
-        isOverdue: false,
-        label: deadlineLabel,
-        isEscalated: false,
-      },
+      stageEnteredAt,
+      reviewDeadline: computeReviewDeadline({
+        urgency: current.urgency,
+        stageEnteredAt,
+        status: nextStatus,
+        currentStage: nextStage,
+        now: stageEnteredAt,
+      }),
       attachments:
         newAttachments.length > 0
           ? [...current.attachments, ...newAttachments]
@@ -542,6 +539,7 @@ export const handlers = [
     const updatedTitle = parsed.data.title ?? current.title;
     const updatedDesc = parsed.data.initialDescription ?? current.initialDescription;
     const updatedNecessity = parsed.data.necessity ?? current.necessity;
+    const stageEnteredAt = new Date().toISOString();
 
     const updated: NeedRequestDossier = {
       ...current,
@@ -551,12 +549,14 @@ export const handlers = [
       necessity: updatedNecessity,
       currentStage: 'EVALUATION_PRIORITIZATION',
       status: 'IN_PROGRESS',
-      reviewDeadline: {
-        daysRemaining: 5,
-        isOverdue: false,
-        label: '۵ روز باقی‌مانده',
-        isEscalated: false,
-      },
+      stageEnteredAt,
+      reviewDeadline: computeReviewDeadline({
+        urgency: current.urgency,
+        stageEnteredAt,
+        status: 'IN_PROGRESS',
+        currentStage: 'EVALUATION_PRIORITIZATION',
+        now: stageEnteredAt,
+      }),
       submissions: [
         ...current.submissions,
         {
@@ -628,11 +628,21 @@ export const handlers = [
     };
 
     const nextStage = nextMap[current.currentStage] ?? 'PHASE1_COMPLETED';
+    const nextStatus = nextStage === 'PHASE1_COMPLETED' ? 'READY_FOR_CONTRACT' : 'IN_PROGRESS';
+    const stageEnteredAt = new Date().toISOString();
     const updated: NeedRequestDossier = {
       ...current,
       lockVersion: current.lockVersion + 1,
       currentStage: nextStage,
-      status: nextStage === 'PHASE1_COMPLETED' ? 'READY_FOR_CONTRACT' : 'IN_PROGRESS',
+      status: nextStatus,
+      stageEnteredAt,
+      reviewDeadline: computeReviewDeadline({
+        urgency: current.urgency,
+        stageEnteredAt,
+        status: nextStatus,
+        currentStage: nextStage,
+        now: stageEnteredAt,
+      }),
       submissions: [
         ...current.submissions,
         {

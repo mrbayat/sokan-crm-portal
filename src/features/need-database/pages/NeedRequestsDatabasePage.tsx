@@ -22,6 +22,7 @@ import {
   toFaDigits,
   type NeedRequestDossier,
 } from '@/features/need-requests';
+import { formatCalendarDate, type AppLocale } from '@/shared/utils/date';
 
 function getStatusPill(dossier: NeedRequestDossier, isFa: boolean): { cls: string; label: string } {
   if (dossier.status === 'REJECTED') {
@@ -80,13 +81,24 @@ export function NeedRequestsDatabasePage() {
   const fmtNum = (n: number | string) => (isFa ? toFaDigits(n) : String(n));
   const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
 
+  const locale: AppLocale = isFa ? 'fa' : 'en';
+
   const handleExportCsv = () => {
-    const header = ['TrackingCode', 'Title', 'Unit', 'PurchaseType', 'Stage', 'AmountRial'];
+    const header = [
+      'TrackingCode',
+      'Title',
+      'Unit',
+      'RegisteredAt',
+      'PurchaseType',
+      'Stage',
+      'AmountRial',
+    ];
     const lines = filtered.map((r) =>
       [
         r.trackingCode,
         `"${r.title.replace(/"/g, '""')}"`,
         `"${r.applicantUnitId.replace(/"/g, '""')}"`,
+        formatCalendarDate(r.registeredAt, locale),
         r.purchaseType,
         `"${getStageMeta(r.currentStage).title}"`,
         r.estimatedCostRial,
@@ -199,6 +211,7 @@ export function NeedRequestsDatabasePage() {
                   <th>{t('database.colCode')}</th>
                   <th>{t('database.colTitle')}</th>
                   <th>{t('database.colUnit')}</th>
+                  <th>{t('database.colRegisteredAt')}</th>
                   <th>{t('database.colPurchaseType')}</th>
                   <th>{t('database.colStage')}</th>
                   <th>{t('database.colAmount')}</th>
@@ -219,6 +232,12 @@ export function NeedRequestsDatabasePage() {
                           <b className="font-medium text-text-primary">{row.title}</b>
                         </td>
                         <td className="whitespace-nowrap">{row.applicantUnitId}</td>
+                        <td
+                          className="whitespace-nowrap tabular-nums text-text-secondary"
+                          dir="ltr"
+                        >
+                          {formatCalendarDate(row.registeredAt, locale)}
+                        </td>
                         <td>
                           <span
                             className={`sokan-pill ${
@@ -256,7 +275,7 @@ export function NeedRequestsDatabasePage() {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-text-muted">
+                    <td colSpan={9} className="py-12 text-center text-text-muted">
                       {t('database.empty')}
                     </td>
                   </tr>

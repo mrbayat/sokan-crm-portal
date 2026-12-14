@@ -140,6 +140,7 @@
     "colUrgencyDeadline": "فوریت و مهلت رسیدگی",
     "colAction": "اقدام",
     "actOnDossier": "بررسی و اقدام",
+    "completeDocuments": "تکمیل مدارک",
     "viewDossier": "مشاهده پرونده",
     "copiedToast": "شماره {{code}} کپی شد.",
     "createTitle": "ثبت درخواست",
@@ -218,6 +219,7 @@
     "factOwner": "مسئول اقدام",
     "factEstimate": "برآورد",
     "factDeadline": "مهلت",
+    "factRegisteredAt": "تاریخ ثبت",
     "returnedBannerTitle": "بازگشت برای اصلاح",
     "printOfficialForm": "چاپ فرم رسمی"
   },
@@ -305,6 +307,7 @@
     "colCode": "شماره پرونده",
     "colTitle": "شرح",
     "colUnit": "یگان",
+    "colRegisteredAt": "تاریخ ثبت",
     "colPurchaseType": "نوع خرید",
     "colStage": "مرحله",
     "colAmount": "مبلغ (م.ریال)",

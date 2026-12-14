@@ -140,6 +140,7 @@
     "colUrgencyDeadline": "Urgency & Deadline",
     "colAction": "Action",
     "actOnDossier": "Review & Act",
+    "completeDocuments": "Complete Documents",
     "viewDossier": "View Dossier",
     "copiedToast": "Copied {{code}}.",
     "createTitle": "New Need Request (Step 1 of 9)",
@@ -218,6 +219,7 @@
     "factOwner": "Responsible role",
     "factEstimate": "Estimate",
     "factDeadline": "Deadline",
+    "factRegisteredAt": "Registered at",
     "returnedBannerTitle": "Returned for revision",
     "printOfficialForm": "Print official form"
   },
@@ -305,6 +307,7 @@
     "colCode": "Tracking Code",
     "colTitle": "Title",
     "colUnit": "Unit",
+    "colRegisteredAt": "Registered At",
     "colPurchaseType": "Purchase Type",
     "colStage": "Stage",
     "colAmount": "Amount (M Rial)",

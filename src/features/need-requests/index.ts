@@ -66,3 +66,8 @@ export {
   URGENCY_LABELS,
   WORKFLOW_STAGES,
 } from './utils/needRequestFormatters';
+export {
+  computeReviewDeadline,
+  URGENCY_REVIEW_SLA_DAYS,
+  withLiveReviewDeadline,
+} from './utils/reviewDeadline';

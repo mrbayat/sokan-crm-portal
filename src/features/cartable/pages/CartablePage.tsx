@@ -35,6 +35,7 @@ import {
   URGENCY_LABELS,
   type NeedRequestDossier,
 } from '@/features/need-requests';
+import { formatCalendarDate, type AppLocale } from '@/shared/utils/date';
 import { CartablePreviewPanel } from '../components/CartablePreviewPanel';
 import {
   ProgressRing,
@@ -122,6 +123,7 @@ export function CartablePage() {
   const [printDossier, setPrintDossier] = useState<NeedRequestDossier | null>(null);
 
   const isFa = i18n.language === 'fa';
+  const locale: AppLocale = isFa ? 'fa' : 'en';
   const sessionQuery = useQuery(sessionQueryOptions);
   const listQuery = useQuery(needRequestsListQueryOptions);
   const user = sessionQuery.data ?? null;
@@ -498,6 +500,13 @@ export function CartablePage() {
                           <ProductOutlined className="text-[11px]" aria-hidden />
                           {t('cartable.itemsCount', { count: fmtNum(dossier.items.length) })}
                         </span>
+                        <span
+                          className="inline-flex items-center gap-1 rounded-[8px] bg-chip px-2 text-[12px] leading-[24px] text-text-secondary"
+                          title={t('cartable.factRegisteredAt')}
+                        >
+                          <ClockCircleOutlined className="text-[11px]" aria-hidden />
+                          <span dir="ltr">{formatCalendarDate(dossier.registeredAt, locale)}</span>
+                        </span>
                         {dossier.requiresJahadVerification ? (
                           <span className="inline-flex items-center gap-1 rounded-[8px] bg-purple-soft px-2 text-[12px] leading-[24px] text-purple">
                             <ExperimentOutlined className="text-[11px]" aria-hidden />
@@ -533,10 +542,18 @@ export function CartablePage() {
                             e.stopPropagation();
                             handleOpenDesk(dossier.id);
                           }}
-                          className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-brand bg-brand px-3 text-[12px] font-medium text-on-primary transition-opacity hover:opacity-90"
+                          className={`inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[10px] border px-3 text-[12px] font-medium transition-opacity hover:opacity-90 ${
+                            dossier.currentStage === 'DOCUMENT_COMPLETION'
+                              ? 'border-accent bg-accent text-white'
+                              : 'border-brand bg-brand text-on-primary'
+                          }`}
                         >
                           <EditOutlined aria-hidden />
-                          <span>{t('needRequests.actOnDossier')}</span>
+                          <span>
+                            {dossier.currentStage === 'DOCUMENT_COMPLETION'
+                              ? t('needRequests.completeDocuments')
+                              : t('needRequests.actOnDossier')}
+                          </span>
                         </button>
                       ) : null}
                     </span>

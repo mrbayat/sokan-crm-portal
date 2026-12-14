@@ -219,6 +219,8 @@ export const needRequestDossierSchema = z.object({
   initialDescription: z.string(),
   necessity: z.string(),
   createdByUserId: z.string(),
+  registeredAt: z.string().min(1),
+  stageEnteredAt: z.string().min(1),
   currentStage: workflowStageCodeSchema,
   status: dossierStatusSchema,
   urgency: urgencySchema,
