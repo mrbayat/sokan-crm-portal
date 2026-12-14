@@ -411,7 +411,7 @@ export function CartablePage() {
       <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_470px]">
         <div className="sokan-card overflow-hidden">
           <div className="flex flex-wrap items-center gap-2.5 border-b border-border-subtle px-4 py-3.5">
-            <div className="relative min-w-[220px] flex-1">
+            <div className="relative min-w-0 basis-[220px] flex-1">
               <SearchOutlined
                 className="pointer-events-none absolute top-1/2 start-3.5 -translate-y-1/2 text-text-faint"
                 aria-hidden

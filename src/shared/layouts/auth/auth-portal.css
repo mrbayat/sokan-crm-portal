@@ -197,7 +197,7 @@
 
 .sokan-login-rope i {
   display: block;
-  width: 92px;
+  width: min(92px, 18vw);
   height: 6px;
   background: repeating-linear-gradient(
     115deg,

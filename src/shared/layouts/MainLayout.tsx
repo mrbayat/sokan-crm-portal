@@ -80,6 +80,7 @@ export function MainLayout({
   const { t } = useTranslation('common');
   const screens = Grid.useBreakpoint();
   const isDesktop = Boolean(screens.lg);
+  const isSmUp = Boolean(screens.sm);
   const isOnline = useOnlineStatus();
   const language = useUiStore((state) => state.language);
   const toggleLanguage = useUiStore((state) => state.toggleLanguage);
@@ -168,7 +169,7 @@ export function MainLayout({
   return (
     <Layout className="min-h-dvh bg-bg-layout">
       <header className="sokan-topnav no-print">
-        <div className="mx-auto flex h-[68px] max-w-[1680px] items-center gap-3 px-4 sm:gap-4 sm:px-8">
+        <div className="mx-auto flex h-[64px] max-w-[1680px] items-center gap-1.5 px-3 sm:h-[68px] sm:gap-4 sm:px-8">
           {!isDesktop ? (
             <button
               type="button"
@@ -184,12 +185,12 @@ export function MainLayout({
             type="button"
             onClick={() => onNavSelect('/')}
             aria-label={t('app.name')}
-            className="flex shrink-0 cursor-pointer items-center border-y-0 border-s-0 border-e border-solid border-white/10 bg-transparent pe-4 text-start"
+            className="flex shrink-0 cursor-pointer items-center border-y-0 border-s-0 border-e border-solid border-white/10 bg-transparent pe-2.5 text-start sm:pe-4"
           >
             <img
               src="/logo/sokan-wordmark.webp"
               alt={t('app.name')}
-              className="sokan-topnav-logo-img h-[42px] w-auto shrink-0 object-contain"
+              className="sokan-topnav-logo-img h-[32px] w-auto shrink-0 object-contain sm:h-[42px]"
             />
           </button>
 
@@ -226,7 +227,7 @@ export function MainLayout({
             </nav>
           ) : null}
 
-          <div className="ms-auto flex shrink-0 items-center gap-2">
+          <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             {onOpenCommandPalette ? (
               isDesktop ? (
                 <button
@@ -251,7 +252,7 @@ export function MainLayout({
               )
             ) : null}
 
-            {UI_FEATURES.showLocaleControls ? (
+            {isSmUp && UI_FEATURES.showLocaleControls ? (
               <Button
                 type="default"
                 className="inline-flex h-[44px] items-center justify-center rounded-[12px] border-border-base bg-bg-surface px-2.5 text-text-secondary"
@@ -263,7 +264,7 @@ export function MainLayout({
               </Button>
             ) : null}
 
-            {UI_FEATURES.showThemeControls ? (
+            {isSmUp && UI_FEATURES.showThemeControls ? (
               <button
                 type="button"
                 className="sokan-ib"
@@ -369,6 +370,30 @@ export function MainLayout({
               </button>
             ))}
           </nav>
+          {!isSmUp && (UI_FEATURES.showLocaleControls || UI_FEATURES.showThemeControls) ? (
+            <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">
+              {UI_FEATURES.showLocaleControls ? (
+                <Button
+                  type="default"
+                  className="inline-flex h-[40px] flex-1 items-center justify-center rounded-[10px]"
+                  icon={<GlobalOutlined />}
+                  aria-label={t('nav.switchLanguage')}
+                  onClick={toggleLanguage}
+                >
+                  {isRtl ? 'EN' : 'FA'}
+                </Button>
+              ) : null}
+              {UI_FEATURES.showThemeControls ? (
+                <Button
+                  type="default"
+                  className="inline-flex h-[40px] flex-1 items-center justify-center rounded-[10px]"
+                  icon={themeModeIcon(themeMode)}
+                  aria-label={t('nav.toggleTheme')}
+                  onClick={cycleThemeMode}
+                />
+              ) : null}
+            </div>
+          ) : null}
         </Drawer>
       ) : null}
 
