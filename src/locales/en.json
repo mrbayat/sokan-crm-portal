@@ -403,6 +403,7 @@
       "evalQ3": "How does the product align with the approved model or General Staff operational demands?",
       "evalQ4": "Level of importance for operational capability and countering threats?",
       "importance": {
+        "DETERRENT": "Deterrent",
         "CRITICAL": "Critical",
         "VERY_IMPORTANT": "Very Important",
         "MODERATELY_IMPORTANT": "Moderately Important",

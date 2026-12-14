@@ -487,6 +487,7 @@ export const DOCUMENT_TYPE_OPTIONS: { value: NeedDocumentType; label: string }[]
 ];
 
 export const IMPORTANCE_LEVEL_OPTIONS: { value: ImportanceLevel; label: string }[] = [
+  { value: 'DETERRENT', label: 'بازدارنده' },
   { value: 'CRITICAL', label: 'حیاتی' },
   { value: 'VERY_IMPORTANT', label: 'بسیار مهم' },
   { value: 'MODERATELY_IMPORTANT', label: 'نسبتاً مهم' },
@@ -494,6 +495,7 @@ export const IMPORTANCE_LEVEL_OPTIONS: { value: ImportanceLevel; label: string }
 ];
 
 export const IMPORTANCE_LEVEL_LABELS: Record<ImportanceLevel, string> = {
+  DETERRENT: 'بازدارنده',
   CRITICAL: 'حیاتی',
   VERY_IMPORTANT: 'بسیار مهم',
   MODERATELY_IMPORTANT: 'نسبتاً مهم',

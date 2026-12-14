@@ -161,7 +161,9 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
           <tbody>
             {dossier.items.map((item, idx) => {
               const unitPrice = item.unitPriceRial ?? 0;
+              const unitPriceUsd = item.unitPriceUsd ?? 0;
               const rowTotal = unitPrice * item.quantity;
+              const rowTotalUsd = unitPriceUsd * item.quantity;
               return (
                 <tr key={item.id ?? idx}>
                   <td className="border border-[#d1d5db] px-2 py-1.5 text-center tabular-nums">
@@ -172,10 +174,20 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
                     {toFaDigits(item.quantity)} {unitLabel(item.unit)}
                   </td>
                   <td className="border border-[#d1d5db] px-2 py-1.5 whitespace-nowrap tabular-nums">
-                    {unitPrice > 0 ? formatRial(unitPrice) : '—'}
+                    <div>{unitPrice > 0 ? formatRial(unitPrice) : '—'}</div>
+                    {unitPriceUsd > 0 ? (
+                      <div className="text-[10px] text-[#4b5563]">
+                        {formatRial(unitPriceUsd)} دلار
+                      </div>
+                    ) : null}
                   </td>
                   <td className="border border-[#d1d5db] px-2 py-1.5 font-medium whitespace-nowrap tabular-nums">
-                    {rowTotal > 0 ? formatRial(rowTotal) : '—'}
+                    <div>{rowTotal > 0 ? formatRial(rowTotal) : '—'}</div>
+                    {rowTotalUsd > 0 ? (
+                      <div className="text-[10px] font-normal text-[#4b5563]">
+                        {formatRial(rowTotalUsd)} دلار
+                      </div>
+                    ) : null}
                   </td>
                 </tr>
               );

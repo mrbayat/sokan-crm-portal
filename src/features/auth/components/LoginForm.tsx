@@ -14,7 +14,7 @@ export interface LoginFormProps {
   pendingCountsByUserId?: Readonly<Record<string, number>> | undefined;
 }
 
-const DEFAULT_DEMO_USER_ID = 'usr-ops-01';
+const DEFAULT_DEMO_USER_ID = 'usr-req-01';
 
 const SHORT_ROLE_LABELS: Record<string, string> = {
   ROLE_APPLICANT_UNIT: 'یگان متقاضی',

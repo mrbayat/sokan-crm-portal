@@ -8,6 +8,7 @@ export type ActionResult = z.infer<typeof actionResultSchema>;
 
 /** Stage 2 enums */
 export const stage2ImportanceSchema = z.enum([
+  'DETERRENT',
   'CRITICAL',
   'VERY_IMPORTANT',
   'MODERATELY_IMPORTANT',
@@ -294,6 +295,7 @@ const ACTION_RESULT_OPTIONS: StageFieldOption[] = [
 ];
 
 const STAGE2_IMPORTANCE_OPTIONS: StageFieldOption[] = [
+  { value: 'DETERRENT', labelKey: 'phase1.step2.importance.DETERRENT' },
   { value: 'CRITICAL', labelKey: 'phase1.step2.importance.CRITICAL' },
   { value: 'VERY_IMPORTANT', labelKey: 'phase1.step2.importance.VERY_IMPORTANT' },
   { value: 'MODERATELY_IMPORTANT', labelKey: 'phase1.step2.importance.MODERATELY_IMPORTANT' },
