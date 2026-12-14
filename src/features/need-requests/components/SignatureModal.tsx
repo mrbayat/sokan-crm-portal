@@ -1,4 +1,5 @@
-import { CloseOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { useState } from 'react';
+import { CloseOutlined } from '@ant-design/icons';
 import { Button, Modal, Tag, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { getSignatureForActor, type AuthUser } from '@/features/auth';
@@ -29,6 +30,14 @@ export function SignatureModal({
   const { t } = useTranslation('common');
   const { token } = theme.useToken();
   const signatureUrl = getSignatureForActor(user);
+  const [signatureApplied, setSignatureApplied] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setSignatureApplied(false);
+    }
+  }
 
   const summaryColor =
     decisionSummary?.tone === 'danger'
@@ -50,6 +59,8 @@ export function SignatureModal({
       : decisionSummary?.tone === 'warning'
         ? token.colorWarningBg
         : token.colorSuccessBg;
+
+  const canSubmit = signatureApplied && !loading;
 
   return (
     <Modal
@@ -132,18 +143,31 @@ export function SignatureModal({
             <div className="text-[11.5px] text-text-muted">{user.organizationUnit}</div>
           </div>
 
-          <div className="flex w-[138px] shrink-0 flex-col items-center rounded-[12px] border border-primary-border bg-white px-1.5 py-1.5">
-            <div className="flex h-[52px] w-full items-center justify-center overflow-hidden">
-              <img
-                src={signatureUrl}
-                alt={user.fullName}
-                className="block h-[70px] w-[168px] max-w-none origin-center scale-[1.35] object-contain"
-              />
+          {signatureApplied ? (
+            <div className="flex w-[138px] shrink-0 flex-col items-center rounded-[12px] border border-primary-border bg-white px-1.5 py-1.5">
+              <div className="flex h-[52px] w-full items-center justify-center overflow-hidden">
+                <img
+                  src={signatureUrl}
+                  alt={user.fullName}
+                  className="block h-[70px] w-[168px] max-w-none origin-center scale-[1.35] object-contain"
+                />
+              </div>
+              <span className="mt-0.5 text-[9.5px] font-semibold text-slate-500">
+                {t('needRequests.signPadApplied')}
+              </span>
             </div>
-            <span className="mt-0.5 text-[9.5px] font-semibold text-slate-500">
-              تصویر امضای فرد
-            </span>
-          </div>
+          ) : (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => setSignatureApplied(true)}
+              className="flex h-[78px] w-[138px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border border-dashed border-primary-border bg-white px-2 text-center transition-colors hover:bg-primary-bg disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <span className="text-[11px] font-semibold leading-snug text-primary">
+                {t('needRequests.signPadHint')}
+              </span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -153,11 +177,10 @@ export function SignatureModal({
         </Button>
         <button
           type="button"
-          disabled={loading}
+          disabled={!canSubmit}
           onClick={onConfirm}
           className="sokan-btn-gold inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-[12px] px-5 text-[13.5px] font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <SafetyCertificateOutlined aria-hidden />
           <span>{t('needRequests.signModalConfirm')}</span>
         </button>
       </div>
