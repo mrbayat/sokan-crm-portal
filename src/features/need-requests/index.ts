@@ -11,7 +11,7 @@ export {
 export { Phase1CompletedView } from './components/Phase1CompletedView';
 export { PrintPreviewModal } from './components/PrintPreviewModal';
 export { StageWorkflowForm } from './components/StageWorkflowForm';
-export { INITIAL_NEED_REQUEST_DOSSIERS } from './data/mockNeedRequests';
+export { INITIAL_NEED_REQUEST_DOSSIERS, loadPersistedMockDossiers } from './data/mockNeedRequests';
 export { CreateNeedRequestPage } from './pages/CreateNeedRequestPage';
 export { NeedRequestDecisionPage } from './pages/NeedRequestDecisionPage';
 export { StageQuestionsService } from './services/stageQuestionsService';
