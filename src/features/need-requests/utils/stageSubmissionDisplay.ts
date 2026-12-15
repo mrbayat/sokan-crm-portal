@@ -14,6 +14,21 @@ export const SUBMISSION_DECISION_LABELS: Record<StageSubmission['decision'], str
   REJECT: 'عدم تأیید',
 };
 
+export function getSubmissionFinalOpinion(sub: StageSubmission): string | undefined {
+  const fromEval = sub.evaluationData?.finalOpinion?.trim();
+  if (fromEval) return fromEval;
+
+  const fromPayload =
+    sub.payload.finalOpinion?.trim() ||
+    sub.payload['نظریه نهایی']?.trim() ||
+    sub.payload['نظریه نهایی / جمع‌بندی کارشناس']?.trim() ||
+    sub.payload['نظریه نهایی / جمع‌بندی معاونت']?.trim();
+  if (fromPayload) return fromPayload;
+
+  const fromReturn = sub.returnSummary?.trim();
+  return fromReturn || undefined;
+}
+
 const YES_NO_VALUE_LABELS: Record<string, string> = {
   YES: 'بله',
   NO: 'خیر',

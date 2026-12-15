@@ -201,6 +201,7 @@
     "stageDistribution": "توزیع پرونده‌ها در ۹ مرحله",
     "totalValueInFlow": "ارزش کل در جریان",
     "millionRialShort": "م.ریال",
+    "usdShort": "دلار",
     "unspecified": "تعیین نشده",
     "searchPlaceholder": "عنوان، شماره پرونده یا یگان…",
     "filterAriaLabel": "فیلتر پرونده‌ها",
@@ -219,7 +220,10 @@
     "factOwner": "مسئول اقدام",
     "factEstimate": "برآورد",
     "factDeadline": "مهلت",
-    "factRegisteredAt": "تاریخ ثبت",
+    "factRegisteredAt": "تاریخ ثبت درخواست",
+    "factStageEnteredAt": "ورود به کارتابل",
+    "chipRegisteredAt": "ثبت",
+    "chipStageEnteredAt": "ورود",
     "returnedBannerTitle": "بازگشت برای اصلاح",
     "printOfficialForm": "چاپ فرم رسمی"
   },
@@ -253,6 +257,8 @@
     "sodMultiSigCount": "{{count}} امضا",
     "sodDuplicateLabel": "سابقه تکرار نیاز",
     "sodNoDuplicate": "بدون سابقه",
+    "sodOpinionsTitle": "نظریه‌های نهایی مراحل",
+    "sodOpinionsEmpty": "هنوز نظریه نهایی ثبت نشده است.",
     "lastEventTitle": "آخرین رویداد",
     "noEvents": "هنوز سابقه‌ای ثبت نشده است.",
     "colIndex": "#",
@@ -307,10 +313,12 @@
     "colCode": "شماره پرونده",
     "colTitle": "شرح",
     "colUnit": "یگان",
-    "colRegisteredAt": "تاریخ ثبت",
+    "colRegisteredAt": "تاریخ ثبت درخواست",
+    "colStageEnteredAt": "ورود به کارتابل",
     "colPurchaseType": "نوع خرید",
     "colStage": "مرحله",
     "colAmount": "مبلغ (م.ریال)",
+    "colAmountUsd": "مبلغ (دلار)",
     "colStatus": "وضعیت",
     "details": "جزئیات",
     "empty": "نتیجه‌ای یافت نشد"
@@ -373,7 +381,7 @@
           "FINAL_OPERATIONAL_APPROVAL": "مطابق تصمیم نهایی معاون عملیات",
           "TECHNICAL_LIAISON_REVIEW": "ثبت نهایی و تکمیل فاز اول"
         },
-        "RETURN_FOR_REVISION": "بازگشت به: تکمیل مدارک توسط یگان متقاضی",
+        "RETURN_FOR_REVISION": "بازگشت به یگان برای اصلاح؛ پس از تکمیل، بازگشت به همین مرحله برای بررسی مجدد",
         "REJECT": "توقف فرآیند و مختومه‌سازی"
       },
       "finalOpinionPlaceholders": {

@@ -2,8 +2,10 @@ import { EditOutlined, EyeOutlined, PrinterOutlined, RollbackOutlined } from '@a
 import { useTranslation } from 'react-i18next';
 import {
   formatRial,
+  formatUsdAmount,
   getStageMeta,
   isTerminalStage,
+  sumItemsCostUsd,
   toFaDigits,
   type NeedRequestDossier,
 } from '@/features/need-requests';
@@ -64,6 +66,7 @@ export function CartablePreviewPanel({
   const stageMeta = getStageMeta(dossier.currentStage);
   const pill = getStatusPill(dossier, isFa);
   const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
+  const costUsd = sumItemsCostUsd(dossier.items);
   const stageNumDisplay = isFa
     ? toFaDigits(Math.min(stageMeta.num, 9))
     : Math.min(stageMeta.num, 9);
@@ -130,6 +133,14 @@ export function CartablePreviewPanel({
               t('cartable.unspecified')
             )}
           </b>
+          {costUsd > 0 ? (
+            <div className="mt-0.5 text-[12.5px] font-medium tabular-nums text-text-secondary">
+              {formatUsdAmount(costUsd, isFa)}{' '}
+              <span className="text-[11px] font-normal text-text-muted">
+                {t('cartable.usdShort')}
+              </span>
+            </div>
+          ) : null}
         </div>
         <div>
           <small className="block text-[12px] text-text-muted">{t('cartable.factDeadline')}</small>
@@ -147,6 +158,14 @@ export function CartablePreviewPanel({
           </small>
           <b className="text-[13.5px] font-medium tabular-nums text-text-primary" dir="ltr">
             {formatCalendarDate(dossier.registeredAt, isFa ? 'fa' : 'en')}
+          </b>
+        </div>
+        <div>
+          <small className="block text-[12px] text-text-muted">
+            {t('cartable.factStageEnteredAt')}
+          </small>
+          <b className="text-[13.5px] font-medium tabular-nums text-text-primary" dir="ltr">
+            {formatCalendarDate(dossier.stageEnteredAt, isFa ? 'fa' : 'en')}
           </b>
         </div>
       </div>

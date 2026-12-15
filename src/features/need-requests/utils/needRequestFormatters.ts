@@ -473,6 +473,22 @@ export function computeItemsHybridCost(
   return { mode: 'UNSPECIFIED', totalCostRial: 0 };
 }
 
+export function sumItemsCostUsd(
+  items: Pick<NeedRequestItem, 'quantity' | 'unitPriceUsd'>[],
+): number {
+  return items.reduce((sum, item) => {
+    const qty = Number(item.quantity || 0);
+    const price = Number(item.unitPriceUsd || 0);
+    return sum + qty * price;
+  }, 0);
+}
+
+export function formatUsdAmount(amount: number, isFa: boolean): string {
+  return new Intl.NumberFormat(isFa ? 'fa-IR' : 'en-US', {
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
 export const URGENCY_LABELS: Record<NeedUrgency, string> = {
   URGENT: 'ضروری',
   IMPORTANT: 'مهم',

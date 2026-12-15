@@ -373,13 +373,33 @@ export const handlers = [
         subDecision = 'REJECT';
       }
     } else if (stageCode === 'DOCUMENT_COMPLETION') {
-      nextStage = 'TECHNICAL_LIAISON_REVIEW';
+      const latestReturn = [...current.submissions].reverse().find((s) => s.decision === 'RETURN');
+      const reentryStage =
+        current.status === 'RETURNED' && latestReturn
+          ? latestReturn.returnTargetStage &&
+            latestReturn.returnTargetStage !== 'DOCUMENT_COMPLETION'
+            ? latestReturn.returnTargetStage
+            : latestReturn.stage
+          : null;
+      nextStage = reentryStage ?? 'TECHNICAL_LIAISON_REVIEW';
       nextStatus = 'IN_PROGRESS';
       subDecision = 'SUBMIT';
     } else if (stageCode === 'TECHNICAL_LIAISON_REVIEW') {
-      nextStage = 'PHASE1_COMPLETED';
-      nextStatus = 'COMPLETED';
-      subDecision = 'APPROVE';
+      if (actionResult === 'RETURN_FOR_REVISION') {
+        nextStage = 'DOCUMENT_COMPLETION';
+        nextStatus = 'RETURNED';
+        subDecision = 'RETURN';
+        returnTargetStage = stageCode;
+        returnSummary = finalOpinion;
+      } else if (actionResult === 'REJECT') {
+        nextStage = stageCode;
+        nextStatus = 'REJECTED';
+        subDecision = 'REJECT';
+      } else {
+        nextStage = 'PHASE1_COMPLETED';
+        nextStatus = 'COMPLETED';
+        subDecision = 'APPROVE';
+      }
     } else {
       const forwardMap: Partial<Record<ActionablePhase1StageCode, WorkflowStageCode>> = {
         EVALUATION_PRIORITIZATION: 'OPERATIONAL_COMPLIANCE',
@@ -395,7 +415,7 @@ export const handlers = [
         nextStage = 'DOCUMENT_COMPLETION';
         nextStatus = 'RETURNED';
         subDecision = 'RETURN';
-        returnTargetStage = 'DOCUMENT_COMPLETION';
+        returnTargetStage = stageCode;
         returnSummary = finalOpinion;
       } else {
         nextStage = stageCode;

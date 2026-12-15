@@ -2,7 +2,15 @@ import { MessageOutlined, SafetyOutlined, WalletOutlined } from '@ant-design/ico
 import { useTranslation } from 'react-i18next';
 import { SignatureStamp } from '@/features/auth';
 import type { NeedRequestDossier } from '../schemas/needRequestSchemas';
-import { formatRial, rialToPersianWords, toFaDigits } from '../utils/needRequestFormatters';
+import {
+  formatRial,
+  formatUsdAmount,
+  getStageMeta,
+  rialToPersianWords,
+  sumItemsCostUsd,
+  toFaDigits,
+} from '../utils/needRequestFormatters';
+import { getSubmissionFinalOpinion } from '../utils/stageSubmissionDisplay';
 
 export interface DeskInsightsRailProps {
   dossier: NeedRequestDossier;
@@ -14,11 +22,19 @@ const ANNUAL_CREDIT_MILLION_RIAL = 2_400_000;
 export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
   const { t } = useTranslation('common');
   const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
+  const costUsd = sumItemsCostUsd(dossier.items);
   const sharePct =
     ANNUAL_CREDIT_MILLION_RIAL > 0 ? (millionRial / ANNUAL_CREDIT_MILLION_RIAL) * 100 : 0;
   const approvedSignatures = dossier.submissions.filter(
     (s) => s.decision === 'APPROVE' || s.decision === 'SUBMIT',
   ).length;
+  const opinionEntries = dossier.submissions
+    .map((sub) => {
+      const opinion = getSubmissionFinalOpinion(sub);
+      if (!opinion) return null;
+      return { sub, opinion, stageTitle: getStageMeta(sub.stage).short };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry != null);
   const lastSubmission = dossier.submissions[dossier.submissions.length - 1];
 
   const fmtNum = (n: number | string) => (isFa ? toFaDigits(n) : String(n));
@@ -26,7 +42,6 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
 
   return (
     <aside className="grid gap-4 xl:sticky xl:top-[88px]">
-      {/* Financial Estimate */}
       <section className="sokan-card">
         <div className="sokan-card-header">
           <h3 className="m-0 flex items-center gap-2 text-[15px] font-medium text-text-primary">
@@ -41,6 +56,14 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
               {t('cartable.millionRialShort')}
             </small>
           </div>
+          {costUsd > 0 ? (
+            <div className="mt-1 text-[18px] font-semibold tabular-nums text-text-secondary">
+              {formatUsdAmount(costUsd, isFa)}
+              <small className="ms-1.5 text-[12px] font-normal text-text-muted">
+                {t('cartable.usdShort')}
+              </small>
+            </div>
+          ) : null}
           <p className="mt-1 mb-0 text-[12.5px] leading-[1.85] text-text-muted">
             {rialToPersianWords(dossier.estimatedCostRial)}
           </p>
@@ -62,7 +85,6 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
         </div>
       </section>
 
-      {/* Separation of Duties */}
       <section className="sokan-card">
         <div className="sokan-card-header">
           <h3 className="m-0 flex items-center gap-2 text-[15px] font-medium text-text-primary">
@@ -85,10 +107,33 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
             <span className="text-text-muted">{t('desk.sodDuplicateLabel')}</span>
             <span className="sokan-pill sokan-pill--ok">{t('desk.sodNoDuplicate')}</span>
           </div>
+          <div className="my-3 h-px bg-border-subtle" />
+          <div className="mb-2 text-[12px] font-medium text-text-muted">
+            {t('desk.sodOpinionsTitle')}
+          </div>
+          {opinionEntries.length > 0 ? (
+            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+              {opinionEntries.map(({ sub, opinion, stageTitle }) => (
+                <li
+                  key={sub.id}
+                  className="rounded-[10px] border border-border-subtle bg-bg-subtle px-2.5 py-2"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11.5px] text-text-muted">
+                    <span className="font-medium text-text-secondary">{stageTitle}</span>
+                    <span>{sub.actor.fullName}</span>
+                  </div>
+                  <p className="mt-1 mb-0 text-[12.5px] leading-[1.7] text-text-primary">
+                    {opinion}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className="text-[12.5px] text-text-muted">{t('desk.sodOpinionsEmpty')}</span>
+          )}
         </div>
       </section>
 
-      {/* Latest Event */}
       <section className="sokan-card">
         <div className="sokan-card-header">
           <h3 className="m-0 flex items-center gap-2 text-[15px] font-medium text-text-primary">
@@ -111,7 +156,9 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
                   {lastSubmission.actor.fullName}
                 </b>
                 <small className="mt-0.5 block text-[12px] text-text-muted">
-                  {lastSubmission.returnSummary || lastSubmission.actor.roleLabel}
+                  {getSubmissionFinalOpinion(lastSubmission) ||
+                    lastSubmission.returnSummary ||
+                    lastSubmission.actor.roleLabel}
                 </small>
                 <small className="mt-1 block text-[11.5px] text-text-muted">
                   {lastSubmission.signedAt}

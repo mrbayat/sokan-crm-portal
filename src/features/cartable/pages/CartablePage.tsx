@@ -24,6 +24,7 @@ import { MOCK_SOKAN_USERS, sessionQueryOptions } from '@/features/auth';
 import {
   canUserActOnDossier,
   formatRial,
+  formatUsdAmount,
   getStageMeta,
   isDossierInUserApprovedTab,
   isDossierInUserReturnedTab,
@@ -32,6 +33,7 @@ import {
   needRequestsListQueryOptions,
   PrintPreviewModal,
   rialToPersianWords,
+  sumItemsCostUsd,
   TODAY_JALALI,
   toFaDigits,
   URGENCY_LABELS,
@@ -472,6 +474,7 @@ export function CartablePage() {
                 const statusPill = getListStatusPill(dossier, isFa);
                 const canAct = canUserActOnDossier(dossier, user).allowed;
                 const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
+                const costUsd = sumItemsCostUsd(dossier.items);
                 const stageNumDisplay = isFa
                   ? toFaDigits(Math.min(stageMeta.num, 9))
                   : Math.min(stageMeta.num, 9);
@@ -518,7 +521,18 @@ export function CartablePage() {
                           title={t('cartable.factRegisteredAt')}
                         >
                           <ClockCircleOutlined className="text-[11px]" aria-hidden />
+                          <span>{t('cartable.chipRegisteredAt')}</span>
                           <span dir="ltr">{formatCalendarDate(dossier.registeredAt, locale)}</span>
+                        </span>
+                        <span
+                          className="inline-flex items-center gap-1 rounded-[8px] bg-chip px-2 text-[12px] leading-[24px] text-text-secondary"
+                          title={t('cartable.factStageEnteredAt')}
+                        >
+                          <InboxOutlined className="text-[11px]" aria-hidden />
+                          <span>{t('cartable.chipStageEnteredAt')}</span>
+                          <span dir="ltr">
+                            {formatCalendarDate(dossier.stageEnteredAt, locale)}
+                          </span>
                         </span>
                         {dossier.requiresJahadVerification ? (
                           <span className="inline-flex items-center gap-1 rounded-[8px] bg-purple-soft px-2 text-[12px] leading-[24px] text-purple">
@@ -543,10 +557,17 @@ export function CartablePage() {
                         </span>
                       </span>
                       <StageProgressSegments dossier={dossier} />
-                      <span className="text-[12px] tabular-nums text-text-muted">
-                        {dossier.estimatedCostRial > 0
-                          ? `${fmtMoney(millionRial)} ${t('cartable.millionRialShort')}`
-                          : t('cartable.unspecified')}
+                      <span className="flex flex-col items-end gap-0.5 text-[12px] tabular-nums text-text-muted">
+                        <span>
+                          {dossier.estimatedCostRial > 0
+                            ? `${fmtMoney(millionRial)} ${t('cartable.millionRialShort')}`
+                            : t('cartable.unspecified')}
+                        </span>
+                        {costUsd > 0 ? (
+                          <span>
+                            {formatUsdAmount(costUsd, isFa)} {t('cartable.usdShort')}
+                          </span>
+                        ) : null}
                       </span>
                       {canAct ? (
                         <button

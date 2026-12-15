@@ -4,7 +4,7 @@ import { Fragment, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { SignatureStamp } from '@/features/auth';
-import type { NeedRequestDossier, StageSubmission } from '../schemas/needRequestSchemas';
+import type { NeedRequestDossier } from '../schemas/needRequestSchemas';
 import {
   formatRial,
   getJalaliIntervalInfo,
@@ -17,25 +17,12 @@ import {
   TODAY_JALALI,
   toFaDigits,
 } from '../utils/needRequestFormatters';
+import { getSubmissionFinalOpinion } from '../utils/stageSubmissionDisplay';
 
 interface PrintPreviewModalProps {
   open: boolean;
   dossier: NeedRequestDossier;
   onClose: () => void;
-}
-
-function getSubmissionFinalOpinion(sub: StageSubmission): string | undefined {
-  const fromEval = sub.evaluationData?.finalOpinion?.trim();
-  if (fromEval) return fromEval;
-
-  const fromPayload =
-    sub.payload.finalOpinion?.trim() ||
-    sub.payload['نظریه نهایی']?.trim() ||
-    sub.payload['نظریه نهایی / جمع‌بندی کارشناس']?.trim();
-  if (fromPayload) return fromPayload;
-
-  const fromReturn = sub.returnSummary?.trim();
-  return fromReturn || undefined;
 }
 
 function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {

@@ -14,11 +14,13 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import {
   formatRial,
+  formatUsdAmount,
   getStageMeta,
   isTerminalStage,
   needRequestsListQueryOptions,
   PURCHASE_TYPE_LABELS,
   rialToPersianWords,
+  sumItemsCostUsd,
   toFaDigits,
   type NeedRequestDossier,
 } from '@/features/need-requests';
@@ -62,6 +64,10 @@ export function NeedRequestsDatabasePage() {
     () => allRows.reduce((sum, r) => sum + r.estimatedCostRial, 0),
     [allRows],
   );
+  const totalCostUsd = useMemo(
+    () => allRows.reduce((sum, r) => sum + sumItemsCostUsd(r.items), 0),
+    [allRows],
+  );
   const attentionCount = useMemo(
     () => allRows.filter((r) => r.status === 'RETURNED' || r.reviewDeadline.isOverdue).length,
     [allRows],
@@ -89,9 +95,11 @@ export function NeedRequestsDatabasePage() {
       'Title',
       'Unit',
       'RegisteredAt',
+      'StageEnteredAt',
       'PurchaseType',
       'Stage',
       'AmountRial',
+      'AmountUsd',
     ];
     const lines = filtered.map((r) =>
       [
@@ -99,9 +107,11 @@ export function NeedRequestsDatabasePage() {
         `"${r.title.replace(/"/g, '""')}"`,
         `"${r.applicantUnitId.replace(/"/g, '""')}"`,
         formatCalendarDate(r.registeredAt, locale),
+        formatCalendarDate(r.stageEnteredAt, locale),
         r.purchaseType,
         `"${getStageMeta(r.currentStage).title}"`,
         r.estimatedCostRial,
+        sumItemsCostUsd(r.items),
       ].join(','),
     );
     const csv = `\uFEFF${[header.join(','), ...lines].join('\n')}`;
@@ -164,6 +174,14 @@ export function NeedRequestsDatabasePage() {
               {t('cartable.millionRialShort')}
             </small>
           </div>
+          {totalCostUsd > 0 ? (
+            <div className="mt-1 text-[14px] font-semibold tabular-nums text-text-secondary">
+              {formatUsdAmount(totalCostUsd, isFa)}{' '}
+              <small className="text-[12px] font-normal text-text-muted">
+                {t('cartable.usdShort')}
+              </small>
+            </div>
+          ) : null}
           <div className="mt-1 line-clamp-1 text-[12px] text-text-muted">
             {rialToPersianWords(totalCostRial)}
           </div>
@@ -212,9 +230,11 @@ export function NeedRequestsDatabasePage() {
                   <th>{t('database.colTitle')}</th>
                   <th>{t('database.colUnit')}</th>
                   <th>{t('database.colRegisteredAt')}</th>
+                  <th>{t('database.colStageEnteredAt')}</th>
                   <th>{t('database.colPurchaseType')}</th>
                   <th>{t('database.colStage')}</th>
                   <th>{t('database.colAmount')}</th>
+                  <th>{t('database.colAmountUsd')}</th>
                   <th>{t('database.colStatus')}</th>
                   <th />
                 </tr>
@@ -223,6 +243,7 @@ export function NeedRequestsDatabasePage() {
                 {filtered.length > 0 ? (
                   filtered.map((row) => {
                     const pill = getStatusPill(row, isFa);
+                    const costUsd = sumItemsCostUsd(row.items);
                     return (
                       <tr key={row.id}>
                         <td>
@@ -237,6 +258,12 @@ export function NeedRequestsDatabasePage() {
                           dir="ltr"
                         >
                           {formatCalendarDate(row.registeredAt, locale)}
+                        </td>
+                        <td
+                          className="whitespace-nowrap tabular-nums text-text-secondary"
+                          dir="ltr"
+                        >
+                          {formatCalendarDate(row.stageEnteredAt, locale)}
                         </td>
                         <td>
                           <span
@@ -257,6 +284,9 @@ export function NeedRequestsDatabasePage() {
                             ? fmtMoney(Math.round(row.estimatedCostRial / 1_000_000))
                             : '—'}
                         </td>
+                        <td className="whitespace-nowrap font-semibold tabular-nums text-text-primary">
+                          {costUsd > 0 ? formatUsdAmount(costUsd, isFa) : '—'}
+                        </td>
                         <td>
                           <span className={`sokan-pill ${pill.cls}`}>{pill.label}</span>
                         </td>
@@ -275,7 +305,7 @@ export function NeedRequestsDatabasePage() {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={9} className="py-12 text-center text-text-muted">
+                    <td colSpan={11} className="py-12 text-center text-text-muted">
                       {t('database.empty')}
                     </td>
                   </tr>

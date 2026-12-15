@@ -45,12 +45,14 @@ import {
   DOCUMENT_TYPE_OPTIONS,
   formatFileSize,
   formatRial,
+  formatUsdAmount,
   getJalaliIntervalInfo,
   getStageMeta,
   isTerminalStage,
   ITEM_UNIT_OPTIONS,
   PURCHASE_TYPE_LABELS,
   STAGE_MAP,
+  sumItemsCostUsd,
   toFaDigits,
   URGENCY_LABELS,
 } from '../utils/needRequestFormatters';
@@ -193,6 +195,7 @@ export function NeedRequestDecisionPage() {
   const statusPill = getStatusPill(dossier, isFa);
   const clampedStageNum = Math.min(Math.max(stageMeta.num, 1), 9);
   const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
+  const costUsd = sumItemsCostUsd(dossier.items);
   const latestReturn = [...dossier.submissions]
     .reverse()
     .find((s) => s.decision === 'RETURN' && s.returnSummary);
@@ -596,9 +599,16 @@ export function NeedRequestDecisionPage() {
                   <DollarOutlined aria-hidden />
                   <span>{t('desk.estimateLabel')}</span>
                 </small>
-                <b className="text-[13.5px] font-semibold tabular-nums text-text-primary">
-                  {dossier.estimatedCostRial > 0 ? fmtMoney(millionRial) : '—'}
+                <b className="block text-[13.5px] font-semibold tabular-nums text-text-primary">
+                  {dossier.estimatedCostRial > 0
+                    ? `${fmtMoney(millionRial)} ${t('cartable.millionRialShort')}`
+                    : '—'}
                 </b>
+                {costUsd > 0 ? (
+                  <span className="mt-0.5 block text-[12px] font-medium tabular-nums text-text-secondary">
+                    {formatUsdAmount(costUsd, isFa)} {t('cartable.usdShort')}
+                  </span>
+                ) : null}
               </div>
               <div>
                 <small className="mb-0.5 flex items-center gap-1.5 text-[11.5px] text-text-muted">
@@ -679,7 +689,10 @@ export function NeedRequestDecisionPage() {
             </div>
 
             <div className="sokan-card-body">
-              {dossier.status === 'RETURNED' && latestReturn ? (
+              {latestReturn &&
+              (dossier.status === 'RETURNED' ||
+                latestReturn.returnTargetStage === dossier.currentStage ||
+                latestReturn.stage === dossier.currentStage) ? (
                 <div className="sokan-note sokan-note--warn mb-4">
                   <RollbackOutlined className="mt-1 shrink-0" aria-hidden />
                   <div className="min-w-0 flex-1">
