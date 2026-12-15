@@ -92,7 +92,7 @@ export function withLiveReviewDeadline<
       stageEnteredAt: dossier.stageEnteredAt,
       status: dossier.status,
       currentStage: dossier.currentStage,
-      now,
+      ...(now !== undefined ? { now } : {}),
     }),
   };
 }
