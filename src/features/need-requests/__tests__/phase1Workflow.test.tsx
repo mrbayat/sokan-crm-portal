@@ -68,7 +68,10 @@ describe('Phase 1 v2.2.0 schema & structure rules', () => {
       if (code === 'DOCUMENT_COMPLETION') {
         expect(cfg.hasFileUpload).toBe(true);
         expect(cfg.hasCommonFinalSection).toBe(false);
-        expect(cfg.fields).toHaveLength(2);
+        expect(cfg.fields).toHaveLength(6);
+        expect(
+          cfg.fields.filter((f) => Array.isArray(f.name) && f.name[0] === 'answers'),
+        ).toHaveLength(4);
       } else {
         expect(cfg.hasFileUpload).toBe(false);
         expect(cfg.hasCommonFinalSection).toBe(true);
@@ -111,8 +114,20 @@ describe('Phase 1 v2.2.0 schema & structure rules', () => {
     expect(missingJustification.success).toBe(false);
   });
 
-  it('allows empty optional stage 7 submission and validates stage 6 operationsFinalDecision', () => {
-    expect(stage7InputSchema.safeParse({ attachments: [], lockVersion: 1 }).success).toBe(true);
+  it('requires stage 7 docs questions and validates stage 6 operationsFinalDecision', () => {
+    expect(stage7InputSchema.safeParse({ attachments: [], lockVersion: 1 }).success).toBe(false);
+    expect(
+      stage7InputSchema.safeParse({
+        answers: {
+          docsQ1: 'توضیح تحقیقاتی نبودن',
+          docsQ2: 'اعتبارات سالیانه و پنج‌ساله',
+          docsQ3: 'اقدامات زیرساختی',
+          docsQ4: 'پشتیبانی دوره عمر',
+        },
+        attachments: [],
+        lockVersion: 1,
+      }).success,
+    ).toBe(true);
     expect(
       stage6InputSchema.safeParse({
         complianceApprovalResult: 'APPROVED',
@@ -130,6 +145,14 @@ describe('Phase 1 v2.2.0 schema & structure rules', () => {
     const q = StageQuestionsService.getQuestionsForStage('EVALUATION_PRIORITIZATION');
     expect(q).toHaveLength(4);
     expect(q[0]?.questionText).toContain('بدنه سازمان');
+  });
+
+  it('loads verbatim stage 7 document completion questions', () => {
+    const q = StageQuestionsService.getQuestionsForStage('DOCUMENT_COMPLETION');
+    expect(q).toHaveLength(4);
+    expect(q[0]?.questionCode).toBe('docsQ1');
+    expect(q[0]?.questionText).toContain('پیوست فنی');
+    expect(q[3]?.questionText).toContain('پشتیبانی دوره عمر');
   });
 });
 
@@ -267,12 +290,18 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
     expect(data.status).toBe('APPROVED');
     lock = data.lockVersion;
 
-    // Stage 7 (requester) -> optional notes + attachments
+    // Stage 7 (requester) -> required docsQs + optional notes/attachments
     await loginAs('ROLE_APPLICANT_UNIT');
     res = await fetch('/api/v1/need-requests/d-101/stages/document-completion', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        answers: {
+          docsQ1: 'محصول تحقیقاتی نیست و نمونه با پیوست فنی منطبق است.',
+          docsQ2: 'اعتبار سالیانه و پنج‌ساله با مبلغ مورد نیاز منطبق است.',
+          docsQ3: 'زیرساخت و تسهیلات لازم پیش‌بینی و اجرا شده است.',
+          docsQ4: 'آموزش، گارانتی و قطعات یدکی در قرارداد پشتیبانی می‌شود.',
+        },
         supplementaryNotes: 'مدارک تکمیلی پیوست شد.',
         attachments: [
           {
@@ -292,6 +321,10 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
     data = (await res.json()) as typeof data;
     expect(data.currentStage).toBe('TECHNICAL_LIAISON_REVIEW');
     expect(data.status).toBe('IN_PROGRESS');
+    const stage7Sub = (
+      data.submissions as { stage: string; questionAnswers?: { questionCode: string }[] }[]
+    ).find((s) => s.stage === 'DOCUMENT_COMPLETION');
+    expect(stage7Sub?.questionAnswers).toHaveLength(4);
     lock = data.lockVersion;
 
     // Stage 8 (support) -> PHASE1_COMPLETED
@@ -669,7 +702,7 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
     ).toBeInTheDocument();
   });
 
-  it('keeps Stage 7 DOCUMENT_COMPLETION free of Decision Cards', async () => {
+  it('keeps Stage 7 DOCUMENT_COMPLETION free of Decision Cards and shows docs questions', async () => {
     const applicant = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_APPLICANT_UNIT')!;
     server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(applicant)));
 
@@ -680,7 +713,13 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
       { locale: 'fa', initialEntries: ['/need-requests/d-103'] },
     );
 
-    expect(await screen.findByText('توضیحات تکمیلی یگان متقاضی')).toBeInTheDocument();
+    expect(await screen.findByText('پرسش‌های تکمیل مدارک و مستندات')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'توضیح تحقیقاتی نبودن محصول و تطابق نمونه اولیه ساخته‌شده با پیوست فنی محصول مورد درخواست؟',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('توضیحات تکمیلی یگان متقاضی')).toBeInTheDocument();
     expect(screen.queryByText('نظریه نهایی و تصمیم این واحد')).toBeNull();
     expect(screen.queryByRole('radiogroup')).toBeNull();
   });

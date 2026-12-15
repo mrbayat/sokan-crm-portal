@@ -531,6 +531,11 @@
       }
     },
     "step7": {
+      "sectionQuestions": "Document Completion & Supporting Evidence Questions",
+      "docsQ1": "Explain that the product is non-research and that the built prototype matches the requested technical annex?",
+      "docsQ2": "What annual/five-year budgeted credits are planned, and how do they align with the credit needed for the requested product?",
+      "docsQ3": "What actions have been taken regarding facilities and infrastructure for the required product?",
+      "docsQ4": "What lifecycle support is planned? (training, operating docs, maintenance & repair, warranty, spare parts, and other services)",
       "sectionTitle": "Document Completion by Applicant Unit",
       "supplementaryNotes": "Applicant Unit Supplementary Notes",
       "attachments": "Upload Supplementary Documents (multiple allowed)",

@@ -204,8 +204,14 @@ export const stage6InputSchema = z.object({
 });
 export type Stage6Input = z.infer<typeof stage6InputSchema>;
 
-/** Stage 7: DOCUMENT_COMPLETION (2 optional fields ONLY — NO finalOpinion, NO actionResult) */
+/** Stage 7: DOCUMENT_COMPLETION (4 required docsQs + optional notes/files — NO finalOpinion, NO actionResult) */
 export const stage7InputSchema = z.object({
+  answers: z.object({
+    docsQ1: requiredText,
+    docsQ2: requiredText,
+    docsQ3: requiredText,
+    docsQ4: requiredText,
+  }),
   supplementaryNotes: z.string().trim().max(4000).optional(),
   attachments: z.array(needRequestAttachmentSchema).default([]),
   lockVersion: z.number().int().min(1),
@@ -670,6 +676,34 @@ export const STAGE_FORM_CONFIGS: Record<ActionablePhase1StageCode, StageFormConf
     hasCommonFinalSection: false,
     hasFileUpload: true,
     fields: [
+      {
+        name: ['answers', 'docsQ1'],
+        labelKey: 'phase1.step7.docsQ1',
+        sectionKey: 'phase1.step7.sectionQuestions',
+        control: 'textarea',
+        required: true,
+      },
+      {
+        name: ['answers', 'docsQ2'],
+        labelKey: 'phase1.step7.docsQ2',
+        sectionKey: 'phase1.step7.sectionQuestions',
+        control: 'textarea',
+        required: true,
+      },
+      {
+        name: ['answers', 'docsQ3'],
+        labelKey: 'phase1.step7.docsQ3',
+        sectionKey: 'phase1.step7.sectionQuestions',
+        control: 'textarea',
+        required: true,
+      },
+      {
+        name: ['answers', 'docsQ4'],
+        labelKey: 'phase1.step7.docsQ4',
+        sectionKey: 'phase1.step7.sectionQuestions',
+        control: 'textarea',
+        required: true,
+      },
       {
         name: 'supplementaryNotes',
         labelKey: 'phase1.step7.supplementaryNotes',
