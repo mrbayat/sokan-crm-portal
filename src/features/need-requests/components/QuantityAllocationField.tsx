@@ -1,14 +1,20 @@
 import { CopyOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import { Button, Input, InputNumber, Progress, theme } from 'antd';
+import { Button, InputNumber, Progress, Select, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { AllocationRow } from '../schemas/stageWorkflowSchemas';
 import { normalizeDigits, toFaDigits } from '../utils/needRequestFormatters';
+
+export interface LocationOption {
+  value: string;
+  label: string;
+}
 
 interface QuantityAllocationFieldProps {
   value?: AllocationRow[] | undefined;
   onChange?: (rows: AllocationRow[]) => void;
   targetQuantity?: number | undefined;
   testIdPrefix?: string | undefined;
+  locationOptions?: LocationOption[] | undefined;
   onCopyFromSource?: (() => void) | undefined;
   copyFromSourceDisabled?: boolean | undefined;
   copyFromSourceLabel?: string | undefined;
@@ -19,6 +25,7 @@ export function QuantityAllocationField({
   onChange,
   targetQuantity,
   testIdPrefix,
+  locationOptions = [],
   onCopyFromSource,
   copyFromSourceDisabled = false,
   copyFromSourceLabel,
@@ -181,13 +188,18 @@ export function QuantityAllocationField({
                 />
               </div>
               <div className="col-span-7">
-                <Input
+                <Select
                   disabled={!hasTarget}
-                  value={row.location}
+                  showSearch
+                  optionFilterProp="label"
+                  className="w-full"
+                  value={row.location || undefined}
                   aria-label={`${t('phase1.step3.colLocation')} ${idx + 1}`}
                   data-testid={testIdPrefix ? `${testIdPrefix}-loc-${idx}` : undefined}
                   placeholder={t('phase1.step3.locationPlaceholder')}
-                  onChange={(e) => updateRow(idx, { location: e.target.value })}
+                  options={locationOptions}
+                  onChange={(loc) => updateRow(idx, { location: loc ?? '' })}
+                  allowClear
                 />
               </div>
               <div className="col-span-1 flex justify-end">

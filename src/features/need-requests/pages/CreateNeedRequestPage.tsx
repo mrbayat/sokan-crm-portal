@@ -66,7 +66,7 @@ interface WizardFormValues {
   requestDomainId: string;
   urgency: 'URGENT' | 'IMPORTANT' | 'NORMAL';
   purchaseType: 'DOMESTIC' | 'FOREIGN';
-  domesticSupplierType?: 'INDUSTRY' | 'PRIVATE_COMPANY' | null | undefined;
+  domesticSupplierType: 'INDUSTRY' | 'PRIVATE_COMPANY';
   discoveryChannel: 'INDUSTRY' | 'KNOWLEDGE_BASED' | 'EXHIBITION' | 'EXPERT_REVIEW' | 'OTHER';
   requiredDate: string;
   targetUtilizationLocation: string[];
@@ -235,7 +235,7 @@ export function CreateNeedRequestPage() {
       requestDomainId: values.requestDomainId,
       urgency: values.urgency,
       purchaseType: values.purchaseType,
-      domesticSupplierType: values.domesticSupplierType ?? null,
+      domesticSupplierType: values.domesticSupplierType,
       discoveryChannel: values.discoveryChannel,
       requiredDate: values.requiredDate,
       targetUtilizationLocation: Array.isArray(values.targetUtilizationLocation)
@@ -489,9 +489,12 @@ export function CreateNeedRequestPage() {
                     />
                   </Form.Item>
 
-                  <Form.Item name="domesticSupplierType" label="نوع تأمین‌کننده داخلی">
+                  <Form.Item
+                    name="domesticSupplierType"
+                    label="نوع تأمین‌کننده داخلی"
+                    rules={[{ required: true, message: t('validation.required') }]}
+                  >
                     <Select
-                      allowClear
                       options={[
                         { value: 'INDUSTRY', label: 'صنعت' },
                         { value: 'PRIVATE_COMPANY', label: 'شرکت خصوصی' },
@@ -819,7 +822,7 @@ export function CreateNeedRequestPage() {
                         فایل‌های پیوست را اینجا بکشید و رها کنید یا کلیک کنید
                       </p>
                       <p className="ant-upload-hint">
-                        فرمت‌های مجاز: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG (حداکثر ۲۰ مگابایت)
+                        فرمت‌های مجاز: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG (حداکثر ۲۰ مگابایت)
                       </p>
                     </Upload.Dragger>
 

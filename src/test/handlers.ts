@@ -169,7 +169,7 @@ export const handlers = [
     const seq = nextRecordSeq++;
     const trackingCode = buildTrackingCode({
       purchaseType: input.purchaseType,
-      domesticSupplierType: input.domesticSupplierType ?? null,
+      domesticSupplierType: input.domesticSupplierType,
       requestDomainId: input.requestDomainId,
       seqNumber: seq,
     });
@@ -187,7 +187,7 @@ export const handlers = [
       applicantUnitId: input.applicantUnitId,
       requestDomainId: input.requestDomainId,
       purchaseType: input.purchaseType,
-      domesticSupplierType: input.domesticSupplierType ?? null,
+      domesticSupplierType: input.domesticSupplierType,
       discoveryChannel: input.discoveryChannel,
       discoveryNotes: input.discoveryNotes ?? null,
       targetUtilizationLocation: input.targetUtilizationLocation,

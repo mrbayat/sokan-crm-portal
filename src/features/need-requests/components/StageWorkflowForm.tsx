@@ -9,12 +9,16 @@ import {
 import { Alert, App, Button, Form, Input, InputNumber, Select, theme, Upload } from 'antd';
 import type { UploadProps } from 'antd';
 import type { NamePath } from 'antd/es/form/interface';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isDeputyRole, type AuthUser } from '@/features/auth';
 import { isHttpError } from '@/shared/api/problemDetails';
 import { applyProblemDetailsToAntdForm } from '@/shared/forms/antdZod';
-import { useSubmitStageActionMutation } from '../api/needRequestApi';
+import {
+  needRequestLookupsQueryOptions,
+  useSubmitStageActionMutation,
+} from '../api/needRequestApi';
 import type { NeedRequestAttachment, NeedRequestDossier } from '../schemas/needRequestSchemas';
 import {
   STAGE_FORM_CONFIGS,
@@ -72,6 +76,14 @@ export function StageWorkflowForm({
   const [formError, setFormError] = useState<{ status?: number; text: string } | null>(null);
 
   const mutation = useSubmitStageActionMutation(dossier.id, stageCode);
+  const lookupsQuery = useQuery({
+    ...needRequestLookupsQueryOptions,
+    enabled: stageCode === 'OPERATIONAL_COMPLIANCE',
+  });
+  const provinceOptions = (lookupsQuery.data?.provinces ?? []).map((p) => ({
+    value: p.id,
+    label: p.label,
+  }));
   const config = STAGE_FORM_CONFIGS[stageCode];
   const resolveFieldLabel = (field: StageFieldDef): string => {
     if (field.name === 'finalOpinion' && isDeputyRole(user.roleCode)) {
@@ -432,6 +444,7 @@ export function StageWorkflowForm({
         <QuantityAllocationField
           targetQuantity={watchedRequiredQuantity}
           testIdPrefix={typeof field.name === 'string' ? field.name : undefined}
+          locationOptions={provinceOptions}
           {...(isUtilization
             ? {
                 onCopyFromSource: handleCopyDepotToUtilization,

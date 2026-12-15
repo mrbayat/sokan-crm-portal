@@ -432,7 +432,7 @@
       "colQuantity": "Quantity",
       "colLocation": "Location",
       "quantityPlaceholder": "e.g. 10",
-      "locationPlaceholder": "e.g. Kerman",
+      "locationPlaceholder": "Select province",
       "addRow": "Add Row",
       "removeRow": "Remove Row",
       "allocationSumStatus": "Total: {{sum}} of {{target}}",

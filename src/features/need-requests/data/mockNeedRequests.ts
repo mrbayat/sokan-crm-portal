@@ -29,6 +29,13 @@ export const MOCK_NEED_REQUEST_LOOKUPS: NeedRequestLookups = {
     'پایگاه دریایی بندرعباس',
     'پایگاه دریایی جاسک',
   ],
+  provinces: [
+    { id: 'تهران', label: 'تهران' },
+    { id: 'کرمان', label: 'کرمان' },
+    { id: 'شیراز', label: 'شیراز' },
+    { id: 'بندرعباس', label: 'بندرعباس' },
+    { id: 'جاسک', label: 'جاسک' },
+  ],
 };
 
 function toActorSnapshot(userId: string) {

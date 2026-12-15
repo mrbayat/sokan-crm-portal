@@ -180,18 +180,13 @@ const DOMAIN_CODE_MAP: Record<string, string> = {
 
 export function buildTrackingCode(params: {
   purchaseType: PurchaseType;
-  domesticSupplierType?: DomesticSupplierType | null | undefined;
+  domesticSupplierType: DomesticSupplierType;
   requestDomainId: string;
   seqNumber: number;
   jalaliYear?: number;
 }): string {
   const pCode = params.purchaseType === 'FOREIGN' ? 'FOR' : 'DOM';
-  const sCode =
-    params.domesticSupplierType === 'PRIVATE_COMPANY'
-      ? 'PRV'
-      : params.domesticSupplierType === 'INDUSTRY'
-        ? 'IND'
-        : 'NA';
+  const sCode = params.domesticSupplierType === 'PRIVATE_COMPANY' ? 'PRV' : 'IND';
   const yy = String(params.jalaliYear ?? TODAY_JALALI.y).slice(-2);
   const dCode = DOMAIN_CODE_MAP[params.requestDomainId] ?? 'D01';
   return `${pCode}-${sCode}-${yy}-${dCode}-${String(params.seqNumber).padStart(6, '0')}`;

@@ -169,7 +169,7 @@ export const createNeedRequestSchema = z.object({
   requestDomainId: z.string().min(1, 'validation.required'),
   urgency: urgencySchema,
   purchaseType: purchaseTypeSchema,
-  domesticSupplierType: domesticSupplierTypeSchema.nullable().optional(),
+  domesticSupplierType: domesticSupplierTypeSchema,
   discoveryChannel: discoveryChannelSchema,
   requiredDate: z.string().min(1, 'validation.required'),
   targetUtilizationLocation: z.string().trim().min(1, 'validation.required').max(500),
@@ -212,7 +212,7 @@ export const needRequestDossierSchema = z.object({
   applicantUnitId: z.string(),
   requestDomainId: z.string(),
   purchaseType: purchaseTypeSchema,
-  domesticSupplierType: domesticSupplierTypeSchema.nullable(),
+  domesticSupplierType: domesticSupplierTypeSchema,
   discoveryChannel: discoveryChannelSchema,
   discoveryNotes: z.string().nullable(),
   targetUtilizationLocation: z.string(),
@@ -244,6 +244,7 @@ export const needRequestLookupsSchema = z.object({
   applicantUnits: z.array(z.object({ id: z.string(), label: z.string() })),
   requestDomains: z.array(z.object({ id: z.string(), code: z.string(), label: z.string() })),
   utilizationLocations: z.array(z.string()),
+  provinces: z.array(z.object({ id: z.string(), label: z.string() })),
 });
 export type NeedRequestLookups = z.infer<typeof needRequestLookupsSchema>;
 

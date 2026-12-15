@@ -432,7 +432,7 @@
       "colQuantity": "تعداد",
       "colLocation": "مکان",
       "quantityPlaceholder": "مثلاً ۱۰",
-      "locationPlaceholder": "مثلاً کرمان",
+      "locationPlaceholder": "انتخاب استان",
       "addRow": "افزودن ردیف",
       "removeRow": "حذف ردیف",
       "allocationSumStatus": "جمع: {{sum}} از {{target}}",
