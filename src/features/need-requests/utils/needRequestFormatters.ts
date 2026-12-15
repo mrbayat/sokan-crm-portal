@@ -353,6 +353,43 @@ export function isDossierRelatedToUser(
   return STAGE_MAP[dossier.currentStage]?.role === user.roleCode;
 }
 
+type CartableHistoryDecision = 'APPROVE' | 'RETURN' | 'REJECT' | 'SUBMIT';
+
+export function userHasCartableDecision(
+  dossier: Pick<NeedRequestDossier, 'submissions'>,
+  user: AuthUser | null | undefined,
+  decisions: ReadonlyArray<CartableHistoryDecision>,
+): boolean {
+  if (!user) return false;
+  return dossier.submissions.some(
+    (s) => s.actor.userId === user.userId && decisions.includes(s.decision),
+  );
+}
+
+/** زبانه «تأییدشده»: یگان = وضعیت APPROVED واحد خود؛ سایر نقش‌ها = سابقه APPROVE خود کاربر */
+export function isDossierInUserApprovedTab(
+  dossier: Pick<NeedRequestDossier, 'status' | 'currentStage' | 'createdByUserId' | 'submissions'>,
+  user: AuthUser | null | undefined,
+): boolean {
+  if (!user || dossier.status === 'ARCHIVED') return false;
+  if (user.roleCode === 'ROLE_APPLICANT_UNIT') {
+    return isDossierRelatedToUser(dossier, user) && dossier.status === 'APPROVED';
+  }
+  return userHasCartableDecision(dossier, user, ['APPROVE']);
+}
+
+/** زبانه «برگشتی»: یگان = وضعیت RETURNED واحد خود؛ سایر نقش‌ها = سابقه RETURN خود کاربر */
+export function isDossierInUserReturnedTab(
+  dossier: Pick<NeedRequestDossier, 'status' | 'currentStage' | 'createdByUserId' | 'submissions'>,
+  user: AuthUser | null | undefined,
+): boolean {
+  if (!user || dossier.status === 'ARCHIVED') return false;
+  if (user.roleCode === 'ROLE_APPLICANT_UNIT') {
+    return isDossierRelatedToUser(dossier, user) && dossier.status === 'RETURNED';
+  }
+  return userHasCartableDecision(dossier, user, ['RETURN']);
+}
+
 export function canUserActOnDossier(
   dossier: Pick<NeedRequestDossier, 'currentStage' | 'createdByUserId'> &
     Partial<Pick<NeedRequestDossier, 'status'>>,

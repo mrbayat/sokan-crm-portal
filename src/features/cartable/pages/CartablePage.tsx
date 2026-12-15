@@ -25,6 +25,8 @@ import {
   canUserActOnDossier,
   formatRial,
   getStageMeta,
+  isDossierInUserApprovedTab,
+  isDossierInUserReturnedTab,
   isDossierRelatedToUser,
   isTerminalStage,
   needRequestsListQueryOptions,
@@ -139,12 +141,12 @@ export function CartablePage() {
     [activeDossiers, user],
   );
   const approvedList = useMemo(
-    () => relatedList.filter((d) => d.status === 'APPROVED'),
-    [relatedList],
+    () => activeDossiers.filter((d) => isDossierInUserApprovedTab(d, user)),
+    [activeDossiers, user],
   );
   const returnedList = useMemo(
-    () => relatedList.filter((d) => d.status === 'RETURNED'),
-    [relatedList],
+    () => activeDossiers.filter((d) => isDossierInUserReturnedTab(d, user)),
+    [activeDossiers, user],
   );
   const completedList = useMemo(
     () => relatedList.filter((d) => d.status === 'COMPLETED' || isTerminalStage(d.currentStage)),
@@ -169,15 +171,17 @@ export function CartablePage() {
 
   const filteredList = useMemo(() => {
     const base =
-      filter === 'all' || filter === 'related'
-        ? relatedList
-        : filter === 'awaitingMe'
-          ? mineList
-          : filter === 'approved'
-            ? approvedList
-            : filter === 'returned'
-              ? returnedList
-              : completedList;
+      filter === 'all'
+        ? activeDossiers
+        : filter === 'related'
+          ? relatedList
+          : filter === 'awaitingMe'
+            ? mineList
+            : filter === 'approved'
+              ? approvedList
+              : filter === 'returned'
+                ? returnedList
+                : completedList;
 
     const q = searchQuery.trim().toLowerCase();
     if (!q) return base;
@@ -187,7 +191,16 @@ export function CartablePage() {
         d.trackingCode.toLowerCase().includes(q) ||
         d.applicantUnitId.toLowerCase().includes(q),
     );
-  }, [approvedList, completedList, filter, mineList, relatedList, returnedList, searchQuery]);
+  }, [
+    activeDossiers,
+    approvedList,
+    completedList,
+    filter,
+    mineList,
+    relatedList,
+    returnedList,
+    searchQuery,
+  ]);
 
   const selectedDossier = useMemo(() => {
     if (selectedId) {
