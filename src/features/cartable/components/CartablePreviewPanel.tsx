@@ -1,4 +1,4 @@
-import { EditOutlined, EyeOutlined, PrinterOutlined, RollbackOutlined } from '@ant-design/icons';
+import { EditOutlined, EyeOutlined, PrinterOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import {
   formatRial,
@@ -9,6 +9,7 @@ import {
   toFaDigits,
   type NeedRequestDossier,
 } from '@/features/need-requests';
+import { ExpandableText } from '@/shared/components/ExpandableText';
 import { formatCalendarDate } from '@/shared/utils/date';
 import { DossierVerticalTimeline } from './CartableVisuals';
 
@@ -25,7 +26,7 @@ function getStatusPill(dossier: NeedRequestDossier, isFa: boolean): { cls: strin
     return { cls: 'sokan-pill--bad', label: isFa ? 'عدم تأیید' : 'Rejected' };
   }
   if (dossier.status === 'RETURNED') {
-    return { cls: 'sokan-pill--warn', label: isFa ? 'بازگشتی' : 'Returned' };
+    return { cls: 'sokan-pill--warn', label: isFa ? 'برگشتی' : 'Returned' };
   }
   if (dossier.reviewDeadline.isOverdue) {
     return { cls: 'sokan-pill--bad', label: isFa ? 'تأخیردار' : 'Overdue' };
@@ -71,22 +72,22 @@ export function CartablePreviewPanel({
     ? toFaDigits(Math.min(stageMeta.num, 9))
     : Math.min(stageMeta.num, 9);
   const isDocumentCompletion = dossier.currentStage === 'DOCUMENT_COMPLETION';
+  const isReturnedRegistration =
+    dossier.status === 'RETURNED' && dossier.currentStage === 'NEED_REGISTRATION';
   const actLabel =
-    canAct && isDocumentCompletion
-      ? t('needRequests.completeDocuments')
-      : canAct
-        ? t('needRequests.actOnDossier')
-        : t('needRequests.viewDossier');
+    canAct && isReturnedRegistration
+      ? t('needRequests.reviseRequest')
+      : canAct && isDocumentCompletion
+        ? t('needRequests.completeDocuments')
+        : canAct
+          ? t('needRequests.actOnDossier')
+          : t('needRequests.viewDossier');
   const actButtonClass =
-    canAct && isDocumentCompletion
+    canAct && (isDocumentCompletion || isReturnedRegistration)
       ? 'border-accent bg-accent text-white'
       : canAct
         ? 'border-brand bg-brand text-on-primary'
         : 'border-border-base bg-bg-surface text-text-primary hover:bg-chip';
-
-  const latestReturn = [...dossier.submissions]
-    .reverse()
-    .find((s) => s.decision === 'RETURN' && s.returnSummary);
 
   return (
     <aside
@@ -101,9 +102,11 @@ export function CartablePreviewPanel({
         <h2 className="mt-2 mb-1 text-[18px] leading-[1.6] font-semibold text-text-primary">
           {dossier.title}
         </h2>
-        <p className="m-0 text-[13px] leading-[1.7] text-text-muted">
-          {dossier.initialDescription}
-        </p>
+        <ExpandableText
+          text={dossier.initialDescription}
+          lines={3}
+          className="text-[13px] leading-[1.7] text-text-muted"
+        />
       </div>
 
       <div className="sokan-facts">
@@ -169,18 +172,6 @@ export function CartablePreviewPanel({
           </b>
         </div>
       </div>
-
-      {dossier.status === 'RETURNED' && latestReturn?.returnSummary ? (
-        <div className="px-[22px] pt-3.5">
-          <div className="sokan-note sokan-note--warn">
-            <RollbackOutlined className="mt-1 shrink-0" aria-hidden />
-            <div className="min-w-0">
-              <div className="font-semibold">{t('cartable.returnedBannerTitle')}</div>
-              <div className="text-[12.5px] opacity-90">{latestReturn.returnSummary}</div>
-            </div>
-          </div>
-        </div>
-      ) : null}
 
       <div className="max-h-[380px] overflow-y-auto px-5 py-4">
         <DossierVerticalTimeline dossier={dossier} isFa={isFa} />

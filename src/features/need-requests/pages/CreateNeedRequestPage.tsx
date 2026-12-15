@@ -20,6 +20,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { sessionQueryOptions } from '@/features/auth';
+import { ExpandableText } from '@/shared/components/ExpandableText';
 import { JalaliDatePicker } from '@/shared/components/JalaliDatePicker';
 import { NumericInput } from '@/shared/components/NumericInput';
 import { dayjs } from '@/shared/utils/date';
@@ -105,6 +106,7 @@ export function CreateNeedRequestPage() {
 
   const [step, setStep] = useState(0);
   const [attachments, setAttachments] = useState<AttachmentDraft[]>([]);
+  const [attachmentsSourceId, setAttachmentsSourceId] = useState<string | null>(null);
   const [signModalOpen, setSignModalOpen] = useState(false);
 
   const sessionQuery = useQuery(sessionQueryOptions);
@@ -115,16 +117,83 @@ export function CreateNeedRequestPage() {
   const resubmitMutation = useResubmitNeedRequestMutation(resubmitId);
 
   const returnedDossier =
-    resubmitId && resubmitQuery.data?.status === 'RETURNED' ? resubmitQuery.data : null;
-  const stage2ReturnReason = returnedDossier
-    ? ([...returnedDossier.submissions]
-        .reverse()
-        .find((s) => s.stage === 'EVALUATION_PRIORITIZATION' && s.decision === 'RETURN')
-        ?.evaluationData?.finalOpinion ??
-      [...returnedDossier.submissions].reverse().find((s) => s.decision === 'RETURN')
-        ?.returnSummary ??
-      null)
+    resubmitId &&
+    resubmitQuery.data?.status === 'RETURNED' &&
+    resubmitQuery.data.currentStage === 'NEED_REGISTRATION'
+      ? resubmitQuery.data
+      : null;
+  const latestReturn = returnedDossier
+    ? ([...returnedDossier.submissions].reverse().find((s) => s.decision === 'RETURN') ?? null)
     : null;
+  const stage2ReturnReason =
+    latestReturn?.evaluationData?.finalOpinion ?? latestReturn?.returnSummary ?? null;
+
+  const returnedSourceId = returnedDossier?.id ?? null;
+  if (returnedSourceId !== attachmentsSourceId) {
+    setAttachmentsSourceId(returnedSourceId);
+    setAttachments(
+      returnedDossier
+        ? returnedDossier.attachments.map((att) => ({
+            ...att,
+            stageCode: 'NEED_REGISTRATION' as const,
+          }))
+        : [],
+    );
+  }
+
+  const formInitialValues = useMemo((): WizardFormValues => {
+    if (!returnedDossier) {
+      return {
+        title: '',
+        applicantUnitId: 'یگان ۱',
+        requestDomainId: 'حوزه ۱',
+        urgency: 'URGENT',
+        purchaseType: 'DOMESTIC',
+        domesticSupplierType: 'INDUSTRY',
+        discoveryChannel: 'KNOWLEDGE_BASED',
+        requiredDate: '1406-03-01',
+        targetUtilizationLocation: [],
+        initialDescription: '',
+        discoveryNotes: undefined,
+        necessity: '',
+        approvalAuthorityLevel: undefined,
+        items: [
+          {
+            name: '',
+            model: '',
+            partNumber: '',
+            quantity: 1,
+            unit: 'DEVICE',
+            unitPriceRial: undefined,
+            unitPriceUsd: undefined,
+          },
+        ],
+      };
+    }
+    return {
+      title: returnedDossier.title,
+      applicantUnitId: returnedDossier.applicantUnitId,
+      requestDomainId: returnedDossier.requestDomainId,
+      urgency: returnedDossier.urgency,
+      purchaseType: returnedDossier.purchaseType,
+      domesticSupplierType: returnedDossier.domesticSupplierType ?? 'INDUSTRY',
+      discoveryChannel: returnedDossier.discoveryChannel,
+      requiredDate: returnedDossier.requiredDate,
+      targetUtilizationLocation: returnedDossier.targetUtilizationLocation
+        .split('،')
+        .map((part) => part.trim())
+        .filter(Boolean),
+      initialDescription: returnedDossier.initialDescription,
+      discoveryNotes: returnedDossier.discoveryNotes ?? undefined,
+      necessity: returnedDossier.necessity,
+      approvalAuthorityLevel: returnedDossier.approvalAuthorityLevel ?? undefined,
+      items: returnedDossier.items.map((item) => ({
+        ...item,
+        unitPriceRial: item.unitPriceRial ?? undefined,
+        unitPriceUsd: item.unitPriceUsd ?? undefined,
+      })),
+    };
+  }, [returnedDossier]);
 
   const user = sessionQuery.data ?? null;
   const lookups = lookupsQuery.data;
@@ -277,9 +346,7 @@ export function CreateNeedRequestPage() {
 
     if (returnedDossier) {
       const updated = await resubmitMutation.mutateAsync({
-        title: parsed.data.title,
-        initialDescription: parsed.data.initialDescription,
-        necessity: parsed.data.necessity,
+        ...parsed.data,
         lockVersion: returnedDossier.lockVersion,
       });
       setSignModalOpen(false);
@@ -339,8 +406,7 @@ export function CreateNeedRequestPage() {
         <Alert
           type="warning"
           showIcon
-          title={t('phase1.tabs.returned')}
-          description={stage2ReturnReason}
+          message={<ExpandableText text={stage2ReturnReason} lines={3} />}
         />
       ) : null}
 
@@ -384,30 +450,10 @@ export function CreateNeedRequestPage() {
 
         <div className="min-w-0">
           <Form<WizardFormValues>
+            key={returnedDossier?.id ?? 'create'}
             form={form}
             layout="vertical"
-            initialValues={{
-              applicantUnitId: 'یگان ۱',
-              requestDomainId: 'حوزه ۱',
-              urgency: 'URGENT',
-              purchaseType: 'DOMESTIC',
-              domesticSupplierType: 'INDUSTRY',
-              discoveryChannel: 'KNOWLEDGE_BASED',
-              requiredDate: '1406-03-01',
-              targetUtilizationLocation: [],
-              approvalAuthorityLevel: undefined,
-              items: [
-                {
-                  name: '',
-                  model: '',
-                  partNumber: '',
-                  quantity: 1,
-                  unit: 'DEVICE',
-                  unitPriceRial: undefined,
-                  unitPriceUsd: undefined,
-                },
-              ],
-            }}
+            initialValues={formInitialValues}
           >
             <section className="sokan-card overflow-hidden">
               <div className="sokan-card-header">

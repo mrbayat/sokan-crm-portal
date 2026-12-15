@@ -20,7 +20,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { MOCK_SOKAN_USERS, sessionQueryOptions } from '@/features/auth';
+import { sessionQueryOptions } from '@/features/auth';
 import {
   canUserActOnDossier,
   formatRial,
@@ -65,15 +65,6 @@ const JALALI_MONTHS = [
   'اسفند',
 ] as const;
 
-function getStageOwnerInitial(stageCode: NeedRequestDossier['currentStage']): string {
-  const stage = getStageMeta(stageCode);
-  const owner = MOCK_SOKAN_USERS.find((u) => u.roleLabel === stage.roleLabel);
-  if (owner) {
-    return owner.fullName.trim().split(/\s+/).slice(-1)[0]?.charAt(0) ?? 'س';
-  }
-  return stage.roleLabel.charAt(0) || 'س';
-}
-
 function getBarToneClass(dossier: NeedRequestDossier): string {
   if (dossier.status === 'REJECTED' || dossier.reviewDeadline.isOverdue) return 'bg-danger';
   if (dossier.status === 'RETURNED') return 'bg-warning';
@@ -91,7 +82,7 @@ function getListStatusPill(
     return { cls: 'sokan-pill--bad', label: isFa ? 'عدم تأیید' : 'Rejected' };
   }
   if (dossier.status === 'RETURNED') {
-    return { cls: 'sokan-pill--warn', label: isFa ? 'بازگشتی' : 'Returned' };
+    return { cls: 'sokan-pill--warn', label: isFa ? 'برگشتی' : 'Returned' };
   }
   if (dossier.reviewDeadline.isOverdue) {
     return { cls: 'sokan-pill--bad', label: isFa ? 'تأخیردار' : 'Overdue' };
@@ -239,6 +230,13 @@ export function CartablePage() {
   }, [isApplicant, t]);
 
   const handleOpenDesk = (id: string) => {
+    const dossier =
+      activeDossiers.find((d) => d.id === id) ??
+      (selectedDossier?.id === id ? selectedDossier : null);
+    if (dossier?.status === 'RETURNED' && dossier.currentStage === 'NEED_REGISTRATION') {
+      void navigate(`/need-requests/new?resubmit=${dossier.id}`);
+      return;
+    }
     void navigate(`/need-requests/${id}`);
   };
 
@@ -478,6 +476,11 @@ export function CartablePage() {
                 const stageNumDisplay = isFa
                   ? toFaDigits(Math.min(stageMeta.num, 9))
                   : Math.min(stageMeta.num, 9);
+                const latestReturn =
+                  dossier.status === 'RETURNED'
+                    ? ([...dossier.submissions].reverse().find((s) => s.decision === 'RETURN') ??
+                      null)
+                    : null;
 
                 return (
                   <div
@@ -500,7 +503,21 @@ export function CartablePage() {
                     />
 
                     <span className="min-w-0">
-                      <span className="sokan-code">{dossier.trackingCode}</span>
+                      {latestReturn ? (
+                        <span className="mb-1 flex items-center gap-1.5 text-[12.5px] leading-[1.5]">
+                          <RollbackOutlined className="shrink-0 text-warning" aria-hidden />
+                          <span>
+                            <span className="font-semibold text-warning">
+                              {t('cartable.returnedBannerTitle')}
+                            </span>
+                            <span className="font-thin text-text-primary">
+                              {' '}
+                              ({getStageMeta(latestReturn.stage).title})
+                            </span>
+                          </span>
+                        </span>
+                      ) : null}
+                      <span className="sokan-code block">{dossier.trackingCode}</span>
                       <span className="mt-0.5 block text-[14.5px] leading-[1.6] font-medium text-text-primary">
                         {dossier.title}
                       </span>
@@ -545,16 +562,8 @@ export function CartablePage() {
 
                     <span className="flex shrink-0 flex-col items-end gap-1.5 text-end">
                       <span className={`sokan-pill ${statusPill.cls}`}>{statusPill.label}</span>
-                      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-text-primary">
-                        <span
-                          className="grid size-[26px] shrink-0 place-items-center rounded-full bg-chip text-[10.5px] font-semibold text-text-secondary"
-                          aria-hidden
-                        >
-                          {getStageOwnerInitial(dossier.currentStage)}
-                        </span>
-                        <span>
-                          {stageNumDisplay}. {stageMeta.title}
-                        </span>
+                      <span className="text-[12.5px] font-medium text-text-primary">
+                        {stageNumDisplay}. {stageMeta.title}
                       </span>
                       <StageProgressSegments dossier={dossier} />
                       <span className="flex flex-col items-end gap-0.5 text-[12px] tabular-nums text-text-muted">
@@ -577,16 +586,21 @@ export function CartablePage() {
                             handleOpenDesk(dossier.id);
                           }}
                           className={`inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[10px] border px-3 text-[12px] font-medium transition-opacity hover:opacity-90 ${
-                            dossier.currentStage === 'DOCUMENT_COMPLETION'
+                            dossier.currentStage === 'DOCUMENT_COMPLETION' ||
+                            (dossier.status === 'RETURNED' &&
+                              dossier.currentStage === 'NEED_REGISTRATION')
                               ? 'border-accent bg-accent text-white'
                               : 'border-brand bg-brand text-on-primary'
                           }`}
                         >
                           <EditOutlined aria-hidden />
                           <span>
-                            {dossier.currentStage === 'DOCUMENT_COMPLETION'
-                              ? t('needRequests.completeDocuments')
-                              : t('needRequests.actOnDossier')}
+                            {dossier.status === 'RETURNED' &&
+                            dossier.currentStage === 'NEED_REGISTRATION'
+                              ? t('needRequests.reviseRequest')
+                              : dossier.currentStage === 'DOCUMENT_COMPLETION'
+                                ? t('needRequests.completeDocuments')
+                                : t('needRequests.actOnDossier')}
                           </span>
                         </button>
                       ) : null}

@@ -2,6 +2,7 @@ import { CheckCircleOutlined, DownloadOutlined, PrinterOutlined } from '@ant-des
 import { Button } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { SignatureStamp } from '@/features/auth';
+import { ExpandableText } from '@/shared/components/ExpandableText';
 import type { NeedRequestDossier } from '../schemas/needRequestSchemas';
 import { formatFileSize, formatRial, STAGE_MAP, toFaDigits } from '../utils/needRequestFormatters';
 import { getStagePayloadDisplayRows } from '../utils/stageSubmissionDisplay';
@@ -76,9 +77,13 @@ export function Phase1CompletedView({
                 {Object.keys(sub.payload).length > 0 ? (
                   <div className="mt-2 grid grid-cols-1 gap-1.5 border-t border-border-subtle pt-2 text-[12px] sm:grid-cols-2">
                     {getStagePayloadDisplayRows(sub.stage, sub.payload, t).map((row) => (
-                      <div key={row.key}>
+                      <div key={row.key} className="min-w-0">
                         <span className="text-text-muted">{row.label}: </span>
-                        <span className="font-medium text-text-primary">{row.value}</span>
+                        <ExpandableText
+                          text={row.value}
+                          lines={3}
+                          className="inline-block max-w-full font-medium text-text-primary"
+                        />
                       </div>
                     ))}
                   </div>
@@ -87,9 +92,17 @@ export function Phase1CompletedView({
                 {sub.questionAnswers && sub.questionAnswers.length > 0 ? (
                   <div className="mt-2 space-y-1.5 border-t border-border-subtle pt-2 text-[12px]">
                     {sub.questionAnswers.map((qa) => (
-                      <div key={qa.questionCode}>
-                        <div className="text-text-muted">{qa.questionTextSnapshot}</div>
-                        <div className="font-medium text-text-primary">{qa.answerText}</div>
+                      <div key={qa.questionCode} className="min-w-0">
+                        <ExpandableText
+                          text={qa.questionTextSnapshot}
+                          lines={2}
+                          className="text-text-muted"
+                        />
+                        <ExpandableText
+                          text={qa.answerText || '—'}
+                          lines={3}
+                          className="font-medium text-text-primary"
+                        />
                       </div>
                     ))}
                   </div>

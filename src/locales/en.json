@@ -66,6 +66,10 @@
     "defaultTitle": "No data found",
     "defaultDescription": "There are no items to display yet."
   },
+  "ui": {
+    "showMore": "More",
+    "showLess": "Less"
+  },
   "validation": {
     "invalid": "The entered value is invalid.",
     "usernameMin": "Username must be at least 3 characters.",
@@ -381,7 +385,7 @@
           "FINAL_OPERATIONAL_APPROVAL": "Per Operations Deputy Final Decision",
           "TECHNICAL_LIAISON_REVIEW": "Finalize & Complete Phase 1"
         },
-        "RETURN_FOR_REVISION": "Return to unit for revision; after completion, re-enter this stage for re-review",
+        "RETURN_FOR_REVISION": "Return to unit to revise registration form",
         "REJECT": "Stop process & close dossier"
       },
       "finalOpinionPlaceholders": {

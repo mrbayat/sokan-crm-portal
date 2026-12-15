@@ -66,6 +66,10 @@
     "defaultTitle": "داده‌ای یافت نشد",
     "defaultDescription": "هنوز موردی برای نمایش ثبت نشده است."
   },
+  "ui": {
+    "showMore": "بیشتر",
+    "showLess": "کمتر"
+  },
   "validation": {
     "invalid": "مقدار وارد شده معتبر نیست.",
     "usernameMin": "نام کاربری باید حداقل ۳ کاراکتر باشد.",
@@ -130,6 +134,7 @@
     "showAllBtn": "نمایش همه ({{count}})",
     "kpiMyAction": "نیازمند اقدام من",
     "kpiReturnedOverdue": "برگشتی / عبور از مهلت",
+    "reviseRequest": "اصلاح درخواست",
     "kpiInProgress": "در جریان سایر رده‌ها",
     "kpiCompleted": "تکمیل‌شده / بایگانی",
     "colTrackingCode": "شماره درخواست",
@@ -193,7 +198,7 @@
     "viewList": "مشاهده فهرست",
     "activeDossiers": "پرونده‌های فعال",
     "acrossStages": "در {{count}} مرحله مختلف",
-    "returnedCount": "بازگشتی",
+    "returnedCount": "برگشتی",
     "needsRevision": "نیازمند اصلاح",
     "overdueCount": "دارای تأخیر",
     "hasOverdue": "نیازمند پیگیری فوری",
@@ -207,7 +212,7 @@
     "filterAriaLabel": "فیلتر پرونده‌ها",
     "filterMine": "کارتابل من",
     "filterAll": "همه",
-    "filterReturned": "بازگشتی",
+    "filterReturned": "برگشتی",
     "filterLate": "تأخیردار",
     "dossiersAriaLabel": "پرونده‌ها",
     "researchRoute": "مسیر پژوهشی",
@@ -224,7 +229,7 @@
     "factStageEnteredAt": "ورود به کارتابل",
     "chipRegisteredAt": "ثبت",
     "chipStageEnteredAt": "ورود",
-    "returnedBannerTitle": "بازگشت برای اصلاح",
+    "returnedBannerTitle": "برگشت برای اصلاح",
     "printOfficialForm": "چاپ فرم رسمی"
   },
   "desk": {
@@ -307,7 +312,7 @@
     "exportExcel": "خروجی Excel",
     "kpiRegistered": "پرونده‌های ثبت‌شده",
     "kpiTotalValue": "ارزش کل پرونده‌ها",
-    "kpiAttention": "بازگشتی یا تأخیردار",
+    "kpiAttention": "برگشتی یا تأخیردار",
     "kpiAttentionSub": "نیازمند بررسی و تطبیق",
     "searchPlaceholder": "شرح کالا، شماره پرونده یا یگان…",
     "colCode": "شماره پرونده",
@@ -381,7 +386,7 @@
           "FINAL_OPERATIONAL_APPROVAL": "مطابق تصمیم نهایی معاون عملیات",
           "TECHNICAL_LIAISON_REVIEW": "ثبت نهایی و تکمیل فاز اول"
         },
-        "RETURN_FOR_REVISION": "بازگشت به یگان برای اصلاح؛ پس از تکمیل، بازگشت به همین مرحله برای بررسی مجدد",
+        "RETURN_FOR_REVISION": "بازگشت به یگان برای اصلاح فرم ثبت",
         "REJECT": "توقف فرآیند و مختومه‌سازی"
       },
       "finalOpinionPlaceholders": {

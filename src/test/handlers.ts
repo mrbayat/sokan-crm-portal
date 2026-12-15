@@ -386,7 +386,7 @@ export const handlers = [
       subDecision = 'SUBMIT';
     } else if (stageCode === 'TECHNICAL_LIAISON_REVIEW') {
       if (actionResult === 'RETURN_FOR_REVISION') {
-        nextStage = 'DOCUMENT_COMPLETION';
+        nextStage = 'NEED_REGISTRATION';
         nextStatus = 'RETURNED';
         subDecision = 'RETURN';
         returnTargetStage = stageCode;
@@ -412,7 +412,7 @@ export const handlers = [
         nextStatus = 'IN_PROGRESS';
         subDecision = 'APPROVE';
       } else if (actionResult === 'RETURN_FOR_REVISION') {
-        nextStage = 'DOCUMENT_COMPLETION';
+        nextStage = 'NEED_REGISTRATION';
         nextStatus = 'RETURNED';
         subDecision = 'RETURN';
         returnTargetStage = stageCode;
@@ -556,25 +556,55 @@ export const handlers = [
       ? Math.max(...prevRegSubs.map((s) => s.revision)) + 1
       : 1;
 
-    const updatedTitle = parsed.data.title ?? current.title;
-    const updatedDesc = parsed.data.initialDescription ?? current.initialDescription;
-    const updatedNecessity = parsed.data.necessity ?? current.necessity;
+    const input = parsed.data;
+    const latestReturn = [...current.submissions].reverse().find((s) => s.decision === 'RETURN');
+    const reentryStage =
+      latestReturn?.returnTargetStage && latestReturn.returnTargetStage !== 'NEED_REGISTRATION'
+        ? latestReturn.returnTargetStage
+        : latestReturn?.stage && latestReturn.stage !== 'NEED_REGISTRATION'
+          ? latestReturn.stage
+          : 'EVALUATION_PRIORITIZATION';
+    const costInfo = computeItemsHybridCost(input.items, input.estimatedCostRial ?? 0);
     const stageEnteredAt = new Date().toISOString();
 
     const updated: NeedRequestDossier = {
       ...current,
       lockVersion: current.lockVersion + 1,
-      title: updatedTitle,
-      initialDescription: updatedDesc,
-      necessity: updatedNecessity,
-      currentStage: 'EVALUATION_PRIORITIZATION',
+      title: input.title,
+      applicantUnitId: input.applicantUnitId,
+      requestDomainId: input.requestDomainId,
+      urgency: input.urgency,
+      purchaseType: input.purchaseType,
+      domesticSupplierType: input.domesticSupplierType,
+      discoveryChannel: input.discoveryChannel,
+      discoveryNotes: input.discoveryNotes ?? null,
+      requiredDate: input.requiredDate,
+      targetUtilizationLocation: input.targetUtilizationLocation,
+      initialDescription: input.initialDescription,
+      necessity: input.necessity,
+      estimatedCostRial: costInfo.totalCostRial,
+      costEstimateMode: costInfo.mode,
+      approvalAuthorityLevel: input.approvalAuthorityLevel,
+      items: input.items.map((item, idx) => ({
+        ...item,
+        id: item.id ?? `itm-${current.id}-r${nextRevision}-${idx + 1}`,
+        sortOrder: idx + 1,
+      })),
+      attachments:
+        input.attachments.length > 0
+          ? input.attachments.map((att) => ({
+              ...att,
+              stageCode: 'NEED_REGISTRATION' as WorkflowStageCode,
+            }))
+          : current.attachments,
+      currentStage: reentryStage,
       status: 'IN_PROGRESS',
       stageEnteredAt,
       reviewDeadline: computeReviewDeadline({
-        urgency: current.urgency,
+        urgency: input.urgency,
         stageEnteredAt,
         status: 'IN_PROGRESS',
-        currentStage: 'EVALUATION_PRIORITIZATION',
+        currentStage: reentryStage,
         now: stageEnteredAt,
       }),
       submissions: [
@@ -585,8 +615,8 @@ export const handlers = [
           revision: nextRevision,
           decision: 'SUBMIT',
           payload: {
-            عنوان: updatedTitle,
-            'یگان متقاضی': current.applicantUnitId,
+            عنوان: input.title,
+            'یگان متقاضی': input.applicantUnitId,
             'نوع ارسال': 'ارسال مجدد پس از اصلاح',
           },
           actor: {

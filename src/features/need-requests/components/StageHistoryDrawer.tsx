@@ -2,6 +2,8 @@ import { CalendarOutlined, LockOutlined } from '@ant-design/icons';
 import { Button, Drawer } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { SignatureStamp } from '@/features/auth';
+import { ExpandableText } from '@/shared/components/ExpandableText';
+import { formatCalendarDate, type AppLocale } from '@/shared/utils/date';
 import type { StageSubmission, WorkflowStageCode } from '../schemas/needRequestSchemas';
 import { DOSSIER_STATUS_LABELS, STAGE_MAP, toFaDigits } from '../utils/needRequestFormatters';
 import {
@@ -14,6 +16,8 @@ interface StageHistoryDrawerProps {
   stageCode: WorkflowStageCode | null;
   submission: StageSubmission | null;
   submissions?: StageSubmission[] | undefined;
+  registeredAt?: string | undefined;
+  stageEnteredAt?: string | undefined;
   onClose: () => void;
 }
 
@@ -22,10 +26,13 @@ export function StageHistoryDrawer({
   stageCode,
   submission,
   submissions,
+  registeredAt,
+  stageEnteredAt,
   onClose,
 }: StageHistoryDrawerProps) {
   const { t, i18n } = useTranslation('common');
   const isRtl = i18n.language.startsWith('fa');
+  const locale: AppLocale = isRtl ? 'fa' : 'en';
   const stageMeta = stageCode ? STAGE_MAP[stageCode] : undefined;
   const stageTitle = stageMeta
     ? `${isRtl ? toFaDigits(stageMeta.num) : stageMeta.num}. ${stageMeta.title}`
@@ -92,13 +99,29 @@ export function StageHistoryDrawer({
                   </b>
                 </div>
                 {getStagePayloadDisplayRows(sub.stage, sub.payload, t).map((row) => (
-                  <div key={row.key} className="sokan-kv">
-                    <span className="text-text-muted">{row.label}</span>
-                    <b className="max-w-[60%] text-end font-medium text-text-primary">
-                      {row.value}
+                  <div key={row.key} className="sokan-kv items-start">
+                    <span className="shrink-0 text-text-muted">{row.label}</span>
+                    <b className="min-w-0 max-w-[60%] text-end font-medium text-text-primary">
+                      <ExpandableText text={row.value} lines={3} className="text-end" />
                     </b>
                   </div>
                 ))}
+                {registeredAt ? (
+                  <div className="sokan-kv">
+                    <span className="text-text-muted">{t('cartable.factRegisteredAt')}</span>
+                    <b className="max-w-[60%] text-end font-medium text-text-primary" dir="ltr">
+                      {formatCalendarDate(registeredAt, locale)}
+                    </b>
+                  </div>
+                ) : null}
+                {stageEnteredAt ? (
+                  <div className="sokan-kv">
+                    <span className="text-text-muted">{t('cartable.factStageEnteredAt')}</span>
+                    <b className="max-w-[60%] text-end font-medium text-text-primary" dir="ltr">
+                      {formatCalendarDate(stageEnteredAt, locale)}
+                    </b>
+                  </div>
+                ) : null}
                 <div className="sokan-kv">
                   <span className="text-text-muted">{t('overlays.historyStatus')}</span>
                   <span className="sokan-pill sokan-pill--ok">
@@ -123,9 +146,11 @@ export function StageHistoryDrawer({
                         <span className="me-1 font-mono">{qa.questionCode}</span>
                         {qa.questionTextSnapshot}
                       </div>
-                      <div className="mt-1 text-[12.5px] font-medium text-text-primary">
-                        {qa.answerText || '—'}
-                      </div>
+                      <ExpandableText
+                        text={qa.answerText || '—'}
+                        lines={3}
+                        className="mt-1 text-[12.5px] font-medium text-text-primary"
+                      />
                     </div>
                   ))}
                 </div>

@@ -195,10 +195,7 @@ export const evaluationPrioritizationInputSchema = z.object({
 });
 export type EvaluationPrioritizationInput = z.infer<typeof evaluationPrioritizationInputSchema>;
 
-export const resubmitNeedRequestInputSchema = z.object({
-  title: z.string().trim().min(3, 'validation.titleMin').max(300).optional(),
-  initialDescription: z.string().trim().min(5, 'validation.descriptionMin').max(4000).optional(),
-  necessity: z.string().trim().min(5, 'validation.necessityMin').max(4000).optional(),
+export const resubmitNeedRequestInputSchema = createNeedRequestSchema.extend({
   lockVersion: z.number().int().min(1),
 });
 export type ResubmitNeedRequestInput = z.infer<typeof resubmitNeedRequestInputSchema>;

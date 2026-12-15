@@ -19,11 +19,12 @@ import {
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Card, Input, Spin } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { sessionQueryOptions, SignatureStamp } from '@/features/auth';
 import { EmptyState } from '@/shared/components/EmptyState';
+import { ExpandableText } from '@/shared/components/ExpandableText';
 import {
   needRequestDetailQueryOptions,
   useSubmitStageDecisionMutation,
@@ -166,8 +167,17 @@ export function NeedRequestDecisionPage() {
 
   const user = sessionQuery.data ?? null;
   const dossier = detailQuery.data;
+  const shouldOpenReviseForm =
+    dossier?.status === 'RETURNED' &&
+    dossier.currentStage === 'NEED_REGISTRATION' &&
+    user?.roleCode === 'ROLE_APPLICANT_UNIT';
 
-  if (detailQuery.isPending) {
+  useEffect(() => {
+    if (!shouldOpenReviseForm || !dossier) return;
+    void navigate(`/need-requests/new?resubmit=${dossier.id}`, { replace: true });
+  }, [dossier, navigate, shouldOpenReviseForm]);
+
+  if (detailQuery.isPending || shouldOpenReviseForm) {
     return (
       <div className="flex justify-center py-16">
         <Spin size="large" />
@@ -304,11 +314,13 @@ export function NeedRequestDecisionPage() {
       return (
         <div className="sokan-note sokan-note--warn">
           <RollbackOutlined className="mt-1 shrink-0" aria-hidden />
-          <div>
+          <div className="min-w-0 flex-1">
             <b className="block font-semibold">
               {STAGE_MAP[latestReturn.stage]?.title ?? latestReturn.stage}
             </b>
-            <span>{latestReturn.returnSummary}</span>
+            {latestReturn.returnSummary ? (
+              <ExpandableText text={latestReturn.returnSummary} lines={3} />
+            ) : null}
           </div>
         </div>
       );
@@ -454,17 +466,21 @@ export function NeedRequestDecisionPage() {
 
     return (
       <div className="sokan-dg">
-        <div className="sokan-di sokan-di--full">
+        <div className="sokan-di sokan-di--full min-w-0">
           <small className="block text-[12px] text-text-muted">{t('desk.fieldInitialDesc')}</small>
-          <b className="mt-0.5 block text-[13.5px] leading-[1.85] font-medium text-text-primary">
-            {dossier.initialDescription}
-          </b>
+          <ExpandableText
+            text={dossier.initialDescription}
+            lines={4}
+            className="mt-0.5 text-[13.5px] leading-[1.85] font-medium text-text-primary"
+          />
         </div>
-        <div className="sokan-di sokan-di--full">
+        <div className="sokan-di sokan-di--full min-w-0">
           <small className="block text-[12px] text-text-muted">{t('desk.fieldNecessity')}</small>
-          <b className="mt-0.5 block text-[13.5px] leading-[1.85] font-medium text-text-primary">
-            {dossier.necessity}
-          </b>
+          <ExpandableText
+            text={dossier.necessity}
+            lines={4}
+            className="mt-0.5 text-[13.5px] leading-[1.85] font-medium text-text-primary"
+          />
         </div>
         <div className="sokan-di">
           <small className="block text-[12px] text-text-muted">{t('desk.fieldUnit')}</small>
@@ -699,9 +715,16 @@ export function NeedRequestDecisionPage() {
                     <b className="block font-semibold">
                       {STAGE_MAP[latestReturn.stage]?.title ?? latestReturn.stage}
                     </b>
-                    <span>
-                      {latestReturn.evaluationData?.finalOpinion ?? latestReturn.returnSummary}
-                    </span>
+                    {(latestReturn.evaluationData?.finalOpinion ?? latestReturn.returnSummary) ? (
+                      <ExpandableText
+                        text={
+                          latestReturn.evaluationData?.finalOpinion ??
+                          latestReturn.returnSummary ??
+                          ''
+                        }
+                        lines={3}
+                      />
+                    ) : null}
                   </div>
                 </div>
               ) : null}
@@ -797,6 +820,8 @@ export function NeedRequestDecisionPage() {
         stageCode={historyStage}
         submission={activeSubmission}
         submissions={stageHistorySubmissions}
+        registeredAt={dossier.registeredAt}
+        stageEnteredAt={dossier.stageEnteredAt}
         onClose={() => setHistoryStage(null)}
       />
 

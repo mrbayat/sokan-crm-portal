@@ -31,7 +31,7 @@ function getStatusPill(dossier: NeedRequestDossier, isFa: boolean): { cls: strin
     return { cls: 'sokan-pill--bad', label: isFa ? 'عدم تأیید' : 'Rejected' };
   }
   if (dossier.status === 'RETURNED') {
-    return { cls: 'sokan-pill--warn', label: isFa ? 'بازگشتی' : 'Returned' };
+    return { cls: 'sokan-pill--warn', label: isFa ? 'برگشتی' : 'Returned' };
   }
   if (dossier.reviewDeadline.isOverdue) {
     return { cls: 'sokan-pill--bad', label: isFa ? 'تأخیردار' : 'Overdue' };

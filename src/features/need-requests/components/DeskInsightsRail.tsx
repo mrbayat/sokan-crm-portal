@@ -1,6 +1,7 @@
-import { MessageOutlined, SafetyOutlined, WalletOutlined } from '@ant-design/icons';
+import { FileTextOutlined, MessageOutlined, WalletOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { SignatureStamp } from '@/features/auth';
+import { ExpandableText } from '@/shared/components/ExpandableText';
 import type { NeedRequestDossier } from '../schemas/needRequestSchemas';
 import {
   formatRial,
@@ -25,9 +26,6 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
   const costUsd = sumItemsCostUsd(dossier.items);
   const sharePct =
     ANNUAL_CREDIT_MILLION_RIAL > 0 ? (millionRial / ANNUAL_CREDIT_MILLION_RIAL) * 100 : 0;
-  const approvedSignatures = dossier.submissions.filter(
-    (s) => s.decision === 'APPROVE' || s.decision === 'SUBMIT',
-  ).length;
   const opinionEntries = dossier.submissions
     .map((sub) => {
       const opinion = getSubmissionFinalOpinion(sub);
@@ -88,29 +86,11 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
       <section className="sokan-card">
         <div className="sokan-card-header">
           <h3 className="m-0 flex items-center gap-2 text-[15px] font-medium text-text-primary">
-            <SafetyOutlined aria-hidden />
-            <span>{t('desk.sodTitle')}</span>
+            <FileTextOutlined aria-hidden />
+            <span>{t('desk.sodOpinionsTitle')}</span>
           </h3>
         </div>
         <div className="sokan-card-body text-[13px]">
-          <div className="sokan-kv">
-            <span className="text-text-muted">{t('desk.sodRuleLabel')}</span>
-            <span className="sokan-pill sokan-pill--ok">{t('desk.sodCompliant')}</span>
-          </div>
-          <div className="sokan-kv">
-            <span className="text-text-muted">{t('desk.sodMultiSigLabel')}</span>
-            <span className="sokan-pill sokan-pill--ok">
-              {t('desk.sodMultiSigCount', { count: fmtNum(approvedSignatures) })}
-            </span>
-          </div>
-          <div className="sokan-kv">
-            <span className="text-text-muted">{t('desk.sodDuplicateLabel')}</span>
-            <span className="sokan-pill sokan-pill--ok">{t('desk.sodNoDuplicate')}</span>
-          </div>
-          <div className="my-3 h-px bg-border-subtle" />
-          <div className="mb-2 text-[12px] font-medium text-text-muted">
-            {t('desk.sodOpinionsTitle')}
-          </div>
           {opinionEntries.length > 0 ? (
             <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
               {opinionEntries.map(({ sub, opinion, stageTitle }) => (
@@ -122,9 +102,11 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
                     <span className="font-medium text-text-secondary">{stageTitle}</span>
                     <span>{sub.actor.fullName}</span>
                   </div>
-                  <p className="mt-1 mb-0 text-[12.5px] leading-[1.7] text-text-primary">
-                    {opinion}
-                  </p>
+                  <ExpandableText
+                    text={opinion}
+                    lines={3}
+                    className="mt-1 text-[12.5px] leading-[1.7] text-text-primary"
+                  />
                 </li>
               ))}
             </ul>
@@ -155,11 +137,16 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
                 <b className="block text-[13px] font-semibold text-text-primary">
                   {lastSubmission.actor.fullName}
                 </b>
-                <small className="mt-0.5 block text-[12px] text-text-muted">
-                  {getSubmissionFinalOpinion(lastSubmission) ||
-                    lastSubmission.returnSummary ||
-                    lastSubmission.actor.roleLabel}
-                </small>
+                <div className="mt-0.5 text-[12px] text-text-muted">
+                  <ExpandableText
+                    text={
+                      getSubmissionFinalOpinion(lastSubmission) ||
+                      lastSubmission.returnSummary ||
+                      lastSubmission.actor.roleLabel
+                    }
+                    lines={2}
+                  />
+                </div>
                 <small className="mt-1 block text-[11.5px] text-text-muted">
                   {lastSubmission.signedAt}
                 </small>

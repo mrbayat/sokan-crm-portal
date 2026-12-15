@@ -318,7 +318,7 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
     expect(data.submissions).toHaveLength(8);
   });
 
-  it('routes Stage 2 RETURN_FOR_REVISION to DOCUMENT_COMPLETION then re-enters Stage 2 after unit resubmit', async () => {
+  it('routes Stage 2 RETURN_FOR_REVISION to NEED_REGISTRATION then re-enters Stage 2 after unit resubmit', async () => {
     await loginAs('ROLE_OPS_EVAL_MGR');
 
     const retRes = await fetch('/api/v1/need-requests/d-101/stages/evaluation-prioritization', {
@@ -327,7 +327,7 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
       body: JSON.stringify({
         operationalNeedLevel: 'CRITICAL',
         missionImportanceLevel: 'VERY_IMPORTANT',
-        evaluationJustification: 'نیاز به تکمیل مدارک',
+        evaluationJustification: 'نیاز به اصلاح ثبت',
         answers: { evalQ1: '۱', evalQ2: '۲', evalQ3: '۳', evalQ4: '۴' },
         finalOpinion: 'عودت جهت اصلاح',
         actionResult: 'RETURN_FOR_REVISION',
@@ -339,27 +339,55 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
       currentStage: string;
       status: string;
       lockVersion: number;
+      title: string;
+      applicantUnitId: string;
+      requestDomainId: string;
+      urgency: string;
+      purchaseType: string;
+      domesticSupplierType: string | null;
+      discoveryChannel: string;
+      requiredDate: string;
+      targetUtilizationLocation: string;
+      initialDescription: string;
+      necessity: string;
+      estimatedCostRial: number;
+      approvalAuthorityLevel: string | null;
+      items: unknown[];
+      attachments: unknown[];
       submissions: { decision: string; returnTargetStage?: string }[];
     };
-    expect(retData.currentStage).toBe('DOCUMENT_COMPLETION');
+    expect(retData.currentStage).toBe('NEED_REGISTRATION');
     expect(retData.status).toBe('RETURNED');
     const lastReturn = [...retData.submissions].reverse().find((s) => s.decision === 'RETURN');
     expect(lastReturn?.returnTargetStage).toBe('EVALUATION_PRIORITIZATION');
 
     await loginAs('ROLE_APPLICANT_UNIT');
-    const docRes = await fetch('/api/v1/need-requests/d-101/stages/document-completion', {
+    const resubmitRes = await fetch('/api/v1/need-requests/d-101/resubmit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        supplementaryNotes: 'مدارک اصلاحی بارگذاری شد',
-        attachments: [],
+        title: `${retData.title} — اصلاح‌شده`,
+        applicantUnitId: retData.applicantUnitId,
+        requestDomainId: retData.requestDomainId,
+        urgency: retData.urgency,
+        purchaseType: retData.purchaseType,
+        domesticSupplierType: retData.domesticSupplierType,
+        discoveryChannel: retData.discoveryChannel,
+        requiredDate: retData.requiredDate,
+        targetUtilizationLocation: retData.targetUtilizationLocation,
+        initialDescription: retData.initialDescription,
+        necessity: retData.necessity,
+        estimatedCostRial: retData.estimatedCostRial,
+        approvalAuthorityLevel: retData.approvalAuthorityLevel ?? 'LOGISTICS_DEPUTY',
+        items: retData.items,
+        attachments: retData.attachments,
         lockVersion: retData.lockVersion,
       }),
     });
-    expect(docRes.status).toBe(200);
-    const docData = (await docRes.json()) as { currentStage: string; status: string };
-    expect(docData.currentStage).toBe('EVALUATION_PRIORITIZATION');
-    expect(docData.status).toBe('IN_PROGRESS');
+    expect(resubmitRes.status).toBe(200);
+    const resubmitData = (await resubmitRes.json()) as { currentStage: string; status: string };
+    expect(resubmitData.currentStage).toBe('EVALUATION_PRIORITIZATION');
+    expect(resubmitData.status).toBe('IN_PROGRESS');
 
     resetSokanMockStore();
     await loginAs('ROLE_OPS_EVAL_MGR');
@@ -562,11 +590,7 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
     );
 
     expect(await screen.findByText('ارسال به: انطباق عملیاتی')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'بازگشت به یگان برای اصلاح؛ پس از تکمیل، بازگشت به همین مرحله برای بررسی مجدد',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('بازگشت به یگان برای اصلاح فرم ثبت')).toBeInTheDocument();
     expect(screen.getByText('توقف فرآیند و مختومه‌سازی')).toBeInTheDocument();
 
     const finalOpinionLabel = screen.getByText('نظریه نهایی / جمع‌بندی کارشناس');

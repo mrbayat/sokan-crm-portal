@@ -217,8 +217,8 @@ export function DossierVerticalTimeline({
                 : 'Awaiting action'
               : visual.status === 'returned'
                 ? isFa
-                  ? 'بازگشت برای اصلاح'
-                  : 'Returned for revision'
+                  ? 'برگشتی'
+                  : 'Returned'
                 : visual.status === 'skipped'
                   ? isFa
                     ? 'رد شده (مسیر مستقیم)'
