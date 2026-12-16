@@ -7,6 +7,8 @@ import {
   MoonOutlined,
   PlusOutlined,
   SunOutlined,
+  TeamOutlined,
+  UserAddOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
@@ -93,6 +95,19 @@ export function AppShell() {
         isActive: location.pathname === '/need-requests/database',
       },
       {
+        key: '/users',
+        label: t('nav.userManagement'),
+        icon: <TeamOutlined />,
+        isActive: location.pathname.startsWith('/users'),
+        children: [
+          {
+            key: '/users/register',
+            label: t('nav.userRegistration'),
+            isActive: location.pathname === '/users/register',
+          },
+        ],
+      },
+      {
         key: '/reports',
         label: t('nav.reports'),
         icon: <BarChartOutlined />,
@@ -148,6 +163,13 @@ export function AppShell() {
         subtitle: t('nav.commandGroupCommand'),
         icon: <FolderOpenOutlined />,
         onSelect: () => void navigate('/documents'),
+      },
+      {
+        id: 'cmd-user-register',
+        title: t('nav.commandUserRegistration'),
+        subtitle: t('nav.commandGroupCommand'),
+        icon: <UserAddOutlined />,
+        onSelect: () => void navigate('/users/register'),
       },
       {
         id: 'cmd-theme',

@@ -67,6 +67,13 @@ export const router = createBrowserRouter([
           return { Component: DocumentsCenterPage };
         },
       },
+      {
+        path: 'users/register',
+        lazy: async () => {
+          const { UserRegistrationPage } = await import('@/features/users');
+          return { Component: UserRegistrationPage };
+        },
+      },
     ],
   },
   {

@@ -33,6 +33,13 @@ export interface MainLayoutUserIdentity {
   isGoldAvatar?: boolean | undefined;
 }
 
+export interface TopNavChildItem {
+  key: string;
+  label: string;
+  disabled?: boolean | undefined;
+  isActive?: boolean | undefined;
+}
+
 export interface TopNavItem {
   key: string;
   label: string;
@@ -43,6 +50,7 @@ export interface TopNavItem {
   soonLabel?: string | undefined;
   title?: string | undefined;
   isActive?: boolean | undefined;
+  children?: TopNavChildItem[] | undefined;
 }
 
 export interface MainLayoutProps {
@@ -91,12 +99,71 @@ export function MainLayout({
 
   const isRtl = language === 'fa';
 
-  const handleNavClick = (item: TopNavItem) => {
-    if (item.disabled) return;
-    onNavSelect(item.key);
+  const closeMobileDrawer = () => {
     if (!isDesktop) {
       setMobileDrawerOpen(false);
     }
+  };
+
+  const handleNavClick = (item: TopNavItem) => {
+    if (item.disabled || item.children?.length) return;
+    onNavSelect(item.key);
+    closeMobileDrawer();
+  };
+
+  const handleChildNavClick = (child: TopNavChildItem) => {
+    if (child.disabled) return;
+    onNavSelect(child.key);
+    closeMobileDrawer();
+  };
+
+  const renderNavButton = (item: TopNavItem) => {
+    const hasChildren = Boolean(item.children?.length);
+    const button = (
+      <button
+        type="button"
+        disabled={item.disabled}
+        aria-disabled={item.disabled || undefined}
+        aria-current={item.isActive ? 'page' : undefined}
+        aria-haspopup={hasChildren ? 'menu' : undefined}
+        title={item.title}
+        onClick={() => handleNavClick(item)}
+        className="sokan-mod"
+      >
+        <span className="inline-flex text-[15px]" aria-hidden>
+          {item.icon}
+        </span>
+        <span>{item.label}</span>
+        {hasChildren ? <DownOutlined className="text-[10px] opacity-70" aria-hidden /> : null}
+        {item.badge !== undefined ? (
+          <span className="sokan-mod-badge" aria-label={item.badgeAriaLabel}>
+            {item.badge}
+          </span>
+        ) : null}
+        {item.soonLabel ? <span className="sokan-soon-chip">{item.soonLabel}</span> : null}
+      </button>
+    );
+
+    if (!hasChildren || item.disabled) {
+      return <span key={item.key}>{button}</span>;
+    }
+
+    const menuItems: NonNullable<MenuProps['items']> = (item.children ?? []).map((child) => ({
+      key: child.key,
+      ...(child.disabled ? { disabled: true } : {}),
+      label: (
+        <span className={child.isActive ? 'font-semibold text-accent' : undefined}>
+          {child.label}
+        </span>
+      ),
+      onClick: () => handleChildNavClick(child),
+    }));
+
+    return (
+      <Dropdown key={item.key} menu={{ items: menuItems }} trigger={['click']} placement="bottom">
+        {button}
+      </Dropdown>
+    );
   };
 
   const alertsMenuItems: MenuProps['items'] = overdueAlerts.length
@@ -202,31 +269,7 @@ export function MainLayout({
               className="flex min-w-0 items-center gap-1 overflow-x-auto"
               aria-label={t('nav.modulesAriaLabel')}
             >
-              {navItems.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  disabled={item.disabled}
-                  aria-disabled={item.disabled || undefined}
-                  aria-current={item.isActive ? 'page' : undefined}
-                  title={item.title}
-                  onClick={() => handleNavClick(item)}
-                  className="sokan-mod"
-                >
-                  <span className="inline-flex text-[15px]" aria-hidden>
-                    {item.icon}
-                  </span>
-                  <span>{item.label}</span>
-                  {item.badge !== undefined ? (
-                    <span className="sokan-mod-badge" aria-label={item.badgeAriaLabel}>
-                      {item.badge}
-                    </span>
-                  ) : null}
-                  {item.soonLabel ? (
-                    <span className="sokan-soon-chip">{item.soonLabel}</span>
-                  ) : null}
-                </button>
-              ))}
+              {navItems.map((item) => renderNavButton(item))}
             </nav>
           ) : null}
 
@@ -347,31 +390,55 @@ export function MainLayout({
             className="sokan-drawer-nav flex flex-col gap-1.5"
             aria-label={t('nav.modulesAriaLabel')}
           >
-            {navItems.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                disabled={item.disabled}
-                aria-disabled={item.disabled || undefined}
-                aria-current={item.isActive ? 'page' : undefined}
-                title={item.title}
-                onClick={() => handleNavClick(item)}
-                className="sokan-mod h-11 w-full justify-start"
-              >
-                <span className="inline-flex text-[15px]" aria-hidden>
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-                {item.badge !== undefined ? (
-                  <span className="sokan-mod-badge ms-auto" aria-label={item.badgeAriaLabel}>
-                    {item.badge}
+            {navItems.map((item) =>
+              item.children?.length ? (
+                <div key={item.key} className="flex flex-col gap-1">
+                  <div className="sokan-mod h-11 w-full cursor-default justify-start opacity-80">
+                    <span className="inline-flex text-[15px]" aria-hidden>
+                      {item.icon}
+                    </span>
+                    <span>{item.label}</span>
+                  </div>
+                  {item.children.map((child) => (
+                    <button
+                      key={child.key}
+                      type="button"
+                      disabled={child.disabled}
+                      aria-disabled={child.disabled || undefined}
+                      aria-current={child.isActive ? 'page' : undefined}
+                      onClick={() => handleChildNavClick(child)}
+                      className="sokan-mod h-10 w-full justify-start ps-8"
+                    >
+                      <span>{child.label}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <button
+                  key={item.key}
+                  type="button"
+                  disabled={item.disabled}
+                  aria-disabled={item.disabled || undefined}
+                  aria-current={item.isActive ? 'page' : undefined}
+                  title={item.title}
+                  onClick={() => handleNavClick(item)}
+                  className="sokan-mod h-11 w-full justify-start"
+                >
+                  <span className="inline-flex text-[15px]" aria-hidden>
+                    {item.icon}
                   </span>
-                ) : null}
-                {item.soonLabel ? (
-                  <span className="sokan-soon-chip ms-auto">{item.soonLabel}</span>
-                ) : null}
-              </button>
-            ))}
+                  <span>{item.label}</span>
+                  {item.badge !== undefined ? (
+                    <span className="sokan-mod-badge ms-auto" aria-label={item.badgeAriaLabel}>
+                      {item.badge}
+                    </span>
+                  ) : null}
+                  {item.soonLabel ? (
+                    <span className="sokan-soon-chip ms-auto">{item.soonLabel}</span>
+                  ) : null}
+                </button>
+              ),
+            )}
           </nav>
           {!isSmUp && (UI_FEATURES.showLocaleControls || UI_FEATURES.showThemeControls) ? (
             <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">
