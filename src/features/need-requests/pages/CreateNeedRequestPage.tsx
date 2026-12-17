@@ -16,7 +16,7 @@ import {
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Form, Input, Select, Tag, Typography, Upload } from 'antd';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { sessionQueryOptions } from '@/features/auth';
@@ -110,6 +110,8 @@ export function CreateNeedRequestPage() {
   const [signModalOpen, setSignModalOpen] = useState(false);
 
   const sessionQuery = useQuery(sessionQueryOptions);
+  const user = sessionQuery.data ?? null;
+  const profileUnit = user?.organizationUnit?.trim() ?? '';
   const lookupsQuery = useQuery(needRequestLookupsQueryOptions);
   const listQuery = useQuery(needRequestsListQueryOptions);
   const resubmitQuery = useQuery(needRequestDetailQueryOptions(resubmitId));
@@ -135,11 +137,13 @@ export function CreateNeedRequestPage() {
     );
   }
 
+  const lockedApplicantUnit = profileUnit || returnedDossier?.applicantUnitId || '';
+
   const formInitialValues = useMemo((): WizardFormValues => {
     if (!returnedDossier) {
       return {
         title: '',
-        applicantUnitId: 'یگان ۱',
+        applicantUnitId: lockedApplicantUnit,
         requestDomainId: 'حوزه ۱',
         urgency: 'URGENT',
         purchaseType: 'DOMESTIC',
@@ -166,7 +170,7 @@ export function CreateNeedRequestPage() {
     }
     return {
       title: returnedDossier.title,
-      applicantUnitId: returnedDossier.applicantUnitId,
+      applicantUnitId: lockedApplicantUnit,
       requestDomainId: returnedDossier.requestDomainId,
       urgency: returnedDossier.urgency,
       purchaseType: returnedDossier.purchaseType,
@@ -187,9 +191,13 @@ export function CreateNeedRequestPage() {
         unitPriceUsd: item.unitPriceUsd ?? undefined,
       })),
     };
-  }, [returnedDossier]);
+  }, [lockedApplicantUnit, returnedDossier]);
 
-  const user = sessionQuery.data ?? null;
+  useEffect(() => {
+    if (!lockedApplicantUnit) return;
+    form.setFieldValue('applicantUnitId', lockedApplicantUnit);
+  }, [form, lockedApplicantUnit]);
+
   const lookups = lookupsQuery.data;
 
   const watchedValues = Form.useWatch([], form);
@@ -252,6 +260,10 @@ export function CreateNeedRequestPage() {
 
   const handleNextStep = async () => {
     if (step === 0) {
+      if (!lockedApplicantUnit) {
+        form.setFields([{ name: 'applicantUnitId', errors: [t('validation.required')] }]);
+        return;
+      }
       try {
         await form.validateFields([
           'title',
@@ -285,6 +297,13 @@ export function CreateNeedRequestPage() {
 
   const handleConfirmSubmit = async () => {
     const values = form.getFieldsValue(true);
+    if (!lockedApplicantUnit) {
+      form.setFields([{ name: 'applicantUnitId', errors: [t('validation.required')] }]);
+      message.error(t('validation.required'));
+      setSignModalOpen(false);
+      setStep(0);
+      return;
+    }
     if (!dateInterval.valid || dateInterval.isPast) {
       message.error(dateInterval.text);
       setSignModalOpen(false);
@@ -294,7 +313,7 @@ export function CreateNeedRequestPage() {
 
     const payload: CreateNeedRequestInput = {
       title: values.title,
-      applicantUnitId: values.applicantUnitId,
+      applicantUnitId: lockedApplicantUnit,
       requestDomainId: values.requestDomainId,
       urgency: values.urgency,
       purchaseType: values.purchaseType,
@@ -475,12 +494,7 @@ export function CreateNeedRequestPage() {
                     label="یگان متقاضی"
                     rules={[{ required: true, message: t('validation.required') }]}
                   >
-                    <Select
-                      options={(lookups?.applicantUnits ?? []).map((u) => ({
-                        value: u.id,
-                        label: u.label,
-                      }))}
-                    />
+                    <Input disabled />
                   </Form.Item>
 
                   <Form.Item
@@ -948,7 +962,7 @@ export function CreateNeedRequestPage() {
                           {t('wizard.reviewUnit')}
                         </small>
                         <b className="block text-[13.5px] font-medium text-text-primary">
-                          {watchedValues?.applicantUnitId || '—'}
+                          {lockedApplicantUnit || '—'}
                         </b>
                       </div>
                       <div className="sokan-di">

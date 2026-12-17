@@ -32,7 +32,7 @@ export const MOCK_SOKAN_USERS: MockSokanUser[] = [
     rankAndTitle: 'رئیس دفتر فنی و نیازمندی‌ها',
     roleCode: 'ROLE_APPLICANT_UNIT',
     roleLabel: 'یگان متقاضی',
-    organizationUnit: 'یگان ۱',
+    organizationUnit: 'فرماندهی فنی',
   }),
   withSignature({
     id: 'usr-ops-eval-01',

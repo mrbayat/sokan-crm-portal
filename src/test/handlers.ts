@@ -73,6 +73,11 @@ function setCurrentMockUser(userId: string | null): void {
   }
 }
 
+function unitFromProfile(actor: MockSokanUser): string | null {
+  const unit = actor.organizationUnit.trim();
+  return unit.length > 0 ? unit : null;
+}
+
 function sanitizeUser(u: MockSokanUser) {
   return {
     id: u.id,
@@ -166,6 +171,17 @@ export const handlers = [
 
     const input = parsed.data;
     const actor = getCurrentMockUser() ?? MOCK_SOKAN_USERS[0]!;
+    const applicantUnitId = unitFromProfile(actor);
+    if (!applicantUnitId) {
+      return HttpResponse.json(
+        {
+          title: 'Validation Failed',
+          status: 422,
+          detail: 'یگان سازمانی در پروفایل کاربر ثبت نشده است.',
+        },
+        { status: 422 },
+      );
+    }
     const seq = nextRecordSeq++;
     const trackingCode = buildTrackingCode({
       purchaseType: input.purchaseType,
@@ -184,7 +200,7 @@ export const handlers = [
       trackingCode,
       lockVersion: 1,
       title: input.title,
-      applicantUnitId: input.applicantUnitId,
+      applicantUnitId,
       requestDomainId: input.requestDomainId,
       purchaseType: input.purchaseType,
       domesticSupplierType: input.domesticSupplierType,
@@ -225,7 +241,7 @@ export const handlers = [
           decision: 'SUBMIT',
           payload: {
             عنوان: input.title,
-            'یگان متقاضی': input.applicantUnitId,
+            'یگان متقاضی': applicantUnitId,
             'محل دقیق بهره‌برداری': input.targetUtilizationLocation,
           },
           actor: {
@@ -557,6 +573,17 @@ export const handlers = [
       : 1;
 
     const input = parsed.data;
+    const applicantUnitId = unitFromProfile(actor);
+    if (!applicantUnitId) {
+      return HttpResponse.json(
+        {
+          title: 'Validation Failed',
+          status: 422,
+          detail: 'یگان سازمانی در پروفایل کاربر ثبت نشده است.',
+        },
+        { status: 422 },
+      );
+    }
     const latestReturn = [...current.submissions].reverse().find((s) => s.decision === 'RETURN');
     const reentryStage =
       latestReturn?.returnTargetStage && latestReturn.returnTargetStage !== 'NEED_REGISTRATION'
@@ -571,7 +598,7 @@ export const handlers = [
       ...current,
       lockVersion: current.lockVersion + 1,
       title: input.title,
-      applicantUnitId: input.applicantUnitId,
+      applicantUnitId,
       requestDomainId: input.requestDomainId,
       urgency: input.urgency,
       purchaseType: input.purchaseType,
@@ -616,7 +643,7 @@ export const handlers = [
           decision: 'SUBMIT',
           payload: {
             عنوان: input.title,
-            'یگان متقاضی': input.applicantUnitId,
+            'یگان متقاضی': applicantUnitId,
             'نوع ارسال': 'ارسال مجدد پس از اصلاح',
           },
           actor: {
