@@ -276,7 +276,7 @@ export function NeedRequestDecisionPage() {
     warn?: boolean | undefined;
   }[] = [
     { key: 'summary', label: t('desk.tabSummary'), icon: <FileTextOutlined /> },
-    ...(dossier.status === 'RETURNED' && latestReturn
+    ...(dossier.status === 'RETURNED' && latestReturn && !isApplicantReturn
       ? [
           {
             key: 'defects' as const,
@@ -717,8 +717,8 @@ export function NeedRequestDecisionPage() {
 
               {latestReturn &&
               !isApplicantReturn &&
-              (dossier.status === 'RETURNED' ||
-                latestReturn.returnTargetStage === dossier.currentStage ||
+              dossier.status !== 'RETURNED' &&
+              (latestReturn.returnTargetStage === dossier.currentStage ||
                 latestReturn.stage === dossier.currentStage) ? (
                 <div className="sokan-note sokan-note--warn mb-4">
                   <RollbackOutlined className="mt-1 shrink-0" aria-hidden />
