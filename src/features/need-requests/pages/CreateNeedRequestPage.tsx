@@ -580,7 +580,7 @@ export function CreateNeedRequestPage() {
                     ]}
                   >
                     <Select
-                      mode="tags"
+                      mode="multiple"
                       allowClear
                       showSearch
                       options={(lookups?.utilizationLocations ?? []).map((loc) => ({

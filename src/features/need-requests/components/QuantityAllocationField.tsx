@@ -15,6 +15,7 @@ interface QuantityAllocationFieldProps {
   targetQuantity?: number | undefined;
   testIdPrefix?: string | undefined;
   locationOptions?: LocationOption[] | undefined;
+  locationPlaceholder?: string | undefined;
   onCopyFromSource?: (() => void) | undefined;
   copyFromSourceDisabled?: boolean | undefined;
   copyFromSourceLabel?: string | undefined;
@@ -26,6 +27,7 @@ export function QuantityAllocationField({
   targetQuantity,
   testIdPrefix,
   locationOptions = [],
+  locationPlaceholder,
   onCopyFromSource,
   copyFromSourceDisabled = false,
   copyFromSourceLabel,
@@ -196,7 +198,7 @@ export function QuantityAllocationField({
                   value={row.location || undefined}
                   aria-label={`${t('phase1.step3.colLocation')} ${idx + 1}`}
                   data-testid={testIdPrefix ? `${testIdPrefix}-loc-${idx}` : undefined}
-                  placeholder={t('phase1.step3.locationPlaceholder')}
+                  placeholder={locationPlaceholder ?? t('phase1.step3.locationPlaceholder')}
                   options={locationOptions}
                   onChange={(loc) => updateRow(idx, { location: loc ?? '' })}
                   allowClear

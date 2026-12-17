@@ -84,6 +84,12 @@ export function StageWorkflowForm({
     value: p.id,
     label: p.label,
   }));
+  const utilizationLocationOptions = (lookupsQuery.data?.utilizationLocations ?? []).map(
+    (location) => ({
+      value: location,
+      label: location,
+    }),
+  );
   const config = STAGE_FORM_CONFIGS[stageCode];
   const resolveFieldLabel = (field: StageFieldDef): string => {
     if (field.name === 'finalOpinion' && isDeputyRole(user.roleCode)) {
@@ -444,7 +450,12 @@ export function StageWorkflowForm({
         <QuantityAllocationField
           targetQuantity={watchedRequiredQuantity}
           testIdPrefix={typeof field.name === 'string' ? field.name : undefined}
-          locationOptions={provinceOptions}
+          locationOptions={isUtilization ? utilizationLocationOptions : provinceOptions}
+          locationPlaceholder={t(
+            isUtilization
+              ? 'phase1.step3.utilizationLocationPlaceholder'
+              : 'phase1.step3.locationPlaceholder',
+          )}
           {...(isUtilization
             ? {
                 onCopyFromSource: handleCopyDepotToUtilization,
