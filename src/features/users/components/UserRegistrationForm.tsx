@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { zodFieldRule } from '@/shared/forms/antdZod';
 import { useUserRegistrationForm } from '../hooks/useUserRegistrationForm';
 import { userRegistrationSchema } from '../schemas/userRegistrationSchemas';
+import { PositionMultiSelect } from './PositionMultiSelect';
 import { SignatureUploadField } from './SignatureUploadField';
 
 export function UserRegistrationForm() {
@@ -12,8 +13,10 @@ export function UserRegistrationForm() {
     submitting,
     unitOptions,
     positionOptions,
+    domainOptions,
     selectedUnitId,
     handleUnitChange,
+    pruneDomains,
     handleSubmit,
   } = useUserRegistrationForm();
   const translate = (key: string) => t(key);
@@ -65,28 +68,48 @@ export function UserRegistrationForm() {
           placeholder={t('users.registration.organizationUnitPlaceholder')}
           options={unitOptions}
           onChange={handleUnitChange}
+          disabled={submitting}
         />
       </Form.Item>
 
       <Form.Item
-        name="position"
+        name="positions"
         label={t('users.registration.position')}
-        rules={[zodFieldRule(userRegistrationSchema, 'position', translate)]}
+        rules={[zodFieldRule(userRegistrationSchema, 'positions', translate)]}
       >
-        <Select
-          size="large"
-          showSearch
-          optionFilterProp="label"
-          allowClear
-          disabled={!selectedUnitId}
+        <PositionMultiSelect
+          options={selectedUnitId ? positionOptions : []}
+          disabled={submitting || !selectedUnitId}
           placeholder={
-            selectedUnitId
-              ? t('users.registration.positionPlaceholder')
-              : t('users.registration.positionSelectUnitFirst')
+            !selectedUnitId
+              ? t('users.registration.positionSelectUnitFirst')
+              : positionOptions.length === 0
+                ? t('users.registration.positionNone')
+                : t('users.registration.positionPlaceholder')
           }
-          options={positionOptions}
+          onResolved={pruneDomains}
         />
       </Form.Item>
+
+      {domainOptions.length > 0 ? (
+        <Form.Item
+          name="requestDomainIds"
+          label={t('users.registration.domain')}
+          rules={[zodFieldRule(userRegistrationSchema, 'requestDomainIds', translate)]}
+        >
+          <Select
+            mode="multiple"
+            size="large"
+            showSearch
+            allowClear
+            className="w-full"
+            optionFilterProp="label"
+            placeholder={t('users.registration.domainPlaceholder')}
+            options={domainOptions}
+            disabled={submitting}
+          />
+        </Form.Item>
+      ) : null}
 
       <Form.Item
         name="signatureFile"

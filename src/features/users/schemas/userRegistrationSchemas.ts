@@ -7,7 +7,8 @@ export const userRegistrationSchema = z.object({
   firstName: z.string().trim().min(1, 'validation.required'),
   lastName: z.string().trim().min(1, 'validation.required'),
   organizationUnit: z.string().trim().min(1, 'validation.required'),
-  position: z.string().trim().min(1, 'validation.required'),
+  positions: z.array(z.string().min(1)).min(1, 'validation.required'),
+  requestDomainIds: z.array(z.string().min(1)),
   signatureFile: z
     .custom<File>((value) => value instanceof File, { message: 'validation.required' })
     .refine((file) => SIGNATURE_MIME_TYPES.has(file.type), {
