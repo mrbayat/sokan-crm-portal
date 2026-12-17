@@ -16,7 +16,8 @@ export function zodFieldRule<T extends z.ZodRawShape>(
       }
       const result = fieldSchema.safeParse(value);
       if (!result.success) {
-        const rawMessage = result.error.issues[0]?.message ?? 'validation.invalid';
+        const raw = result.error.issues[0]?.message ?? 'validation.invalid';
+        const rawMessage = raw === 'Required' ? 'validation.required' : raw;
         const message = translate ? translate(rawMessage) : rawMessage;
         throw new Error(message);
       }

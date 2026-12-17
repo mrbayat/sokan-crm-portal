@@ -100,7 +100,17 @@ export function UserRegistrationForm() {
         <Form.Item
           name="requestDomainIds"
           label={t('users.registration.domain')}
-          rules={[zodFieldRule(userRegistrationSchema, 'requestDomainIds', translate)]}
+          required
+          rules={[
+            {
+              validator: async (_, value: unknown) => {
+                if (!Array.isArray(value) || value.length === 0) {
+                  throw new Error(t('users.registration.domainRequired'));
+                }
+              },
+            },
+            zodFieldRule(userRegistrationSchema, 'requestDomainIds', translate),
+          ]}
         >
           <Select
             mode="multiple"
