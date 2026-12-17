@@ -21,7 +21,7 @@ function withSignature(user: Omit<MockSokanUser, 'signatureImageUrl'>): MockSoka
 
 const REQUEST_REGISTRATION_TITLE = 'ثبت درخواست';
 
-/** Workflow owners first (stages 1→8), then reserved roles, then other registering units. */
+/** Demo login order follows Phase-1 workflow ownership (stages 1→8), then reserved roles. */
 export const MOCK_SOKAN_USERS: MockSokanUser[] = [
   withSignature({
     id: 'usr-req-01',
@@ -138,45 +138,6 @@ export const MOCK_SOKAN_USERS: MockSokanUser[] = [
     rankAndTitle: '',
     roleCode: 'ROLE_RND_ORG',
     roleLabel: 'سازمان تحقیقات و جهاد خودکفایی',
-    organizationUnit: 'سازمان جهاد و خودکفایی',
-  }),
-  withSignature({
-    id: 'usr-amad-req-01',
-    userId: 'usr-amad-req-01',
-    username: 'amad.req',
-    personnelCode: '110001',
-    password: 'Sokan@1405',
-    name: 'ناخدا دوم جواد ملکی',
-    fullName: 'ناخدا دوم جواد ملکی',
-    rankAndTitle: REQUEST_REGISTRATION_TITLE,
-    roleCode: 'ROLE_APPLICANT_UNIT',
-    roleLabel: 'یگان متقاضی',
-    organizationUnit: 'معاونت آماد و پشتیبانی',
-  }),
-  withSignature({
-    id: 'usr-ict-req-01',
-    userId: 'usr-ict-req-01',
-    username: 'ict.req',
-    personnelCode: '111001',
-    password: 'Sokan@1405',
-    name: 'ناخدا سوم پیام نوری',
-    fullName: 'ناخدا سوم پیام نوری',
-    rankAndTitle: REQUEST_REGISTRATION_TITLE,
-    roleCode: 'ROLE_APPLICANT_UNIT',
-    roleLabel: 'یگان متقاضی',
-    organizationUnit: 'معاونت فاوا',
-  }),
-  withSignature({
-    id: 'usr-rnd-req-01',
-    userId: 'usr-rnd-req-01',
-    username: 'rnd.req',
-    personnelCode: '112001',
-    password: 'Sokan@1405',
-    name: 'ناخدا سوم رضا کیانی',
-    fullName: 'ناخدا سوم رضا کیانی',
-    rankAndTitle: REQUEST_REGISTRATION_TITLE,
-    roleCode: 'ROLE_APPLICANT_UNIT',
-    roleLabel: 'یگان متقاضی',
     organizationUnit: 'سازمان جهاد و خودکفایی',
   }),
 ];

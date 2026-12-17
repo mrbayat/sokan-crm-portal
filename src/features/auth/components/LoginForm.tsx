@@ -6,7 +6,7 @@ import { env, isMocksEnabled } from '@/app/config/env';
 import { isHttpError } from '@/shared/api/problemDetails';
 import { applyProblemDetailsToAntdForm, zodFieldRule } from '@/shared/forms/antdZod';
 import { useLoginMutation } from '../api/authApi';
-import { MOCK_SOKAN_USERS, type MockSokanUser } from '../data/mockUsers';
+import { MOCK_SOKAN_USERS, toSignatureDisplayName, type MockSokanUser } from '../data/mockUsers';
 import { loginSchema, type LoginInput } from '../schemas/authSchemas';
 
 export interface LoginFormProps {
@@ -117,10 +117,9 @@ export function LoginForm({ onSuccess, pendingCountsByUserId }: LoginFormProps) 
                 fg: '#0b1220',
               };
               const displayCount = formatPendingCount(pendingCount, isFa);
-              const position = user.rankAndTitle.trim();
-              const caption = position
-                ? `${user.roleLabel} · ${user.organizationUnit} · ${position}`
-                : `${user.roleLabel} · ${user.organizationUnit}`;
+              const position = user.rankAndTitle.trim() || user.roleLabel;
+              const personName = toSignatureDisplayName(user.fullName);
+              const caption = `${position} · ${personName}`;
 
               return {
                 value: user.userId,
@@ -134,7 +133,7 @@ export function LoginForm({ onSuccess, pendingCountsByUserId }: LoginFormProps) 
                       {avatar.char}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium">
-                      {caption} · {user.fullName}
+                      {caption}
                     </span>
                     <span className="rounded-full bg-[#e2be62]/25 px-1.5 text-[10.5px] font-semibold text-[#9a6b12]">
                       {displayCount}
