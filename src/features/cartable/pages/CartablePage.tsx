@@ -26,6 +26,7 @@ import {
   formatRial,
   formatUsdAmount,
   getStageMeta,
+  hasReachedUserCartable,
   isDossierInUserApprovedTab,
   isDossierInUserReturnedTab,
   isDossierRelatedToUser,
@@ -125,6 +126,10 @@ export function CartablePage() {
   const dossiers = useMemo(() => listQuery.data ?? [], [listQuery.data]);
 
   const activeDossiers = useMemo(() => dossiers.filter((d) => d.status !== 'ARCHIVED'), [dossiers]);
+  const cartableScope = useMemo(
+    () => activeDossiers.filter((d) => hasReachedUserCartable(d, user)),
+    [activeDossiers, user],
+  );
   const relatedList = useMemo(
     () => activeDossiers.filter((d) => isDossierRelatedToUser(d, user)),
     [activeDossiers, user],
@@ -134,12 +139,12 @@ export function CartablePage() {
     [activeDossiers, user],
   );
   const approvedList = useMemo(
-    () => activeDossiers.filter((d) => isDossierInUserApprovedTab(d, user)),
-    [activeDossiers, user],
+    () => cartableScope.filter((d) => isDossierInUserApprovedTab(d, user)),
+    [cartableScope, user],
   );
   const returnedList = useMemo(
-    () => activeDossiers.filter((d) => isDossierInUserReturnedTab(d, user)),
-    [activeDossiers, user],
+    () => cartableScope.filter((d) => isDossierInUserReturnedTab(d, user)),
+    [cartableScope, user],
   );
   const completedList = useMemo(
     () => relatedList.filter((d) => d.status === 'COMPLETED' || isTerminalStage(d.currentStage)),
@@ -165,7 +170,7 @@ export function CartablePage() {
   const filteredList = useMemo(() => {
     const base =
       filter === 'all'
-        ? activeDossiers
+        ? cartableScope
         : filter === 'related'
           ? relatedList
           : filter === 'awaitingMe'
@@ -185,8 +190,8 @@ export function CartablePage() {
         d.applicantUnitId.toLowerCase().includes(q),
     );
   }, [
-    activeDossiers,
     approvedList,
+    cartableScope,
     completedList,
     filter,
     mineList,
@@ -230,13 +235,6 @@ export function CartablePage() {
   }, [isApplicant, t]);
 
   const handleOpenDesk = (id: string) => {
-    const dossier =
-      activeDossiers.find((d) => d.id === id) ??
-      (selectedDossier?.id === id ? selectedDossier : null);
-    if (dossier?.status === 'RETURNED' && dossier.currentStage === 'NEED_REGISTRATION') {
-      void navigate(`/need-requests/new?resubmit=${dossier.id}`);
-      return;
-    }
     void navigate(`/need-requests/${id}`);
   };
 
@@ -304,7 +302,7 @@ export function CartablePage() {
 
           <div className="relative my-1.5 flex items-center justify-center">
             <ProgressRing
-              ratio={activeDossiers.length > 0 ? mineList.length / activeDossiers.length : 0}
+              ratio={cartableScope.length > 0 ? mineList.length / cartableScope.length : 0}
               size={108}
               strokeWidth={10}
             />
@@ -313,7 +311,7 @@ export function CartablePage() {
                 {fmtNum(mineList.length)}
               </div>
               <small className="sokan-tile-ft mt-0.5 text-[11px]">
-                {t('cartable.ofTotal', { total: fmtNum(activeDossiers.length) })}
+                {t('cartable.ofTotal', { total: fmtNum(cartableScope.length) })}
               </small>
             </div>
           </div>
@@ -403,7 +401,7 @@ export function CartablePage() {
             <BarChartOutlined aria-hidden />
             <span>{t('cartable.stageDistribution')}</span>
           </div>
-          <StageFlowChart dossiers={activeDossiers} userRoleCode={user?.roleCode} isFa={isFa} />
+          <StageFlowChart dossiers={cartableScope} userRoleCode={user?.roleCode} isFa={isFa} />
         </div>
 
         <div className="sokan-tile lg:col-span-3">

@@ -290,6 +290,8 @@
     "actionFormTitle": "Action Form · {{stage}}",
     "actionFormEditableSub": "Add notes and sign to advance this dossier",
     "actionFormReadOnlySub": "Read-only · Owned by {{role}}",
+    "returnedStageTitle": "Returned stage · {{stage}}",
+    "returnedStageSub": "This stage’s opinion sent the dossier back to the applicant unit",
     "actingStageSub": "Acting on stage {{stage}} · Signature",
     "financialTitle": "Financial Estimate",
     "annualCredit": "Approved Annual Budget",

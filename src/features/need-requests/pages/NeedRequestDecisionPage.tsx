@@ -19,7 +19,7 @@ import {
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Card, Input, Spin } from 'antd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { sessionQueryOptions, SignatureStamp } from '@/features/auth';
@@ -33,6 +33,7 @@ import { DeskInsightsRail } from '../components/DeskInsightsRail';
 import { DeskWorkflowRail } from '../components/DeskWorkflowRail';
 import { Phase1CompletedView } from '../components/Phase1CompletedView';
 import { PrintPreviewModal } from '../components/PrintPreviewModal';
+import { ReturnedStageRecord } from '../components/ReturnedStageRecord';
 import { SignatureModal } from '../components/SignatureModal';
 import { StageHistoryDrawer } from '../components/StageHistoryDrawer';
 import { StageWorkflowForm } from '../components/StageWorkflowForm';
@@ -168,17 +169,8 @@ export function NeedRequestDecisionPage() {
 
   const user = sessionQuery.data ?? null;
   const dossier = detailQuery.data;
-  const shouldOpenReviseForm =
-    dossier?.status === 'RETURNED' &&
-    dossier.currentStage === 'NEED_REGISTRATION' &&
-    user?.roleCode === 'ROLE_APPLICANT_UNIT';
 
-  useEffect(() => {
-    if (!shouldOpenReviseForm || !dossier) return;
-    void navigate(`/need-requests/new?resubmit=${dossier.id}`, { replace: true });
-  }, [dossier, navigate, shouldOpenReviseForm]);
-
-  if (detailQuery.isPending || shouldOpenReviseForm) {
+  if (detailQuery.isPending) {
     return (
       <div className="flex justify-center py-16">
         <Spin size="large" />
@@ -209,6 +201,14 @@ export function NeedRequestDecisionPage() {
   const costUsd = sumItemsCostUsd(dossier.items);
   const latestReturn = [...dossier.submissions].reverse().find((s) => s.decision === 'RETURN');
   const latestReturnOpinion = latestReturn ? getSubmissionFinalOpinion(latestReturn) : undefined;
+  const isApplicantReturn =
+    dossier.status === 'RETURNED' &&
+    dossier.currentStage === 'NEED_REGISTRATION' &&
+    user?.roleCode === 'ROLE_APPLICANT_UNIT' &&
+    Boolean(latestReturn);
+  const returnedStageTitle = latestReturn
+    ? getStageMeta(latestReturn.stage).title
+    : stageMeta.title;
 
   const fmtNum = (n: number | string) => (isFa ? toFaDigits(n) : String(n));
   const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
@@ -686,24 +686,37 @@ export function NeedRequestDecisionPage() {
                 </span>
                 <span>
                   <span className="block font-semibold">
-                    {t('desk.actionFormTitle', { stage: stageMeta.title })}
+                    {isApplicantReturn
+                      ? t('desk.returnedStageTitle', { stage: returnedStageTitle })
+                      : t('desk.actionFormTitle', { stage: stageMeta.title })}
                   </span>
                   <small className="block text-[12px] font-normal text-text-muted">
-                    {perm.allowed
-                      ? t('desk.actionFormEditableSub')
-                      : t('desk.actionFormReadOnlySub', { role: stageMeta.roleLabel })}
+                    {isApplicantReturn
+                      ? t('desk.returnedStageSub')
+                      : perm.allowed
+                        ? t('desk.actionFormEditableSub')
+                        : t('desk.actionFormReadOnlySub', { role: stageMeta.roleLabel })}
                   </small>
                 </span>
               </h2>
               <span
                 className={`sokan-pill ${perm.allowed ? 'sokan-pill--accent' : 'sokan-pill--muted'}`}
               >
-                {perm.allowed ? t('needRequests.yourTurn') : t('needRequests.readOnly')}
+                {isApplicantReturn
+                  ? t('needRequests.readOnly')
+                  : perm.allowed
+                    ? t('needRequests.yourTurn')
+                    : t('needRequests.readOnly')}
               </span>
             </div>
 
             <div className="sokan-card-body">
+              {isApplicantReturn && latestReturn ? (
+                <ReturnedStageRecord submission={latestReturn} isFa={isFa} />
+              ) : null}
+
               {latestReturn &&
+              !isApplicantReturn &&
               (dossier.status === 'RETURNED' ||
                 latestReturn.returnTargetStage === dossier.currentStage ||
                 latestReturn.stage === dossier.currentStage) ? (
@@ -720,44 +733,59 @@ export function NeedRequestDecisionPage() {
                 </div>
               ) : null}
 
-              {isPhase1Completed ? (
-                <Phase1CompletedView
-                  dossier={dossier}
-                  isFa={isFa}
-                  onPrint={() => setPrintOpen(true)}
-                  onDownloadAttachment={handleDownloadAttachment}
-                />
-              ) : isModularStageActionable && actionableStageCode && user ? (
-                <StageWorkflowForm
-                  key={`${dossier.id}-${actionableStageCode}`}
-                  stageCode={actionableStageCode}
-                  dossier={dossier}
-                  user={user}
-                  onRefreshDossier={() => void detailQuery.refetch()}
-                />
-              ) : perm.allowed ? (
-                <div>
-                  <label className="mb-2 block text-[13px] font-medium text-text-primary">
-                    {t('needRequests.expertNoteLabel')}
-                  </label>
-                  <Input.TextArea
-                    rows={4}
-                    value={expertNote}
-                    onChange={(e) => setExpertNote(e.target.value)}
-                    placeholder={t('needRequests.expertNotePlaceholder')}
+              {!isApplicantReturn &&
+                (isPhase1Completed ? (
+                  <Phase1CompletedView
+                    dossier={dossier}
+                    isFa={isFa}
+                    onPrint={() => setPrintOpen(true)}
+                    onDownloadAttachment={handleDownloadAttachment}
                   />
-                </div>
-              ) : (
-                <div className="sokan-note sokan-note--warn">
-                  <LockOutlined className="mt-1 shrink-0" aria-hidden />
-                  <span>{perm.reason}</span>
-                </div>
-              )}
+                ) : isModularStageActionable && actionableStageCode && user ? (
+                  <StageWorkflowForm
+                    key={`${dossier.id}-${actionableStageCode}`}
+                    stageCode={actionableStageCode}
+                    dossier={dossier}
+                    user={user}
+                    onRefreshDossier={() => void detailQuery.refetch()}
+                  />
+                ) : perm.allowed ? (
+                  <div>
+                    <label className="mb-2 block text-[13px] font-medium text-text-primary">
+                      {t('needRequests.expertNoteLabel')}
+                    </label>
+                    <Input.TextArea
+                      rows={4}
+                      value={expertNote}
+                      onChange={(e) => setExpertNote(e.target.value)}
+                      placeholder={t('needRequests.expertNotePlaceholder')}
+                    />
+                  </div>
+                ) : (
+                  <div className="sokan-note sokan-note--warn">
+                    <LockOutlined className="mt-1 shrink-0" aria-hidden />
+                    <span>{perm.reason}</span>
+                  </div>
+                ))}
             </div>
           </section>
 
           {/* Sticky Bottom Action Bar */}
-          {perm.allowed && user && !isModularStageActionable && !isPhase1Completed ? (
+          {isApplicantReturn ? (
+            <div
+              className="sokan-actionbar no-print"
+              role="region"
+              aria-label={t('needRequests.colAction')}
+            >
+              <button
+                type="button"
+                onClick={() => void navigate(`/need-requests/new?resubmit=${dossier.id}`)}
+                className="sokan-btn-gold ms-auto inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-[14px] px-5 text-[14.5px] font-semibold transition-all"
+              >
+                <span>{t('needRequests.reviseRequest')}</span>
+              </button>
+            </div>
+          ) : perm.allowed && user && !isModularStageActionable && !isPhase1Completed ? (
             <div
               className="sokan-actionbar no-print"
               role="region"

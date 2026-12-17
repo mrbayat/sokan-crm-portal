@@ -338,6 +338,22 @@ export function getStageReadOnlyMessage(
   return `این پرونده در مرحله «${meta.title}» قرار دارد و برای واحد «${owner}» ارسال شده است. فرم این مرحله در حالت فقط‌خواندنی است.`;
 }
 
+export function hasReachedUserCartable(
+  dossier: Pick<NeedRequestDossier, 'currentStage' | 'createdByUserId' | 'submissions'>,
+  user: AuthUser | null | undefined,
+): boolean {
+  if (!user) return false;
+
+  if (user.roleCode === 'ROLE_APPLICANT_UNIT') {
+    return dossier.createdByUserId === user.userId;
+  }
+
+  const ownedStages = NAV_STAGES_BY_ROLE[user.roleCode];
+  if (!ownedStages?.length) return false;
+  if (ownedStages.includes(dossier.currentStage)) return true;
+  return dossier.submissions.some((submission) => ownedStages.includes(submission.stage));
+}
+
 export function isDossierRelatedToUser(
   dossier: Pick<NeedRequestDossier, 'currentStage' | 'createdByUserId' | 'submissions'>,
   user: AuthUser | null | undefined,

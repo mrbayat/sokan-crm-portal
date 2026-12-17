@@ -291,6 +291,8 @@
     "actionFormTitle": "فرم اقدام · {{stage}}",
     "actionFormEditableSub": "تکمیل یادداشت و تأیید نهایی برای ارسال به مرحله بعد",
     "actionFormReadOnlySub": "فقط‌خواندنی · این مرحله در اختیار «{{role}}» است",
+    "returnedStageTitle": "صفحه برگشت‌خورده · {{stage}}",
+    "returnedStageSub": "نظریه همین مرحله؛ پرونده به یگان متقاضی برگشته است",
     "actingStageSub": "اقدام در مرحله {{stage}} · امضا",
     "financialTitle": "برآورد مالی",
     "annualCredit": "اعتبار مصوب سال",

@@ -52,6 +52,7 @@ export {
   formatUsdAmount,
   getJalaliIntervalInfo,
   getStageMeta,
+  hasReachedUserCartable,
   getStageReadOnlyMessage,
   getStepVisualState,
   IMPORTANCE_LEVEL_LABELS,
