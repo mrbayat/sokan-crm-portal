@@ -5,7 +5,7 @@ import type { NeedRequestDossier, StageSubmission } from '../schemas/needRequest
 import { getStageMeta, toFaDigits } from '../utils/needRequestFormatters';
 import { getSubmissionFinalOpinion } from '../utils/stageSubmissionDisplay';
 
-const NEWEST_TINT = 34;
+const NEWEST_TINT = 8;
 
 interface OpinionEntry {
   id: string;
@@ -49,8 +49,8 @@ function opinionStyle(index: number, total: number): CSSProperties {
 
   return {
     '--opinion-tint': `${tint}%`,
-    '--opinion-border': `${Math.round(18 + emphasis * 50)}%`,
-    '--opinion-bar': `${Math.round(20 + emphasis * 80)}%`,
+    '--opinion-border': `${Math.round(4 + emphasis * 8)}%`,
+    '--opinion-bar': `${Math.round(8 + emphasis * 22)}%`,
   } as CSSProperties;
 }
 
@@ -74,30 +74,17 @@ export function StageFinalOpinions({ submissions, isFa }: StageFinalOpinionsProp
             className="stage-opinion-card rounded-[14px] border px-3 py-2.5 ps-4"
             style={opinionStyle(index, opinions.length)}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <span
-                  className={`grid size-6 shrink-0 place-items-center rounded-[8px] text-[11px] font-bold tabular-nums ${
-                    isNewest
-                      ? 'bg-accent text-on-primary'
-                      : 'border border-border-subtle bg-bg-surface text-text-primary'
-                  }`}
-                >
-                  {stageNum}
-                </span>
-                <span
-                  className={`min-w-0 text-[12.5px] leading-5 text-text-primary ${
-                    isNewest ? 'font-bold' : 'font-semibold'
-                  }`}
-                >
-                  {entry.stageTitle}
-                </span>
-              </div>
-              {isNewest ? (
-                <span className="shrink-0 rounded-full border border-primary-border bg-bg-surface px-2 py-0.5 text-[10.5px] leading-4 font-bold text-accent">
-                  {t('desk.latestOpinion')}
-                </span>
-              ) : null}
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="grid size-6 shrink-0 place-items-center rounded-[8px] border border-border-subtle bg-bg-surface text-[11px] font-bold tabular-nums text-text-primary">
+                {stageNum}
+              </span>
+              <span
+                className={`min-w-0 text-[12.5px] leading-5 text-text-primary ${
+                  isNewest ? 'font-bold' : 'font-semibold'
+                }`}
+              >
+                {entry.stageTitle}
+              </span>
             </div>
             <p className="mt-1.5 mb-0 text-[12px] leading-5 text-text-primary">
               {entry.actorName}
@@ -108,10 +95,8 @@ export function StageFinalOpinions({ submissions, isFa }: StageFinalOpinionsProp
             </p>
             <ExpandableText
               text={entry.opinion}
-              lines={isNewest ? 4 : 3}
-              className={`mt-1.5 leading-[1.75] text-text-primary ${
-                isNewest ? 'text-[13.5px] font-semibold' : 'text-[12.5px] font-medium'
-              }`}
+              lines={3}
+              className="mt-1.5 text-[12.5px] leading-[1.75] font-normal text-text-primary"
             />
           </li>
         );

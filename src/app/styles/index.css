@@ -218,12 +218,12 @@
     overflow: hidden;
     background-color: color-mix(
       in srgb,
-      var(--app-accent) var(--opinion-tint, 0%),
+      var(--app-text-primary) var(--opinion-tint, 0%),
       var(--app-bg-subtle)
     );
     border-color: color-mix(
       in srgb,
-      var(--app-accent) var(--opinion-border, 18%),
+      var(--app-text-primary) var(--opinion-border, 8%),
       var(--app-border-subtle)
     );
   }
@@ -234,7 +234,7 @@
     inset-block: 0;
     inset-inline-start: 0;
     width: 3px;
-    background: color-mix(in srgb, var(--app-accent) var(--opinion-bar, 22%), transparent);
+    background: color-mix(in srgb, var(--app-text-primary) var(--opinion-bar, 14%), transparent);
   }
 
   .sokan-topnav {
