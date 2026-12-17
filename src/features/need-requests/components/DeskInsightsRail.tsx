@@ -137,6 +137,11 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
                 <b className="block text-[13px] font-semibold text-text-primary">
                   {lastSubmission.actor.fullName}
                 </b>
+                {lastSubmission.actor.rankAndTitle ? (
+                  <span className="mt-0.5 block text-[12px] text-text-secondary">
+                    {lastSubmission.actor.rankAndTitle}
+                  </span>
+                ) : null}
                 <div className="mt-0.5 text-[12px] text-text-muted">
                   <ExpandableText
                     text={
