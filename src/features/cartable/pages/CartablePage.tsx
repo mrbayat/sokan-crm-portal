@@ -347,14 +347,9 @@ export function CartablePage() {
           </div>
 
           <div>
-            <div className="sokan-tile-ft truncate text-[12px]">
-              {mineList.length > 0
-                ? mineList
-                    .slice(0, 3)
-                    .map((d) => d.trackingCode)
-                    .join(' · ')
-                : t('cartable.emptyMineSummary')}
-            </div>
+            {mineList.length === 0 ? (
+              <div className="sokan-tile-ft text-[12px]">{t('cartable.emptyMineSummary')}</div>
+            ) : null}
             <div className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-gold-2">
               <span>{t('cartable.viewList')}</span>
               <ArrowRightOutlined className="text-[12px] rtl-mirror" aria-hidden />

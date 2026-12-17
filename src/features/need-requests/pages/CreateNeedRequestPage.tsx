@@ -30,7 +30,6 @@ import {
   useCreateNeedRequestMutation,
   useResubmitNeedRequestMutation,
 } from '../api/needRequestApi';
-import { ReturnReasonNotice } from '../components/ReturnReasonNotice';
 import { SignatureModal } from '../components/SignatureModal';
 import { DEFAULT_REQUEST_DOMAIN_ID } from '../data/requestDomains';
 import {
@@ -427,8 +426,6 @@ export function CreateNeedRequestPage() {
           <span>{t('wizard.cancel')}</span>
         </button>
       </header>
-
-      {returnedDossier ? <ReturnReasonNotice dossier={returnedDossier} /> : null}
 
       <div className="sokan-wiz-grid">
         <aside className="sokan-card lg:sticky lg:top-[88px]">
