@@ -334,6 +334,7 @@
     "levelLogistics": "معاونت آماد",
     "commitNoteTitle": "تعهد ثبت",
     "commitNoteBody": "پس از امضا، این درخواست غیرقابل‌ویرایش می‌شود و تنها از طریق بازگشت ساختاریافته قابل اصلاح است.",
+    "returnReasonTitle": "عودت از «{{stage}}»",
     "reviewTitle": "عنوان",
     "reviewUnit": "یگان متقاضی",
     "reviewDate": "زمان مورد نیاز"

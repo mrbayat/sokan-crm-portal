@@ -447,6 +447,10 @@ export function getStepVisualState(
     };
   }
   if (subs.length > 0) {
+    const latest = subs.reduce((best, sub) => (sub.revision > best.revision ? sub : best));
+    if (latest.decision === 'RETURN') {
+      return { status: 'returned', rev, clickable: true };
+    }
     return { status: 'done', rev, clickable: true };
   }
   return { status: 'pending', rev: 0, clickable: false };

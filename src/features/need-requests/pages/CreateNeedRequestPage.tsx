@@ -20,7 +20,6 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { sessionQueryOptions } from '@/features/auth';
-import { ExpandableText } from '@/shared/components/ExpandableText';
 import { JalaliDatePicker } from '@/shared/components/JalaliDatePicker';
 import { NumericInput } from '@/shared/components/NumericInput';
 import { dayjs } from '@/shared/utils/date';
@@ -31,6 +30,7 @@ import {
   useCreateNeedRequestMutation,
   useResubmitNeedRequestMutation,
 } from '../api/needRequestApi';
+import { ReturnReasonNotice } from '../components/ReturnReasonNotice';
 import { SignatureModal } from '../components/SignatureModal';
 import {
   createNeedRequestSchema,
@@ -122,12 +122,6 @@ export function CreateNeedRequestPage() {
     resubmitQuery.data.currentStage === 'NEED_REGISTRATION'
       ? resubmitQuery.data
       : null;
-  const latestReturn = returnedDossier
-    ? ([...returnedDossier.submissions].reverse().find((s) => s.decision === 'RETURN') ?? null)
-    : null;
-  const stage2ReturnReason =
-    latestReturn?.evaluationData?.finalOpinion ?? latestReturn?.returnSummary ?? null;
-
   const returnedSourceId = returnedDossier?.id ?? null;
   if (returnedSourceId !== attachmentsSourceId) {
     setAttachmentsSourceId(returnedSourceId);
@@ -402,13 +396,7 @@ export function CreateNeedRequestPage() {
         </button>
       </header>
 
-      {returnedDossier && stage2ReturnReason ? (
-        <Alert
-          type="warning"
-          showIcon
-          message={<ExpandableText text={stage2ReturnReason} lines={3} />}
-        />
-      ) : null}
+      {returnedDossier ? <ReturnReasonNotice dossier={returnedDossier} /> : null}
 
       <div className="sokan-wiz-grid">
         <aside className="sokan-card lg:sticky lg:top-[88px]">

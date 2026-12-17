@@ -333,6 +333,7 @@
     "levelLogistics": "Logistics Deputy",
     "commitNoteTitle": "Submission Commitment",
     "commitNoteBody": "Once signed, this request becomes immutable and can only be revised via structured return.",
+    "returnReasonTitle": "Returned by “{{stage}}”",
     "reviewTitle": "Title",
     "reviewUnit": "Requesting Unit",
     "reviewDate": "Required Date"

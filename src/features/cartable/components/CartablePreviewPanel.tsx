@@ -5,6 +5,7 @@ import {
   formatUsdAmount,
   getStageMeta,
   isTerminalStage,
+  ReturnReasonNotice,
   sumItemsCostUsd,
   toFaDigits,
   type NeedRequestDossier,
@@ -172,6 +173,12 @@ export function CartablePreviewPanel({
           </b>
         </div>
       </div>
+
+      {isReturnedRegistration ? (
+        <div className="px-5 pt-4">
+          <ReturnReasonNotice dossier={dossier} />
+        </div>
+      ) : null}
 
       <div className="max-h-[380px] overflow-y-auto px-5 py-4">
         <DossierVerticalTimeline dossier={dossier} isFa={isFa} />

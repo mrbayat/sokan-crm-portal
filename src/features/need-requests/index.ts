@@ -9,6 +9,7 @@ export {
   useSubmitStageDecisionMutation,
 } from './api/needRequestApi';
 export { Phase1CompletedView } from './components/Phase1CompletedView';
+export { ReturnReasonNotice } from './components/ReturnReasonNotice';
 export { PrintPreviewModal } from './components/PrintPreviewModal';
 export { StageWorkflowForm } from './components/StageWorkflowForm';
 export { INITIAL_NEED_REQUEST_DOSSIERS, loadPersistedMockDossiers } from './data/mockNeedRequests';

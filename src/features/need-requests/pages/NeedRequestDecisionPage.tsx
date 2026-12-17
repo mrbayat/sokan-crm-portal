@@ -41,6 +41,7 @@ import {
   STAGE_FORM_CONFIGS,
   type ActionablePhase1StageCode,
 } from '../schemas/stageWorkflowSchemas';
+import { getSubmissionFinalOpinion } from '../utils/stageSubmissionDisplay';
 import {
   canUserActOnDossier,
   DOCUMENT_TYPE_OPTIONS,
@@ -206,9 +207,8 @@ export function NeedRequestDecisionPage() {
   const clampedStageNum = Math.min(Math.max(stageMeta.num, 1), 9);
   const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
   const costUsd = sumItemsCostUsd(dossier.items);
-  const latestReturn = [...dossier.submissions]
-    .reverse()
-    .find((s) => s.decision === 'RETURN' && s.returnSummary);
+  const latestReturn = [...dossier.submissions].reverse().find((s) => s.decision === 'RETURN');
+  const latestReturnOpinion = latestReturn ? getSubmissionFinalOpinion(latestReturn) : undefined;
 
   const fmtNum = (n: number | string) => (isFa ? toFaDigits(n) : String(n));
   const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
@@ -318,9 +318,7 @@ export function NeedRequestDecisionPage() {
             <b className="block font-semibold">
               {STAGE_MAP[latestReturn.stage]?.title ?? latestReturn.stage}
             </b>
-            {latestReturn.returnSummary ? (
-              <ExpandableText text={latestReturn.returnSummary} lines={3} />
-            ) : null}
+            {latestReturnOpinion ? <ExpandableText text={latestReturnOpinion} lines={3} /> : null}
           </div>
         </div>
       );
@@ -715,15 +713,8 @@ export function NeedRequestDecisionPage() {
                     <b className="block font-semibold">
                       {STAGE_MAP[latestReturn.stage]?.title ?? latestReturn.stage}
                     </b>
-                    {(latestReturn.evaluationData?.finalOpinion ?? latestReturn.returnSummary) ? (
-                      <ExpandableText
-                        text={
-                          latestReturn.evaluationData?.finalOpinion ??
-                          latestReturn.returnSummary ??
-                          ''
-                        }
-                        lines={3}
-                      />
+                    {latestReturnOpinion ? (
+                      <ExpandableText text={latestReturnOpinion} lines={3} />
                     ) : null}
                   </div>
                 </div>
