@@ -55,7 +55,6 @@ export function computeReviewDeadline(input: {
     status === 'COMPLETED' ||
     status === 'ARCHIVED' ||
     status === 'READY_FOR_CONTRACT' ||
-    status === 'CLOSED_BY_STOCK' ||
     currentStage === 'PHASE1_COMPLETED'
   ) {
     return {

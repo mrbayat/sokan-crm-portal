@@ -32,3 +32,4 @@ _bmad-output/
 .agents/tool-checks/__pycache__/
 **/__pycache__/
 *.py[cod]
+docs/report/

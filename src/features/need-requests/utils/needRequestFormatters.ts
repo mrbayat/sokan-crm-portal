@@ -565,7 +565,6 @@ export function canUserActOnDossier(
   if (
     dossier.status === 'REJECTED' ||
     dossier.status === 'COMPLETED' ||
-    dossier.status === 'CLOSED_BY_STOCK' ||
     dossier.status === 'ARCHIVED' ||
     dossier.status === 'READY_FOR_CONTRACT'
   ) {
@@ -776,6 +775,5 @@ export const DOSSIER_STATUS_LABELS: Record<DossierStatus, string> = {
   REJECTED: 'عدم تأیید',
   COMPLETED: 'تکمیل‌شده',
   READY_FOR_CONTRACT: 'تکمیل‌شده',
-  CLOSED_BY_STOCK: 'مختومه',
   ARCHIVED: 'بایگانی',
 };

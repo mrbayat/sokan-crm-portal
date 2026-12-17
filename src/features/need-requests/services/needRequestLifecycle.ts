@@ -333,7 +333,6 @@ export function planCancel(
   if (
     dossier.status === 'REJECTED' ||
     dossier.status === 'COMPLETED' ||
-    dossier.status === 'CLOSED_BY_STOCK' ||
     dossier.status === 'READY_FOR_CONTRACT'
   ) {
     return { ok: false, status: 409, detail: 'پرونده در وضعیتی نیست که لغو شود.' };
@@ -423,7 +422,6 @@ export function ownerCancelMode(
   if (
     dossier.status === 'REJECTED' ||
     dossier.status === 'COMPLETED' ||
-    dossier.status === 'CLOSED_BY_STOCK' ||
     dossier.status === 'READY_FOR_CONTRACT'
   ) {
     return null;

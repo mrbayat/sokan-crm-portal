@@ -123,7 +123,6 @@ export const dossierStatusSchema = z.enum([
   'REJECTED',
   'COMPLETED',
   'READY_FOR_CONTRACT',
-  'CLOSED_BY_STOCK',
   'ARCHIVED',
 ]);
 export type DossierStatus = z.infer<typeof dossierStatusSchema>;
