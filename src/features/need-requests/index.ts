@@ -50,6 +50,7 @@ export {
   formatFileSize,
   formatRial,
   formatUsdAmount,
+  getCartableActionLabelKey,
   getJalaliIntervalInfo,
   getStageMeta,
   hasReachedUserCartable,

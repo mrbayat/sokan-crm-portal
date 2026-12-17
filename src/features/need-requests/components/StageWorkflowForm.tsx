@@ -40,6 +40,17 @@ import { QuantityAllocationField } from './QuantityAllocationField';
 import { SignatureModal } from './SignatureModal';
 import { YesNoChoice } from './YesNoChoice';
 
+const ALLOCATION_FIELDS = new Set(['depotAllocations', 'utilizationAllocations']);
+
+function toVisibleIssuePath(issuePath: ReadonlyArray<string | number>): NamePath {
+  const path = issuePath.map((part) => (typeof part === 'number' ? part : String(part)));
+  const root = path[0];
+  if (typeof root === 'string' && ALLOCATION_FIELDS.has(root) && path.length > 1) {
+    return root;
+  }
+  return path;
+}
+
 const STAGE4_SECTION_FIELDS = new Set([
   'structureExistsInSystem',
   'designedStructureSummary',
@@ -76,6 +87,26 @@ export function StageWorkflowForm({
   const [formError, setFormError] = useState<{ status?: number; text: string } | null>(null);
 
   const mutation = useSubmitStageActionMutation(dossier.id, stageCode);
+
+  useEffect(() => {
+    if (stageCode !== 'DOCUMENT_COMPLETION' || dossier.status !== 'RETURNED') return;
+    const prior = [...dossier.submissions]
+      .reverse()
+      .find(
+        (submission) =>
+          submission.stage === 'DOCUMENT_COMPLETION' &&
+          (submission.questionAnswers?.length ?? 0) > 0,
+      );
+    if (!prior?.questionAnswers) return;
+    const answers: Record<string, string> = {};
+    for (const answer of prior.questionAnswers) {
+      answers[answer.questionCode] = answer.answerText;
+    }
+    form.setFieldsValue({
+      answers,
+      supplementaryNotes: prior.payload.supplementaryNotes,
+    });
+  }, [dossier.status, dossier.submissions, form, stageCode]);
   const lookupsQuery = useQuery({
     ...needRequestLookupsQueryOptions,
     enabled: stageCode === 'OPERATIONAL_COMPLIANCE',
@@ -131,10 +162,21 @@ export function StageWorkflowForm({
     form.setFields([{ name: 'utilizationAllocations', value: cloned, errors: [] }]);
   };
 
+  const isRejectDecision = watchedActionResult === 'REJECT' || watchedOpsDecision === 'REJECT';
+
   useEffect(() => {
     if (!structureSectionDisabled) return;
     form.setFields([...STAGE4_SECTION_FIELDS].map((name) => ({ name, errors: [] })));
   }, [form, structureSectionDisabled]);
+
+  useEffect(() => {
+    if (!isRejectDecision) return;
+    form.setFields(
+      config.fields
+        .filter((field) => field.control !== 'files' && field.name !== 'finalOpinion')
+        .map((field) => ({ name: field.name as NamePath, errors: [] })),
+    );
+  }, [config.fields, form, isRejectDecision]);
 
   const isStage6 = stageCode === 'FINAL_OPERATIONAL_APPROVAL';
   const activeDecisionValue = isStage6 ? watchedOpsDecision : watchedActionResult;
@@ -206,7 +248,11 @@ export function StageWorkflowForm({
     if (activeDecisionValue === 'RETURN_FOR_REVISION') {
       return {
         label: t('phase1.common.actionOptions.RETURN_FOR_REVISION'),
-        destination: t('phase1.common.actionSubtitles.RETURN_FOR_REVISION'),
+        destination: t(
+          stageCode === 'TECHNICAL_LIAISON_REVIEW'
+            ? 'phase1.common.actionSubtitles.RETURN_TO_DOCUMENT_COMPLETION'
+            : 'phase1.common.actionSubtitles.RETURN_FOR_REVISION',
+        ),
         tone: 'warning',
         ctaLabel: t('phase1.common.cta.RETURN_FOR_REVISION'),
         opinionPlaceholder: t('phase1.common.finalOpinionPlaceholders.RETURN_FOR_REVISION'),
@@ -337,7 +383,7 @@ export function StageWorkflowForm({
 
       let firstErrorName: NamePath | null = null;
       for (const issue of parsed.error.issues) {
-        const path = issue.path.map((p) => (typeof p === 'number' ? p : String(p))) as NamePath;
+        const path = toVisibleIssuePath(issue.path);
         const key = Array.isArray(path) ? path.join('.') : String(path);
         let translated = t('validation.required');
         if (issue.message === 'phase1.step3.validation.impactOutOfRange' && stage3ImpactRange) {
@@ -422,7 +468,9 @@ export function StageWorkflowForm({
         const subtitleKey =
           opt.value === 'APPROVE_NEXT'
             ? `phase1.common.actionSubtitles.APPROVE_NEXT.${stageCode}`
-            : opt.subtitleKey;
+            : opt.value === 'RETURN_FOR_REVISION' && stageCode === 'TECHNICAL_LIAISON_REVIEW'
+              ? 'phase1.common.actionSubtitles.RETURN_TO_DOCUMENT_COMPLETION'
+              : opt.subtitleKey;
         return {
           value: opt.value,
           label: t(opt.labelKey),
@@ -448,6 +496,7 @@ export function StageWorkflowForm({
       const isUtilization = field.name === 'utilizationAllocations';
       return (
         <QuantityAllocationField
+          fieldName={typeof field.name === 'string' ? field.name : ''}
           targetQuantity={watchedRequiredQuantity}
           testIdPrefix={typeof field.name === 'string' ? field.name : undefined}
           locationOptions={isUtilization ? utilizationLocationOptions : provinceOptions}
@@ -627,8 +676,12 @@ export function StageWorkflowForm({
                           <Form.Item
                             name={field.name}
                             label={t(field.labelKey)}
-                            required
-                            rules={[{ required: true, message: t('validation.required') }]}
+                            required={!isRejectDecision}
+                            {...(isRejectDecision
+                              ? {}
+                              : {
+                                  rules: [{ required: true, message: t('validation.required') }],
+                                })}
                             className="mb-0"
                           >
                             {renderControl(field)}
@@ -640,8 +693,7 @@ export function StageWorkflowForm({
                             <Form.Item
                               name={depotField.name}
                               label={t(depotField.labelKey)}
-                              required
-                              rules={[{ required: true, message: t('validation.required') }]}
+                              required={!isRejectDecision}
                               className="mb-0"
                             >
                               {renderControl(depotField)}
@@ -652,8 +704,7 @@ export function StageWorkflowForm({
                             <Form.Item
                               name={utilField.name}
                               label={t(utilField.labelKey)}
-                              required
-                              rules={[{ required: true, message: t('validation.required') }]}
+                              required={!isRejectDecision}
                               className="mb-0"
                             >
                               {renderControl(utilField)}
@@ -669,7 +720,10 @@ export function StageWorkflowForm({
                     structureSectionDisabled &&
                     typeof field.name === 'string' &&
                     STAGE4_SECTION_FIELDS.has(field.name);
-                  const fieldRequired = field.required && !structureLocked;
+                  const fieldRequired =
+                    field.name === 'finalOpinion'
+                      ? field.required
+                      : field.required && !structureLocked && !isRejectDecision;
                   const fieldKey = Array.isArray(field.name) ? field.name.join('.') : field.name;
                   const fieldNode = (
                     <div key={fieldKey}>

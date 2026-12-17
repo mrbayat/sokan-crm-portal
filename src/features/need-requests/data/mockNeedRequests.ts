@@ -1,6 +1,7 @@
 import { MOCK_SOKAN_USERS } from '@/features/auth';
 import type { NeedRequestDossier, NeedRequestLookups } from '../schemas/needRequestSchemas';
 import { computeReviewDeadline, withLiveReviewDeadline } from '../utils/reviewDeadline';
+import { REQUEST_DOMAIN_OPTIONS } from './requestDomains';
 
 function daysAgoIso(days: number): string {
   return new Date(Date.now() - days * 86_400_000).toISOString();
@@ -13,12 +14,7 @@ export const MOCK_NEED_REQUEST_LOOKUPS: NeedRequestLookups = {
     { id: 'یگان ۳', label: 'یگان ۳' },
     { id: 'یگان ۴', label: 'یگان ۴' },
   ],
-  requestDomains: [
-    { id: 'حوزه ۱', code: 'D01', label: 'حوزه ۱' },
-    { id: 'حوزه ۲', code: 'D02', label: 'حوزه ۲' },
-    { id: 'حوزه ۳', code: 'D03', label: 'حوزه ۳' },
-    { id: 'حوزه ۴', code: 'D04', label: 'حوزه ۴' },
-  ],
+  requestDomains: REQUEST_DOMAIN_OPTIONS.map((domain) => ({ ...domain })),
   utilizationLocations: [
     'منطقه یکم بندر عباس',
     'منطقه دوم جاسک',
@@ -64,7 +60,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     lockVersion: 2,
     title: 'سامانه یکپارچه پایش و هدایت شناورهای سطحی کلاس موج',
     applicantUnitId: 'یگان ۱',
-    requestDomainId: 'حوزه ۱',
+    requestDomainId: 'اشراف اطلاعاتی',
     purchaseType: 'DOMESTIC',
     domesticSupplierType: 'PRIVATE_COMPANY',
     discoveryChannel: 'KNOWLEDGE_BASED',
@@ -151,7 +147,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     lockVersion: 5,
     title: 'تجهیزات ارتباط رادیویی امن باند HF/VHF پایگاه‌های ساحلی',
     applicantUnitId: 'یگان ۲',
-    requestDomainId: 'حوزه ۲',
+    requestDomainId: 'موشکی',
     purchaseType: 'DOMESTIC',
     domesticSupplierType: 'INDUSTRY',
     discoveryChannel: 'INDUSTRY',
@@ -219,7 +215,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     lockVersion: 6,
     title: 'بسته کامل قطعات یدکی و تجهیزات اورهال دیزل ژنراتورهای اصلی ناوگان',
     applicantUnitId: 'یگان ۱',
-    requestDomainId: 'حوزه ۳',
+    requestDomainId: 'پدافند هوایی',
     purchaseType: 'FOREIGN',
     domesticSupplierType: 'INDUSTRY',
     discoveryChannel: 'EXPERT_REVIEW',
@@ -318,7 +314,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     lockVersion: 7,
     title: 'رادار دریایی جست‌وجوی سطحی بومی باند X با قابلیت کشف اهداف کوچک',
     applicantUnitId: 'یگان ۳',
-    requestDomainId: 'حوزه ۱',
+    requestDomainId: 'اشراف اطلاعاتی',
     purchaseType: 'DOMESTIC',
     domesticSupplierType: 'PRIVATE_COMPANY',
     discoveryChannel: 'KNOWLEDGE_BASED',
@@ -386,7 +382,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
     lockVersion: 9,
     title: 'تجهیزات ایمنی، اطفای حریق دریایی و قایق‌های نجات استاندارد SOLAS',
     applicantUnitId: 'یگان ۴',
-    requestDomainId: 'حوزه ۴',
+    requestDomainId: 'جنگال',
     purchaseType: 'FOREIGN',
     domesticSupplierType: 'PRIVATE_COMPANY',
     discoveryChannel: 'EXHIBITION',

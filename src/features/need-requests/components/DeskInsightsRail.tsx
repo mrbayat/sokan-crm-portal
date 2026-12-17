@@ -6,12 +6,12 @@ import type { NeedRequestDossier } from '../schemas/needRequestSchemas';
 import {
   formatRial,
   formatUsdAmount,
-  getStageMeta,
   rialToPersianWords,
   sumItemsCostUsd,
   toFaDigits,
 } from '../utils/needRequestFormatters';
 import { getSubmissionFinalOpinion } from '../utils/stageSubmissionDisplay';
+import { StageFinalOpinions } from './StageFinalOpinions';
 
 export interface DeskInsightsRailProps {
   dossier: NeedRequestDossier;
@@ -26,13 +26,6 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
   const costUsd = sumItemsCostUsd(dossier.items);
   const sharePct =
     ANNUAL_CREDIT_MILLION_RIAL > 0 ? (millionRial / ANNUAL_CREDIT_MILLION_RIAL) * 100 : 0;
-  const opinionEntries = dossier.submissions
-    .map((sub) => {
-      const opinion = getSubmissionFinalOpinion(sub);
-      if (!opinion) return null;
-      return { sub, opinion, stageTitle: getStageMeta(sub.stage).short };
-    })
-    .filter((entry): entry is NonNullable<typeof entry> => entry != null);
   const lastSubmission = dossier.submissions[dossier.submissions.length - 1];
 
   const fmtNum = (n: number | string) => (isFa ? toFaDigits(n) : String(n));
@@ -91,28 +84,7 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
           </h3>
         </div>
         <div className="sokan-card-body text-[13px]">
-          {opinionEntries.length > 0 ? (
-            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-              {opinionEntries.map(({ sub, opinion, stageTitle }) => (
-                <li
-                  key={sub.id}
-                  className="rounded-[10px] border border-border-subtle bg-bg-subtle px-2.5 py-2"
-                >
-                  <div className="flex items-center justify-between gap-2 text-[11.5px] text-text-muted">
-                    <span className="font-medium text-text-secondary">{stageTitle}</span>
-                    <span>{sub.actor.fullName}</span>
-                  </div>
-                  <ExpandableText
-                    text={opinion}
-                    lines={3}
-                    className="mt-1 text-[12.5px] leading-[1.7] text-text-primary"
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <span className="text-[12.5px] text-text-muted">{t('desk.sodOpinionsEmpty')}</span>
-          )}
+          <StageFinalOpinions submissions={dossier.submissions} isFa={isFa} />
         </div>
       </section>
 

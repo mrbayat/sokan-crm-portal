@@ -10,6 +10,7 @@ import { server } from '@/test/server';
 import { NeedRequestDecisionPage } from '../pages/NeedRequestDecisionPage';
 import {
   STAGE_FORM_CONFIGS,
+  STAGE_SCHEMA_BY_CODE,
   stage2InputSchema,
   stage3InputSchema,
   stage4InputSchema,
@@ -112,6 +113,82 @@ describe('Phase 1 v2.2.0 schema & structure rules', () => {
       lockVersion: 2,
     });
     expect(missingJustification.success).toBe(false);
+  });
+
+  it('requires only finalOpinion when the decision is reject', () => {
+    const rejectOnly = {
+      finalOpinion: 'عدم تأیید به دلیل عدم انطباق با نیاز',
+      lockVersion: 2,
+    };
+
+    expect(
+      STAGE_SCHEMA_BY_CODE.EVALUATION_PRIORITIZATION.safeParse({
+        ...rejectOnly,
+        actionResult: 'REJECT',
+      }).success,
+    ).toBe(true);
+    expect(
+      STAGE_SCHEMA_BY_CODE.OPERATIONAL_COMPLIANCE.safeParse({
+        ...rejectOnly,
+        actionResult: 'REJECT',
+      }).success,
+    ).toBe(true);
+    expect(
+      STAGE_SCHEMA_BY_CODE.STRUCTURE_REVIEW.safeParse({
+        ...rejectOnly,
+        actionResult: 'REJECT',
+      }).success,
+    ).toBe(true);
+    expect(
+      STAGE_SCHEMA_BY_CODE.STRUCTURE_APPROVAL_PLANNING.safeParse({
+        ...rejectOnly,
+        actionResult: 'REJECT',
+      }).success,
+    ).toBe(true);
+    expect(
+      STAGE_SCHEMA_BY_CODE.FINAL_OPERATIONAL_APPROVAL.safeParse({
+        ...rejectOnly,
+        operationsFinalDecision: 'REJECT',
+      }).success,
+    ).toBe(true);
+    expect(
+      STAGE_SCHEMA_BY_CODE.TECHNICAL_LIAISON_REVIEW.safeParse({
+        ...rejectOnly,
+        actionResult: 'REJECT',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      STAGE_SCHEMA_BY_CODE.EVALUATION_PRIORITIZATION.safeParse({
+        ...rejectOnly,
+        actionResult: 'APPROVE_NEXT',
+      }).success,
+    ).toBe(false);
+    expect(
+      STAGE_SCHEMA_BY_CODE.EVALUATION_PRIORITIZATION.safeParse({
+        ...rejectOnly,
+        actionResult: 'RETURN_FOR_REVISION',
+      }).success,
+    ).toBe(false);
+    expect(
+      STAGE_SCHEMA_BY_CODE.FINAL_OPERATIONAL_APPROVAL.safeParse({
+        finalOpinion: 'نظریه نهایی',
+        operationsFinalDecision: 'APPROVE_TO_UNIT',
+        lockVersion: 2,
+      }).success,
+    ).toBe(false);
+    expect(
+      STAGE_SCHEMA_BY_CODE.EVALUATION_PRIORITIZATION.safeParse({
+        actionResult: 'REJECT',
+        lockVersion: 2,
+      }).success,
+    ).toBe(false);
+    expect(
+      STAGE_SCHEMA_BY_CODE.DOCUMENT_COMPLETION.safeParse({
+        attachments: [],
+        lockVersion: 1,
+      }).success,
+    ).toBe(false);
   });
 
   it('requires stage 7 docs questions and validates stage 6 operationsFinalDecision', () => {
@@ -351,6 +428,57 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
     expect(data.submissions).toHaveLength(8);
   });
 
+  it('routes technical liaison RETURN_FOR_REVISION to document completion then back to the liaison', async () => {
+    await loginAs('ROLE_LOGISTICS_DEP');
+
+    const retRes = await fetch('/api/v1/need-requests/d-104/stages/technical-liaison-review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        technicalAnnexAligned: 'NEEDS_REVISION',
+        technicalNotesAndDiscrepancies: 'پیوست فنی با مدارک یگان هم‌خوان نیست.',
+        itemsAndQuantitiesClear: 'NEEDS_COMPLETION',
+        deliveryCriteriaClear: 'YES',
+        costEstimateBasisSufficient: 'YES',
+        finalOpinion: 'مدارک تکمیل‌شده نیاز به اصلاح دارد.',
+        actionResult: 'RETURN_FOR_REVISION',
+        lockVersion: 7,
+      }),
+    });
+    expect(retRes.status).toBe(200);
+    const retData = (await retRes.json()) as {
+      currentStage: string;
+      status: string;
+      lockVersion: number;
+      submissions: { decision: string; returnTargetStage?: string }[];
+    };
+    expect(retData.currentStage).toBe('DOCUMENT_COMPLETION');
+    expect(retData.status).toBe('RETURNED');
+    const lastReturn = [...retData.submissions].reverse().find((s) => s.decision === 'RETURN');
+    expect(lastReturn?.returnTargetStage).toBe('TECHNICAL_LIAISON_REVIEW');
+
+    await loginAs('ROLE_APPLICANT_UNIT');
+    const docsRes = await fetch('/api/v1/need-requests/d-104/stages/document-completion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        answers: {
+          docsQ1: 'نمونه با پیوست اصلاح‌شده منطبق است.',
+          docsQ2: 'اعتبار سالیانه پوشش می‌دهد.',
+          docsQ3: 'زیرساخت آماده است.',
+          docsQ4: 'پشتیبانی دوره عمر پیش‌بینی شده است.',
+        },
+        supplementaryNotes: 'مدارک اصلاح شد.',
+        attachments: [],
+        lockVersion: retData.lockVersion,
+      }),
+    });
+    expect(docsRes.status).toBe(200);
+    const docsData = (await docsRes.json()) as { currentStage: string; status: string };
+    expect(docsData.currentStage).toBe('TECHNICAL_LIAISON_REVIEW');
+    expect(docsData.status).toBe('IN_PROGRESS');
+  });
+
   it('routes Stage 2 RETURN_FOR_REVISION to NEED_REGISTRATION then re-enters Stage 2 after unit resubmit', async () => {
     await loginAs('ROLE_OPS_EVAL_MGR');
 
@@ -440,6 +568,36 @@ describe('Phase 1 v2.2.0 complete Happy Path (stages 2 -> 9) & routing', () => {
     expect(rejRes.status).toBe(200);
     const rejData = (await rejRes.json()) as { status: string };
     expect(rejData.status).toBe('REJECTED');
+  });
+
+  it('accepts reject with only finalOpinion and still rejects an incomplete approve', async () => {
+    resetSokanMockStore();
+    await loginAs('ROLE_OPS_EVAL_MGR');
+
+    const approveRes = await fetch('/api/v1/need-requests/d-101/stages/evaluation-prioritization', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        finalOpinion: 'نظریه نهایی بدون بقیه فیلدها',
+        actionResult: 'APPROVE_NEXT',
+        lockVersion: 2,
+      }),
+    });
+    expect(approveRes.status).toBe(422);
+
+    const rejectRes = await fetch('/api/v1/need-requests/d-101/stages/evaluation-prioritization', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        finalOpinion: 'عدم تأیید به دلیل عدم انطباق با نیاز عملیاتی',
+        actionResult: 'REJECT',
+        lockVersion: 2,
+      }),
+    });
+    expect(rejectRes.status).toBe(200);
+    const rejectData = (await rejectRes.json()) as { status: string; currentStage: string };
+    expect(rejectData.status).toBe('REJECTED');
+    expect(rejectData.currentStage).toBe('EVALUATION_PRIORITIZATION');
   });
 
   it('supports all 4 operationsFinalDecision routes in Stage 6', async () => {
@@ -657,6 +815,32 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
     ).toBeInTheDocument();
   });
 
+  it('opens the signature modal for reject when only finalOpinion is filled', async () => {
+    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPS_EVAL_MGR')!;
+    server.use(http.get('/api/v1/auth/me', () => HttpResponse.json(opsUser)));
+
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/need-requests/:id" element={<NeedRequestDecisionPage />} />
+      </Routes>,
+      { locale: 'fa', initialEntries: ['/need-requests/d-101'] },
+    );
+
+    expect(await screen.findByText('ضرورت عملیاتی')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /عدم تأیید/ }));
+    await user.click(screen.getByRole('button', { name: 'ثبت عدم تأیید درخواست' }));
+    expect(await screen.findAllByText('تکمیل این فیلد الزامی است.')).toHaveLength(1);
+
+    await user.type(
+      screen.getByPlaceholderText('علت عدم تأیید را به‌صورت مستند و شفاف بنویسید…'),
+      'عدم تأیید به دلیل عدم انطباق با نیاز عملیاتی',
+    );
+    await user.click(screen.getByRole('button', { name: 'ثبت عدم تأیید درخواست' }));
+    expect(await screen.findByText('تأیید و امضای الکترونیکی')).toBeInTheDocument();
+    expect(screen.queryByText('تکمیل این فیلد الزامی است.')).not.toBeInTheDocument();
+  });
+
   it('renders Stage 6 operationsFinalDecision as 2x2 Decision Cards and syncs CTA + SignatureModal banner', async () => {
     const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPERATIONS_DEP')!;
     const baseDossier = await (await fetch('/api/v1/need-requests/d-101')).json();
@@ -700,6 +884,69 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
     expect(
       screen.getByRole('button', { name: 'ثبت عودت به معاونت طرح و برنامه' }),
     ).toBeInTheDocument();
+  });
+
+  it('shows the technical liaison return record, then opens document completion', async () => {
+    const applicant = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_APPLICANT_UNIT')!;
+    const liaison = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_LOGISTICS_DEP')!;
+    const baseDossier = await (await fetch('/api/v1/need-requests/d-104')).json();
+    server.use(
+      http.get('/api/v1/auth/me', () => HttpResponse.json(applicant)),
+      http.get('/api/v1/need-requests/d-104', () =>
+        HttpResponse.json({
+          ...(baseDossier as Record<string, unknown>),
+          currentStage: 'DOCUMENT_COMPLETION',
+          status: 'RETURNED',
+          submissions: [
+            ...(baseDossier as { submissions: unknown[] }).submissions,
+            {
+              id: 'sub-104-return',
+              stage: 'TECHNICAL_LIAISON_REVIEW',
+              revision: 1,
+              decision: 'RETURN',
+              returnTargetStage: 'TECHNICAL_LIAISON_REVIEW',
+              returnSummary: 'پیوست فنی با نیاز مصوب نمی‌خواند.',
+              payload: {
+                technicalAnnexAligned: 'NEEDS_REVISION',
+                technicalNotesAndDiscrepancies: 'مغایرت در برد رادار',
+                itemsAndQuantitiesClear: 'YES',
+                deliveryCriteriaClear: 'NEEDS_COMPLETION',
+                costEstimateBasisSufficient: 'NO',
+                finalOpinion: 'پیوست فنی با نیاز مصوب نمی‌خواند.',
+                actionResult: 'RETURN_FOR_REVISION',
+              },
+              actor: {
+                userId: liaison.userId,
+                fullName: liaison.fullName,
+                rankAndTitle: liaison.rankAndTitle,
+                roleCode: liaison.roleCode,
+                roleLabel: liaison.roleLabel,
+              },
+              signedAt: '۱۴۰۵/۰۹/۲۶ — ۱۰:۰۰',
+            },
+          ],
+        }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/need-requests/:id" element={<NeedRequestDecisionPage />} />
+      </Routes>,
+      { locale: 'fa', initialEntries: ['/need-requests/d-104'] },
+    );
+
+    expect(await screen.findByText('صفحه برگشت‌خورده · رابط فنی تخصصی')).toBeInTheDocument();
+    expect(screen.getByText('توضیحات فنی و مغایرت‌های احتمالی')).toBeInTheDocument();
+    expect(screen.getByText('مغایرت در برد رادار')).toBeInTheDocument();
+    expect(screen.getAllByText('پیوست فنی با نیاز مصوب نمی‌خواند.').length).toBeGreaterThan(0);
+    expect(screen.queryByText('پرسش‌های تکمیل مدارک و مستندات')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'تکمیل مدارک' }));
+
+    expect(await screen.findByText('پرسش‌های تکمیل مدارک و مستندات')).toBeInTheDocument();
+    expect(screen.getAllByText('مغایرت در برد رادار').length).toBeGreaterThan(0);
   });
 
   it('keeps Stage 7 DOCUMENT_COMPLETION free of Decision Cards and shows docs questions', async () => {
@@ -764,6 +1011,50 @@ describe('Phase 1 v2.2.0 UI: RBAC read-only message, stepper drawer & signature 
 
     await user.click(screen.getByRole('button', { name: /ثبت نظریه و ارجاع/ }));
     expect(await screen.findAllByText('تکمیل این فیلد الزامی است.')).toHaveLength(6);
+  });
+
+  it('shows a location error and blocks signing when allocation quantity has no location', async () => {
+    const opsUser = MOCK_SOKAN_USERS.find((u) => u.roleCode === 'ROLE_OPS_COMPLIANCE_MGR')!;
+    const baseDossier = await (await fetch('/api/v1/need-requests/d-101')).json();
+    server.use(
+      http.get('/api/v1/auth/me', () => HttpResponse.json(opsUser)),
+      http.get('/api/v1/need-requests/d-101', () =>
+        HttpResponse.json({
+          ...(baseDossier as Record<string, unknown>),
+          currentStage: 'OPERATIONAL_COMPLIANCE',
+          status: 'IN_PROGRESS',
+        }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/need-requests/:id" element={<NeedRequestDecisionPage />} />
+      </Routes>,
+      { locale: 'fa', initialEntries: ['/need-requests/d-101'] },
+    );
+
+    expect(await screen.findByText('محل انبار (دپو)')).toBeInTheDocument();
+    const reqQtyInput = screen.getByRole('spinbutton', { name: 'تعداد مورد نیاز' });
+    await user.type(reqQtyInput, '10');
+    await user.type(screen.getByTestId('depotAllocations-qty-0'), '10');
+    await user.type(screen.getByTestId('utilizationAllocations-qty-0'), '10');
+
+    await user.click(screen.getByRole('button', { name: /ثبت نظریه و ارجاع/ }));
+
+    const locationErrors = await screen.findAllByText('انتخاب مکان الزامی است.');
+    expect(locationErrors.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByTestId('depotAllocations-loc-0')).toHaveClass('ant-select-status-error');
+    expect(screen.getByTestId('utilizationAllocations-loc-0')).toHaveClass(
+      'ant-select-status-error',
+    );
+    const locationFields = screen.getAllByRole('combobox', { name: 'مکان 1' });
+    expect(locationFields).toHaveLength(2);
+    for (const field of locationFields) {
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+    }
+    expect(screen.queryByText('تأیید و امضای الکترونیکی')).not.toBeInTheDocument();
   });
 
   it('validates Stage 3 dynamic impact percent ranges (including DETERRENT) and exact allocation sums', () => {

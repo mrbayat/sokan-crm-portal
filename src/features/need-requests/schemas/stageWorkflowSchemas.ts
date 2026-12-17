@@ -40,7 +40,7 @@ export const STAGE3_IMPACT_RANGE_BY_IMPORTANCE: Record<
 
 export const allocationRowSchema = z.object({
   quantity: z.coerce.number().int('validation.invalid').min(1, 'validation.required'),
-  location: z.string().trim().min(1, 'validation.required').max(300),
+  location: z.string().trim().min(1, 'phase1.step3.validation.locationRequired').max(300),
 });
 export type AllocationRow = z.infer<typeof allocationRowSchema>;
 
@@ -231,15 +231,67 @@ export const stage8InputSchema = z.object({
 });
 export type Stage8Input = z.infer<typeof stage8InputSchema>;
 
-export const STAGE_SCHEMA_BY_CODE = {
-  EVALUATION_PRIORITIZATION: stage2InputSchema,
-  OPERATIONAL_COMPLIANCE: stage3InputSchema,
-  STRUCTURE_REVIEW: stage4InputSchema,
-  STRUCTURE_APPROVAL_PLANNING: stage5InputSchema,
-  FINAL_OPERATIONAL_APPROVAL: stage6InputSchema,
+const rejectFinalOpinionSchema = z
+  .object({
+    finalOpinion: requiredText,
+    lockVersion: z.number().int().min(1),
+  })
+  .passthrough();
+
+function isRejectDecisionPayload(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Record<string, unknown>;
+  return record.actionResult === 'REJECT' || record.operationsFinalDecision === 'REJECT';
+}
+
+function copyIssues(ctx: z.RefinementCtx, error: z.ZodError): void {
+  for (const issue of error.issues) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: issue.message,
+      path: issue.path,
+    });
+  }
+}
+
+function withRejectFinalOpinionOnly<T extends z.ZodTypeAny>(schema: T): z.ZodTypeAny {
+  return z.any().transform((value, ctx) => {
+    if (isRejectDecisionPayload(value)) {
+      const parsed = rejectFinalOpinionSchema.safeParse(value);
+      if (!parsed.success) {
+        copyIssues(ctx, parsed.error);
+        return z.NEVER;
+      }
+      return parsed.data;
+    }
+
+    const parsed = schema.safeParse(value);
+    if (!parsed.success) {
+      copyIssues(ctx, parsed.error);
+      return z.NEVER;
+    }
+    return parsed.data;
+  });
+}
+
+export const STAGE_SCHEMA_BY_CODE: Record<
+  | 'EVALUATION_PRIORITIZATION'
+  | 'OPERATIONAL_COMPLIANCE'
+  | 'STRUCTURE_REVIEW'
+  | 'STRUCTURE_APPROVAL_PLANNING'
+  | 'FINAL_OPERATIONAL_APPROVAL'
+  | 'DOCUMENT_COMPLETION'
+  | 'TECHNICAL_LIAISON_REVIEW',
+  z.ZodTypeAny
+> = {
+  EVALUATION_PRIORITIZATION: withRejectFinalOpinionOnly(stage2InputSchema),
+  OPERATIONAL_COMPLIANCE: withRejectFinalOpinionOnly(stage3InputSchema),
+  STRUCTURE_REVIEW: withRejectFinalOpinionOnly(stage4InputSchema),
+  STRUCTURE_APPROVAL_PLANNING: withRejectFinalOpinionOnly(stage5InputSchema),
+  FINAL_OPERATIONAL_APPROVAL: withRejectFinalOpinionOnly(stage6InputSchema),
   DOCUMENT_COMPLETION: stage7InputSchema,
-  TECHNICAL_LIAISON_REVIEW: stage8InputSchema,
-} as const;
+  TECHNICAL_LIAISON_REVIEW: withRejectFinalOpinionOnly(stage8InputSchema),
+};
 
 export type ActionablePhase1StageCode = keyof typeof STAGE_SCHEMA_BY_CODE;
 

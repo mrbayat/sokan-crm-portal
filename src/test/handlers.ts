@@ -402,7 +402,7 @@ export const handlers = [
       subDecision = 'SUBMIT';
     } else if (stageCode === 'TECHNICAL_LIAISON_REVIEW') {
       if (actionResult === 'RETURN_FOR_REVISION') {
-        nextStage = 'NEED_REGISTRATION';
+        nextStage = 'DOCUMENT_COMPLETION';
         nextStatus = 'RETURNED';
         subDecision = 'RETURN';
         returnTargetStage = stageCode;

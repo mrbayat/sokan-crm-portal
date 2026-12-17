@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   formatRial,
   formatUsdAmount,
+  getCartableActionLabelKey,
   getStageMeta,
   isTerminalStage,
   ReturnReasonNotice,
@@ -72,19 +73,14 @@ export function CartablePreviewPanel({
   const stageNumDisplay = isFa
     ? toFaDigits(Math.min(stageMeta.num, 9))
     : Math.min(stageMeta.num, 9);
-  const isDocumentCompletion = dossier.currentStage === 'DOCUMENT_COMPLETION';
-  const isReturnedRegistration =
-    dossier.status === 'RETURNED' && dossier.currentStage === 'NEED_REGISTRATION';
-  const actLabel =
-    canAct && isReturnedRegistration
-      ? t('needRequests.reviseRequest')
-      : canAct && isDocumentCompletion
-        ? t('needRequests.completeDocuments')
-        : canAct
-          ? t('needRequests.actOnDossier')
-          : t('needRequests.viewDossier');
+  const actionLabelKey = getCartableActionLabelKey(dossier);
+  const showsReturnReason =
+    dossier.status === 'RETURNED' &&
+    (dossier.currentStage === 'NEED_REGISTRATION' ||
+      dossier.currentStage === 'DOCUMENT_COMPLETION');
+  const actLabel = canAct ? t(`needRequests.${actionLabelKey}`) : t('needRequests.viewDossier');
   const actButtonClass =
-    canAct && (isDocumentCompletion || isReturnedRegistration)
+    canAct && actionLabelKey !== 'actOnDossier'
       ? 'border-accent bg-accent text-white'
       : canAct
         ? 'border-brand bg-brand text-on-primary'
@@ -174,7 +170,7 @@ export function CartablePreviewPanel({
         </div>
       </div>
 
-      {isReturnedRegistration ? (
+      {showsReturnReason ? (
         <div className="px-5 pt-4">
           <ReturnReasonNotice dossier={dossier} />
         </div>

@@ -1,5 +1,5 @@
 import { CopyOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import { Button, InputNumber, Progress, Select, theme } from 'antd';
+import { Button, Form, InputNumber, Progress, Select, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { AllocationRow } from '../schemas/stageWorkflowSchemas';
 import { normalizeDigits, toFaDigits } from '../utils/needRequestFormatters';
@@ -10,6 +10,7 @@ export interface LocationOption {
 }
 
 interface QuantityAllocationFieldProps {
+  fieldName: string;
   value?: AllocationRow[] | undefined;
   onChange?: (rows: AllocationRow[]) => void;
   targetQuantity?: number | undefined;
@@ -19,9 +20,12 @@ interface QuantityAllocationFieldProps {
   onCopyFromSource?: (() => void) | undefined;
   copyFromSourceDisabled?: boolean | undefined;
   copyFromSourceLabel?: string | undefined;
+  id?: string;
+  'aria-describedby'?: string;
 }
 
 export function QuantityAllocationField({
+  fieldName,
   value = [],
   onChange,
   targetQuantity,
@@ -31,9 +35,13 @@ export function QuantityAllocationField({
   onCopyFromSource,
   copyFromSourceDisabled = false,
   copyFromSourceLabel,
+  id,
+  'aria-describedby': ariaDescribedBy,
 }: QuantityAllocationFieldProps) {
   const { t, i18n } = useTranslation('common');
   const { token } = theme.useToken();
+  const form = Form.useFormInstance();
+  const { status } = Form.Item.useStatus();
   const isFa = i18n.language.startsWith('fa');
   const fmtNum = (n: number) => (isFa ? toFaDigits(n) : String(n));
 
@@ -42,52 +50,79 @@ export function QuantityAllocationField({
 
   const totalAssigned = rows.reduce((sum, r) => sum + (Number(r.quantity) || 0), 0);
   const remaining = hasTarget ? targetQuantity - totalAssigned : 0;
-  const isMatched = hasTarget && totalAssigned === targetQuantity;
+  const missingLocation = rows.some(
+    (row) => (Number(row.quantity) || 0) > 0 && !(row.location ?? '').trim(),
+  );
+  const quantityComplete = hasTarget && totalAssigned === targetQuantity;
+  const blockedByLocation = quantityComplete && missingLocation;
+  const isMatched = quantityComplete && !missingLocation;
   const isOver = hasTarget && totalAssigned > targetQuantity;
   const progressPercent = hasTarget
     ? Math.min(100, Math.round((totalAssigned / targetQuantity) * 100))
     : 0;
 
-  const updateRow = (index: number, patch: Partial<AllocationRow>) => {
-    const next = rows.map((row, i) => (i === index ? { ...row, ...patch } : row));
+  const publishRows = (next: AllocationRow[]) => {
     onChange?.(next);
+    const currentErrors = form.getFieldError(fieldName);
+    if (currentErrors.length === 0) return;
+    const locationMessage = t('phase1.step3.validation.locationRequired');
+    const requiredMessage = t('validation.required');
+    const missingLocation = next.some(
+      (row) => (Number(row.quantity) || 0) > 0 && !(row.location ?? '').trim(),
+    );
+    const missingQuantity = next.some(
+      (row) => (row.location ?? '').trim().length > 0 && !((Number(row.quantity) || 0) > 0),
+    );
+    const nextErrors = currentErrors.filter((message) => {
+      if (message === locationMessage) return missingLocation;
+      if (message === requiredMessage) return missingQuantity;
+      return true;
+    });
+    if (nextErrors.length === currentErrors.length) return;
+    form.setFields([{ name: fieldName, errors: nextErrors }]);
+  };
+
+  const updateRow = (index: number, patch: Partial<AllocationRow>) => {
+    publishRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   };
 
   const handleAddRow = () => {
     const prefillQty = hasTarget && remaining > 0 ? remaining : 0;
-    onChange?.([...rows, { quantity: prefillQty, location: '' }]);
+    publishRows([...rows, { quantity: prefillQty, location: '' }]);
   };
 
   const handleRemoveRow = (index: number) => {
     if (rows.length <= 1) {
-      onChange?.([{ quantity: 0, location: '' }]);
+      publishRows([{ quantity: 0, location: '' }]);
       return;
     }
-    onChange?.(rows.filter((_, i) => i !== index));
+    publishRows(rows.filter((_, i) => i !== index));
   };
 
   const statusColor = !hasTarget
     ? token.colorTextSecondary
-    : isOver
+    : isOver || blockedByLocation
       ? token.colorError
       : isMatched
         ? token.colorSuccess
         : token.colorWarning;
 
-  const progressStroke = isOver
-    ? token.colorError
-    : isMatched
-      ? token.colorSuccess
-      : token.colorWarning;
+  const progressStroke =
+    isOver || blockedByLocation
+      ? token.colorError
+      : isMatched
+        ? token.colorSuccess
+        : token.colorWarning;
 
   return (
     <div
       style={{
-        borderColor: isOver
-          ? token.colorErrorBorder
-          : isMatched
-            ? token.colorSuccessBorder
-            : token.colorBorderSecondary,
+        borderColor:
+          isOver || blockedByLocation
+            ? token.colorErrorBorder
+            : isMatched
+              ? token.colorSuccessBorder
+              : token.colorBorderSecondary,
         backgroundColor: token.colorBgContainer,
         borderWidth: 1,
         borderStyle: 'solid',
@@ -107,16 +142,18 @@ export function QuantityAllocationField({
                     sum: fmtNum(totalAssigned),
                     target: fmtNum(targetQuantity),
                   })
-                : isMatched
-                  ? t('phase1.step3.allocationDoneStatus', {
-                      sum: fmtNum(totalAssigned),
-                      target: fmtNum(targetQuantity),
-                    })
-                  : t('phase1.step3.allocationRemainingStatus', {
-                      remaining: fmtNum(remaining),
-                      sum: fmtNum(totalAssigned),
-                      target: fmtNum(targetQuantity),
-                    })}
+                : blockedByLocation
+                  ? t('phase1.step3.validation.locationRequired')
+                  : isMatched
+                    ? t('phase1.step3.allocationDoneStatus', {
+                        sum: fmtNum(totalAssigned),
+                        target: fmtNum(targetQuantity),
+                      })
+                    : t('phase1.step3.allocationRemainingStatus', {
+                        remaining: fmtNum(remaining),
+                        sum: fmtNum(totalAssigned),
+                        target: fmtNum(targetQuantity),
+                      })}
           </span>
 
           {onCopyFromSource && copyFromSourceLabel ? (
@@ -160,12 +197,18 @@ export function QuantityAllocationField({
           );
           const maxForRow = hasTarget ? Math.max(0, targetQuantity - otherSum) : undefined;
 
+          const quantityInvalid = status === 'error' && !((Number(row.quantity) || 0) > 0);
+          const locationInvalid = status === 'error' && !(row.location ?? '').trim();
+
           return (
             <div key={idx} className="grid grid-cols-12 items-center gap-2">
               <div className="col-span-4">
                 <InputNumber
                   disabled={!hasTarget}
                   min={1}
+                  status={quantityInvalid ? 'error' : ''}
+                  aria-invalid={quantityInvalid || undefined}
+                  aria-describedby={quantityInvalid ? ariaDescribedBy : undefined}
                   {...(maxForRow !== undefined && maxForRow > 0 ? { max: maxForRow } : {})}
                   precision={0}
                   className="w-full"
@@ -195,8 +238,14 @@ export function QuantityAllocationField({
                   showSearch
                   optionFilterProp="label"
                   className="w-full"
+                  status={locationInvalid ? 'error' : ''}
                   value={row.location || undefined}
                   aria-label={`${t('phase1.step3.colLocation')} ${idx + 1}`}
+                  {...(locationInvalid ? { 'aria-invalid': true as const } : {})}
+                  {...(locationInvalid && ariaDescribedBy
+                    ? { 'aria-describedby': ariaDescribedBy }
+                    : {})}
+                  {...(idx === 0 && id ? { id } : {})}
                   data-testid={testIdPrefix ? `${testIdPrefix}-loc-${idx}` : undefined}
                   placeholder={locationPlaceholder ?? t('phase1.step3.locationPlaceholder')}
                   options={locationOptions}

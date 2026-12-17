@@ -25,6 +25,7 @@ import {
   canUserActOnDossier,
   formatRial,
   formatUsdAmount,
+  getCartableActionLabelKey,
   getStageMeta,
   hasReachedUserCartable,
   isDossierInUserApprovedTab,
@@ -42,6 +43,7 @@ import {
 } from '@/features/need-requests';
 import { formatCalendarDate, type AppLocale } from '@/shared/utils/date';
 import { CartablePreviewPanel } from '../components/CartablePreviewPanel';
+import { isRejectionAlarmSeen, useRejectionAlarmStore } from '../state/rejectionAlarmStore';
 import {
   ProgressRing,
   Sparkline,
@@ -110,6 +112,14 @@ function getUrgencyClass(urgency: NeedRequestDossier['urgency']): string {
   return 'sokan-pill--muted';
 }
 
+function RejectionCountBadge({ count }: { count: string }) {
+  return (
+    <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-danger px-1.5 text-[11px] leading-none font-semibold text-white tabular-nums">
+      {count}
+    </span>
+  );
+}
+
 export function CartablePage() {
   const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
@@ -166,6 +176,16 @@ export function CartablePage() {
   );
 
   const isApplicant = user?.roleCode === 'ROLE_APPLICANT_UNIT';
+  const seenRejectionKeys = useRejectionAlarmStore((state) => state.seenKeys);
+  const acknowledgeRejection = useRejectionAlarmStore((state) => state.acknowledge);
+  const rejectedRelatedCount = useMemo(() => {
+    if (!isApplicant || !user) return 0;
+    return relatedList.filter(
+      (dossier) =>
+        dossier.status === 'REJECTED' &&
+        !isRejectionAlarmSeen(seenRejectionKeys, user.userId, dossier.id),
+    ).length;
+  }, [isApplicant, relatedList, seenRejectionKeys, user]);
 
   const filteredList = useMemo(() => {
     const base =
@@ -215,6 +235,7 @@ export function CartablePage() {
 
   const fmtNum = (n: number) => (isFa ? toFaDigits(n) : String(n));
   const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
+  const rejectedCountText = rejectedRelatedCount > 0 ? fmtNum(rejectedRelatedCount) : null;
 
   const filterOptions: { key: CartableFilter; label: string }[] = useMemo(() => {
     if (isApplicant) {
@@ -234,7 +255,16 @@ export function CartablePage() {
     ];
   }, [isApplicant, t]);
 
+  const selectDossier = (dossier: NeedRequestDossier) => {
+    if (isApplicant && user && dossier.status === 'REJECTED') {
+      acknowledgeRejection(user.userId, dossier.id);
+    }
+    setSelectedId(dossier.id);
+  };
+
   const handleOpenDesk = (id: string) => {
+    const dossier = dossiers.find((item) => item.id === id);
+    if (dossier) selectDossier(dossier);
     void navigate(`/need-requests/${id}`);
   };
 
@@ -336,11 +366,19 @@ export function CartablePage() {
           type="button"
           onClick={() => setFilter('related')}
           aria-pressed={filter === 'related'}
-          className="sokan-tile lg:col-span-3"
+          aria-label={
+            rejectedCountText
+              ? t('cartable.rejectedRelatedTileAria', { count: rejectedCountText })
+              : undefined
+          }
+          className={`sokan-tile lg:col-span-3${rejectedCountText ? ' shadow-[inset_0_0_0_2px_var(--app-danger)]' : ''}`}
         >
-          <div className="flex items-center gap-2 text-[13px] text-text-muted">
+          <div
+            className={`flex items-center gap-2 text-[13px] ${rejectedCountText ? 'text-danger' : 'text-text-muted'}`}
+          >
             <AppstoreOutlined aria-hidden />
             <span>{t('cartable.activeDossiers')}</span>
+            {rejectedCountText ? <RejectionCountBadge count={rejectedCountText} /> : null}
           </div>
           <div className="mt-1.5 flex items-end justify-between gap-2">
             <div className="text-[30px] leading-[1.1] font-bold tabular-nums text-text-primary">
@@ -351,8 +389,12 @@ export function CartablePage() {
               className="shrink-0 text-accent"
             />
           </div>
-          <div className="mt-1.5 text-[12.5px] text-text-muted">
-            {t('cartable.acrossStages', { count: fmtNum(activeStageCount) })}
+          <div
+            className={`mt-1.5 text-[12.5px] ${rejectedCountText ? 'font-semibold text-danger' : 'text-text-muted'}`}
+          >
+            {rejectedCountText
+              ? t('cartable.rejectedRelatedHint', { count: rejectedCountText })
+              : t('cartable.acrossStages', { count: fmtNum(activeStageCount) })}
           </div>
         </button>
 
@@ -450,9 +492,17 @@ export function CartablePage() {
                   key={opt.key}
                   type="button"
                   aria-pressed={filter === opt.key}
+                  aria-label={
+                    opt.key === 'related' && rejectedCountText
+                      ? t('cartable.rejectedRelatedTabAria', { count: rejectedCountText })
+                      : undefined
+                  }
                   onClick={() => setFilter(opt.key)}
                 >
                   {opt.label}
+                  {opt.key === 'related' && rejectedCountText ? (
+                    <RejectionCountBadge count={rejectedCountText} />
+                  ) : null}
                 </button>
               ))}
             </div>
@@ -479,6 +529,12 @@ export function CartablePage() {
                     ? ([...dossier.submissions].reverse().find((s) => s.decision === 'RETURN') ??
                       null)
                     : null;
+                const actionLabelKey = getCartableActionLabelKey(dossier);
+                const showRejectionAlarm =
+                  isApplicant &&
+                  user !== null &&
+                  dossier.status === 'REJECTED' &&
+                  !isRejectionAlarmSeen(seenRejectionKeys, user.userId, dossier.id);
 
                 return (
                   <div
@@ -486,11 +542,11 @@ export function CartablePage() {
                     role="option"
                     tabIndex={0}
                     aria-selected={isSelected}
-                    onClick={() => setSelectedId(dossier.id)}
+                    onClick={() => selectDossier(dossier)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        setSelectedId(dossier.id);
+                        selectDossier(dossier);
                       }
                     }}
                     className="sokan-li"
@@ -559,7 +615,16 @@ export function CartablePage() {
                     </span>
 
                     <span className="flex shrink-0 flex-col items-end gap-1.5 text-end">
-                      <span className={`sokan-pill ${statusPill.cls}`}>{statusPill.label}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        {showRejectionAlarm ? (
+                          <span
+                            className="size-2.5 shrink-0 rounded-full bg-danger"
+                            role="status"
+                            aria-label={t('cartable.rejectionAlarm')}
+                          />
+                        ) : null}
+                        <span className={`sokan-pill ${statusPill.cls}`}>{statusPill.label}</span>
+                      </span>
                       <span className="text-[12.5px] font-medium text-text-primary">
                         {stageNumDisplay}. {stageMeta.title}
                       </span>
@@ -584,22 +649,13 @@ export function CartablePage() {
                             handleOpenDesk(dossier.id);
                           }}
                           className={`inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[10px] border px-3 text-[12px] font-medium transition-opacity hover:opacity-90 ${
-                            dossier.currentStage === 'DOCUMENT_COMPLETION' ||
-                            (dossier.status === 'RETURNED' &&
-                              dossier.currentStage === 'NEED_REGISTRATION')
-                              ? 'border-accent bg-accent text-white'
-                              : 'border-brand bg-brand text-on-primary'
+                            actionLabelKey === 'actOnDossier'
+                              ? 'border-brand bg-brand text-on-primary'
+                              : 'border-accent bg-accent text-white'
                           }`}
                         >
                           <EditOutlined aria-hidden />
-                          <span>
-                            {dossier.status === 'RETURNED' &&
-                            dossier.currentStage === 'NEED_REGISTRATION'
-                              ? t('needRequests.reviseRequest')
-                              : dossier.currentStage === 'DOCUMENT_COMPLETION'
-                                ? t('needRequests.completeDocuments')
-                                : t('needRequests.actOnDossier')}
-                          </span>
+                          <span>{t(`needRequests.${actionLabelKey}`)}</span>
                         </button>
                       ) : null}
                     </span>

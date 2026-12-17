@@ -32,13 +32,17 @@ import {
 } from '../api/needRequestApi';
 import { ReturnReasonNotice } from '../components/ReturnReasonNotice';
 import { SignatureModal } from '../components/SignatureModal';
+import { DEFAULT_REQUEST_DOMAIN_ID } from '../data/requestDomains';
 import {
+  coerceSupplierTypeForPurchase,
   createNeedRequestSchema,
   type ApprovalAuthorityLevel,
   type CreateNeedRequestInput,
+  type DomesticSupplierType,
   type NeedDocumentType,
   type NeedRequestAttachment,
   type NeedRequestItem,
+  type PurchaseType,
 } from '../schemas/needRequestSchemas';
 import {
   APPROVAL_AUTHORITY_LEVEL_LABELS,
@@ -54,6 +58,7 @@ import {
   ITEM_UNIT_OPTIONS,
   parseJalaliDateString,
   rialToPersianWords,
+  supplierTypeOptionsForPurchase,
   toFaDigits,
 } from '../utils/needRequestFormatters';
 
@@ -66,8 +71,8 @@ interface WizardFormValues {
   applicantUnitId: string;
   requestDomainId: string;
   urgency: 'URGENT' | 'IMPORTANT' | 'NORMAL';
-  purchaseType: 'DOMESTIC' | 'FOREIGN';
-  domesticSupplierType: 'INDUSTRY' | 'PRIVATE_COMPANY';
+  purchaseType: PurchaseType;
+  domesticSupplierType: DomesticSupplierType;
   discoveryChannel: 'INDUSTRY' | 'KNOWLEDGE_BASED' | 'EXHIBITION' | 'EXPERT_REVIEW' | 'OTHER';
   requiredDate: string;
   targetUtilizationLocation: string[];
@@ -144,7 +149,7 @@ export function CreateNeedRequestPage() {
       return {
         title: '',
         applicantUnitId: lockedApplicantUnit,
-        requestDomainId: 'حوزه ۱',
+        requestDomainId: DEFAULT_REQUEST_DOMAIN_ID,
         urgency: 'URGENT',
         purchaseType: 'DOMESTIC',
         domesticSupplierType: 'INDUSTRY',
@@ -174,7 +179,10 @@ export function CreateNeedRequestPage() {
       requestDomainId: returnedDossier.requestDomainId,
       urgency: returnedDossier.urgency,
       purchaseType: returnedDossier.purchaseType,
-      domesticSupplierType: returnedDossier.domesticSupplierType ?? 'INDUSTRY',
+      domesticSupplierType: coerceSupplierTypeForPurchase(
+        returnedDossier.purchaseType,
+        returnedDossier.domesticSupplierType,
+      ),
       discoveryChannel: returnedDossier.discoveryChannel,
       requiredDate: returnedDossier.requiredDate,
       targetUtilizationLocation: returnedDossier.targetUtilizationLocation
@@ -218,11 +226,15 @@ export function CreateNeedRequestPage() {
 
   const dateInterval = useMemo(() => getJalaliIntervalInfo(requiredDateWatch), [requiredDateWatch]);
 
+  const purchaseTypeWatch: PurchaseType = watchedValues?.purchaseType ?? 'DOMESTIC';
   const nextSeq = (listQuery.data?.length ?? 5) + 1;
   const previewTrackingCode = buildTrackingCode({
-    purchaseType: watchedValues?.purchaseType ?? 'DOMESTIC',
-    domesticSupplierType: watchedValues?.domesticSupplierType ?? 'INDUSTRY',
-    requestDomainId: watchedValues?.requestDomainId ?? 'حوزه ۱',
+    purchaseType: purchaseTypeWatch,
+    domesticSupplierType: coerceSupplierTypeForPurchase(
+      purchaseTypeWatch,
+      watchedValues?.domesticSupplierType,
+    ),
+    requestDomainId: watchedValues?.requestDomainId ?? DEFAULT_REQUEST_DOMAIN_ID,
     seqNumber: nextSeq,
   });
 
@@ -271,6 +283,7 @@ export function CreateNeedRequestPage() {
           'requestDomainId',
           'urgency',
           'purchaseType',
+          'domesticSupplierType',
           'discoveryChannel',
           'requiredDate',
           'targetUtilizationLocation',
@@ -461,6 +474,16 @@ export function CreateNeedRequestPage() {
             form={form}
             layout="vertical"
             initialValues={formInitialValues}
+            onValuesChange={(changed) => {
+              if (changed.purchaseType === undefined) return;
+              const aligned = coerceSupplierTypeForPurchase(
+                changed.purchaseType,
+                form.getFieldValue('domesticSupplierType'),
+              );
+              if (aligned !== form.getFieldValue('domesticSupplierType')) {
+                form.setFieldValue('domesticSupplierType', aligned);
+              }
+            }}
           >
             <section className="sokan-card overflow-hidden">
               <div className="sokan-card-header">
@@ -539,15 +562,10 @@ export function CreateNeedRequestPage() {
 
                   <Form.Item
                     name="domesticSupplierType"
-                    label="نوع تأمین‌کننده داخلی"
+                    label="نوع تأمین‌کننده"
                     rules={[{ required: true, message: t('validation.required') }]}
                   >
-                    <Select
-                      options={[
-                        { value: 'INDUSTRY', label: 'صنعت' },
-                        { value: 'PRIVATE_COMPANY', label: 'شرکت خصوصی' },
-                      ]}
-                    />
+                    <Select options={supplierTypeOptionsForPurchase(purchaseTypeWatch)} />
                   </Form.Item>
 
                   <Form.Item

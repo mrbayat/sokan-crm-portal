@@ -161,6 +161,7 @@ export function NeedRequestDecisionPage() {
   const [signOpen, setSignOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
   const [historyStage, setHistoryStage] = useState<WorkflowStageCode | null>(null);
+  const [documentFormOpenId, setDocumentFormOpenId] = useState<string | null>(null);
 
   const isFa = i18n.language === 'fa';
   const sessionQuery = useQuery(sessionQueryOptions);
@@ -206,6 +207,12 @@ export function NeedRequestDecisionPage() {
     dossier.currentStage === 'NEED_REGISTRATION' &&
     user?.roleCode === 'ROLE_APPLICANT_UNIT' &&
     Boolean(latestReturn);
+  const isDocumentReturn =
+    dossier.status === 'RETURNED' &&
+    dossier.currentStage === 'DOCUMENT_COMPLETION' &&
+    Boolean(latestReturn);
+  const documentFormOpen = documentFormOpenId === dossier.id;
+  const reviewingReturnedStage = isApplicantReturn || (isDocumentReturn && !documentFormOpen);
   const returnedStageTitle = latestReturn
     ? getStageMeta(latestReturn.stage).title
     : stageMeta.title;
@@ -276,7 +283,7 @@ export function NeedRequestDecisionPage() {
     warn?: boolean | undefined;
   }[] = [
     { key: 'summary', label: t('desk.tabSummary'), icon: <FileTextOutlined /> },
-    ...(dossier.status === 'RETURNED' && latestReturn && !isApplicantReturn
+    ...(dossier.status === 'RETURNED' && latestReturn && !isApplicantReturn && !isDocumentReturn
       ? [
           {
             key: 'defects' as const,
@@ -686,12 +693,12 @@ export function NeedRequestDecisionPage() {
                 </span>
                 <span>
                   <span className="block font-semibold">
-                    {isApplicantReturn
+                    {reviewingReturnedStage
                       ? t('desk.returnedStageTitle', { stage: returnedStageTitle })
                       : t('desk.actionFormTitle', { stage: stageMeta.title })}
                   </span>
                   <small className="block text-[12px] font-normal text-text-muted">
-                    {isApplicantReturn
+                    {reviewingReturnedStage
                       ? t('desk.returnedStageSub')
                       : perm.allowed
                         ? t('desk.actionFormEditableSub')
@@ -700,9 +707,9 @@ export function NeedRequestDecisionPage() {
                 </span>
               </h2>
               <span
-                className={`sokan-pill ${perm.allowed ? 'sokan-pill--accent' : 'sokan-pill--muted'}`}
+                className={`sokan-pill ${perm.allowed && !reviewingReturnedStage ? 'sokan-pill--accent' : 'sokan-pill--muted'}`}
               >
-                {isApplicantReturn
+                {reviewingReturnedStage
                   ? t('needRequests.readOnly')
                   : perm.allowed
                     ? t('needRequests.yourTurn')
@@ -711,12 +718,15 @@ export function NeedRequestDecisionPage() {
             </div>
 
             <div className="sokan-card-body">
-              {isApplicantReturn && latestReturn ? (
-                <ReturnedStageRecord submission={latestReturn} isFa={isFa} />
+              {(isApplicantReturn || isDocumentReturn) && latestReturn ? (
+                <div className={documentFormOpen ? 'mb-4' : undefined}>
+                  <ReturnedStageRecord submission={latestReturn} isFa={isFa} />
+                </div>
               ) : null}
 
               {latestReturn &&
               !isApplicantReturn &&
+              !isDocumentReturn &&
               dossier.status !== 'RETURNED' &&
               (latestReturn.returnTargetStage === dossier.currentStage ||
                 latestReturn.stage === dossier.currentStage) ? (
@@ -733,7 +743,7 @@ export function NeedRequestDecisionPage() {
                 </div>
               ) : null}
 
-              {!isApplicantReturn &&
+              {!reviewingReturnedStage &&
                 (isPhase1Completed ? (
                   <Phase1CompletedView
                     dossier={dossier}
@@ -783,6 +793,20 @@ export function NeedRequestDecisionPage() {
                 className="sokan-btn-gold ms-auto inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-[14px] px-5 text-[14.5px] font-semibold transition-all"
               >
                 <span>{t('needRequests.reviseRequest')}</span>
+              </button>
+            </div>
+          ) : isDocumentReturn && !documentFormOpen && perm.allowed ? (
+            <div
+              className="sokan-actionbar no-print"
+              role="region"
+              aria-label={t('needRequests.colAction')}
+            >
+              <button
+                type="button"
+                onClick={() => setDocumentFormOpenId(dossier.id)}
+                className="sokan-btn-gold ms-auto inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-[14px] px-5 text-[14.5px] font-semibold transition-all"
+              >
+                <span>{t('needRequests.completeDocuments')}</span>
               </button>
             </div>
           ) : perm.allowed && user && !isModularStageActionable && !isPhase1Completed ? (

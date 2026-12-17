@@ -213,6 +213,30 @@
     }
   }
 
+  .stage-opinion-card {
+    position: relative;
+    overflow: hidden;
+    background-color: color-mix(
+      in srgb,
+      var(--app-accent) var(--opinion-tint, 0%),
+      var(--app-bg-subtle)
+    );
+    border-color: color-mix(
+      in srgb,
+      var(--app-accent) var(--opinion-border, 18%),
+      var(--app-border-subtle)
+    );
+  }
+
+  .stage-opinion-card::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 3px;
+    background: color-mix(in srgb, var(--app-accent) var(--opinion-bar, 22%), transparent);
+  }
+
   .sokan-topnav {
     position: sticky;
     top: 0;

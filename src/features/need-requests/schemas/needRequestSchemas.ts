@@ -7,8 +7,59 @@ export type NeedUrgency = z.infer<typeof urgencySchema>;
 export const purchaseTypeSchema = z.enum(['DOMESTIC', 'FOREIGN']);
 export type PurchaseType = z.infer<typeof purchaseTypeSchema>;
 
-export const domesticSupplierTypeSchema = z.enum(['INDUSTRY', 'PRIVATE_COMPANY']);
+export const domesticSupplierTypeSchema = z.enum([
+  'INDUSTRY',
+  'PRIVATE_COMPANY',
+  'OTHER',
+  'FOREIGN_SUPPLIER',
+]);
 export type DomesticSupplierType = z.infer<typeof domesticSupplierTypeSchema>;
+
+const SUPPLIER_TYPES_BY_PURCHASE = {
+  DOMESTIC: ['INDUSTRY', 'PRIVATE_COMPANY', 'OTHER'],
+  FOREIGN: ['FOREIGN_SUPPLIER'],
+} as const satisfies Record<PurchaseType, readonly DomesticSupplierType[]>;
+
+export function supplierTypesForPurchase(
+  purchaseType: PurchaseType,
+): readonly DomesticSupplierType[] {
+  return SUPPLIER_TYPES_BY_PURCHASE[purchaseType];
+}
+
+const DEFAULT_SUPPLIER_BY_PURCHASE: Record<PurchaseType, DomesticSupplierType> = {
+  DOMESTIC: 'INDUSTRY',
+  FOREIGN: 'FOREIGN_SUPPLIER',
+};
+
+export function isSupplierTypeAllowedForPurchase(
+  purchaseType: PurchaseType,
+  supplierType: DomesticSupplierType,
+): boolean {
+  return supplierTypesForPurchase(purchaseType).some((item) => item === supplierType);
+}
+
+export function coerceSupplierTypeForPurchase(
+  purchaseType: PurchaseType,
+  supplierType: DomesticSupplierType | null | undefined,
+): DomesticSupplierType {
+  if (supplierType && isSupplierTypeAllowedForPurchase(purchaseType, supplierType)) {
+    return supplierType;
+  }
+  return DEFAULT_SUPPLIER_BY_PURCHASE[purchaseType];
+}
+
+function rejectMismatchedSupplierType(
+  value: { purchaseType: PurchaseType; domesticSupplierType: DomesticSupplierType },
+  ctx: z.RefinementCtx,
+): void {
+  if (!isSupplierTypeAllowedForPurchase(value.purchaseType, value.domesticSupplierType)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['domesticSupplierType'],
+      message: 'validation.supplierTypeMismatch',
+    });
+  }
+}
 
 export const discoveryChannelSchema = z.enum([
   'INDUSTRY',
@@ -163,7 +214,7 @@ export const stageSubmissionSchema = z.object({
 });
 export type StageSubmission = z.infer<typeof stageSubmissionSchema>;
 
-export const createNeedRequestSchema = z.object({
+const needRequestWriteObjectSchema = z.object({
   title: z.string().trim().min(3, 'validation.titleMin').max(300),
   applicantUnitId: z.string().min(1, 'validation.required'),
   requestDomainId: z.string().min(1, 'validation.required'),
@@ -181,6 +232,10 @@ export const createNeedRequestSchema = z.object({
   items: z.array(needRequestItemSchema).min(1, 'validation.minOneItem'),
   attachments: z.array(needRequestAttachmentSchema).default([]),
 });
+
+export const createNeedRequestSchema = needRequestWriteObjectSchema.superRefine(
+  rejectMismatchedSupplierType,
+);
 export type CreateNeedRequestInput = z.infer<typeof createNeedRequestSchema>;
 
 export const evaluationPrioritizationInputSchema = z.object({
@@ -195,9 +250,11 @@ export const evaluationPrioritizationInputSchema = z.object({
 });
 export type EvaluationPrioritizationInput = z.infer<typeof evaluationPrioritizationInputSchema>;
 
-export const resubmitNeedRequestInputSchema = createNeedRequestSchema.extend({
-  lockVersion: z.number().int().min(1),
-});
+export const resubmitNeedRequestInputSchema = needRequestWriteObjectSchema
+  .extend({
+    lockVersion: z.number().int().min(1),
+  })
+  .superRefine(rejectMismatchedSupplierType);
 export type ResubmitNeedRequestInput = z.infer<typeof resubmitNeedRequestInputSchema>;
 
 export const needRequestDossierSchema = z.object({

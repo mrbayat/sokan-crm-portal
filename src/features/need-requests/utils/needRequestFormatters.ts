@@ -1,4 +1,6 @@
 import type { AuthUser, SokanRoleCode } from '@/features/auth';
+import { requestDomainTrackingCode } from '../data/requestDomains';
+import { supplierTypesForPurchase } from '../schemas/needRequestSchemas';
 import type {
   ApprovalAuthorityLevel,
   CostEstimateMode,
@@ -167,15 +169,11 @@ export function getJalaliIntervalInfo(
   return { valid: true, isPast: false, text: `${toFaDigits(months)} ماه دیگر` };
 }
 
-const DOMAIN_CODE_MAP: Record<string, string> = {
-  'حوزه ۱': 'D01',
-  'حوزه ۲': 'D02',
-  'حوزه ۳': 'D03',
-  'حوزه ۴': 'D04',
-  D01: 'D01',
-  D02: 'D02',
-  D03: 'D03',
-  D04: 'D04',
+const SUPPLIER_TRACKING_CODE: Record<DomesticSupplierType, string> = {
+  INDUSTRY: 'IND',
+  PRIVATE_COMPANY: 'PRV',
+  OTHER: 'OTH',
+  FOREIGN_SUPPLIER: 'FGN',
 };
 
 export function buildTrackingCode(params: {
@@ -186,9 +184,9 @@ export function buildTrackingCode(params: {
   jalaliYear?: number;
 }): string {
   const pCode = params.purchaseType === 'FOREIGN' ? 'FOR' : 'DOM';
-  const sCode = params.domesticSupplierType === 'PRIVATE_COMPANY' ? 'PRV' : 'IND';
+  const sCode = SUPPLIER_TRACKING_CODE[params.domesticSupplierType];
   const yy = String(params.jalaliYear ?? TODAY_JALALI.y).slice(-2);
-  const dCode = DOMAIN_CODE_MAP[params.requestDomainId] ?? 'D01';
+  const dCode = requestDomainTrackingCode(params.requestDomainId);
   return `${pCode}-${sCode}-${yy}-${dCode}-${String(params.seqNumber).padStart(6, '0')}`;
 }
 
@@ -370,6 +368,7 @@ export function isDossierRelatedToUser(
 }
 
 type CartableHistoryDecision = 'APPROVE' | 'RETURN' | 'REJECT' | 'SUBMIT';
+type CartableTabDecision = Exclude<CartableHistoryDecision, 'SUBMIT'>;
 
 export function userHasCartableDecision(
   dossier: Pick<NeedRequestDossier, 'submissions'>,
@@ -382,7 +381,52 @@ export function userHasCartableDecision(
   );
 }
 
-/** زبانه «تأییدشده»: یگان = وضعیت APPROVED واحد خود؛ سایر نقش‌ها = سابقه APPROVE خود کاربر */
+function isCartableTabDecision(decision: CartableHistoryDecision): decision is CartableTabDecision {
+  return decision === 'APPROVE' || decision === 'RETURN' || decision === 'REJECT';
+}
+
+function latestUserTabDecision(
+  submissions: NeedRequestDossier['submissions'],
+  userId: string,
+): CartableTabDecision | null {
+  let chosen: {
+    decision: CartableTabDecision;
+    stage: WorkflowStageCode;
+    revision: number;
+    index: number;
+  } | null = null;
+
+  for (let index = 0; index < submissions.length; index += 1) {
+    const submission = submissions[index];
+    if (!submission || submission.actor.userId !== userId) continue;
+    if (!isCartableTabDecision(submission.decision)) continue;
+    if (!chosen) {
+      chosen = {
+        decision: submission.decision,
+        stage: submission.stage,
+        revision: submission.revision,
+        index,
+      };
+      continue;
+    }
+    const sameStage = submission.stage === chosen.stage;
+    const replacesChosen =
+      (sameStage && submission.revision > chosen.revision) ||
+      (sameStage && submission.revision === chosen.revision && index > chosen.index) ||
+      (!sameStage && index > chosen.index);
+    if (!replacesChosen) continue;
+    chosen = {
+      decision: submission.decision,
+      stage: submission.stage,
+      revision: submission.revision,
+      index,
+    };
+  }
+
+  return chosen?.decision ?? null;
+}
+
+/** زبانه «تأییدشده»: یگان = وضعیت APPROVED؛ سایر نقش‌ها = آخرین تصمیم کاربر APPROVE */
 export function isDossierInUserApprovedTab(
   dossier: Pick<NeedRequestDossier, 'status' | 'currentStage' | 'createdByUserId' | 'submissions'>,
   user: AuthUser | null | undefined,
@@ -391,19 +435,38 @@ export function isDossierInUserApprovedTab(
   if (user.roleCode === 'ROLE_APPLICANT_UNIT') {
     return isDossierRelatedToUser(dossier, user) && dossier.status === 'APPROVED';
   }
-  return userHasCartableDecision(dossier, user, ['APPROVE']);
+  return latestUserTabDecision(dossier.submissions, user.userId) === 'APPROVE';
 }
 
-/** زبانه «برگشتی»: یگان = وضعیت RETURNED واحد خود؛ سایر نقش‌ها = سابقه RETURN خود کاربر */
+/** زبانه «برگشتی / عدم تأیید»: یگان = RETURNED یا REJECTED؛ سایر نقش‌ها = آخرین تصمیم RETURN یا REJECT */
 export function isDossierInUserReturnedTab(
   dossier: Pick<NeedRequestDossier, 'status' | 'currentStage' | 'createdByUserId' | 'submissions'>,
   user: AuthUser | null | undefined,
 ): boolean {
   if (!user || dossier.status === 'ARCHIVED') return false;
   if (user.roleCode === 'ROLE_APPLICANT_UNIT') {
-    return isDossierRelatedToUser(dossier, user) && dossier.status === 'RETURNED';
+    return (
+      isDossierRelatedToUser(dossier, user) &&
+      (dossier.status === 'RETURNED' || dossier.status === 'REJECTED')
+    );
   }
-  return userHasCartableDecision(dossier, user, ['RETURN']);
+  const decision = latestUserTabDecision(dossier.submissions, user.userId);
+  return decision === 'RETURN' || decision === 'REJECT';
+}
+
+export function getCartableActionLabelKey(
+  dossier: Pick<NeedRequestDossier, 'status' | 'currentStage'>,
+): 'reviseRequest' | 'reviseDocuments' | 'completeDocuments' | 'actOnDossier' {
+  if (dossier.status === 'RETURNED' && dossier.currentStage === 'NEED_REGISTRATION') {
+    return 'reviseRequest';
+  }
+  if (dossier.status === 'RETURNED' && dossier.currentStage === 'DOCUMENT_COMPLETION') {
+    return 'reviseDocuments';
+  }
+  if (dossier.currentStage === 'DOCUMENT_COMPLETION') {
+    return 'completeDocuments';
+  }
+  return 'actOnDossier';
 }
 
 export function canUserActOnDossier(
@@ -521,9 +584,20 @@ export const PURCHASE_TYPE_LABELS: Record<PurchaseType, string> = {
 };
 
 export const DOMESTIC_SUPPLIER_LABELS: Record<DomesticSupplierType, string> = {
-  INDUSTRY: 'صنعت',
-  PRIVATE_COMPANY: 'شرکت خصوصی',
+  INDUSTRY: 'صنعت تابعه',
+  PRIVATE_COMPANY: 'شرکت خصوصی داخلی',
+  OTHER: 'سایر',
+  FOREIGN_SUPPLIER: 'تأمین‌کننده خارجی',
 };
+
+export function supplierTypeOptionsForPurchase(
+  purchaseType: PurchaseType,
+): { value: DomesticSupplierType; label: string }[] {
+  return supplierTypesForPurchase(purchaseType).map((value) => ({
+    value,
+    label: DOMESTIC_SUPPLIER_LABELS[value],
+  }));
+}
 
 export const DISCOVERY_CHANNEL_OPTIONS: { value: DiscoveryChannel; label: string }[] = [
   { value: 'INDUSTRY', label: 'صنعت' },
