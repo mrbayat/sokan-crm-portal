@@ -290,7 +290,7 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
                 {sub.questionAnswers?.map((qa) => (
                   <tr key={qa.questionCode}>
                     <td className="border border-[#d1d5db] bg-[#f9fafb] px-2.5 py-1.5 font-medium">
-                      {qa.questionCode}: {qa.questionTextSnapshot}
+                      {qa.questionTextSnapshot}
                     </td>
                     <td className="border border-[#d1d5db] px-2.5 py-1.5">
                       {qa.answerText || '—'}

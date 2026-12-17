@@ -142,10 +142,7 @@ export function StageHistoryDrawer({
                       key={qa.questionCode}
                       className="rounded-[10px] border border-border-subtle bg-bg-subtle p-2.5"
                     >
-                      <div className="text-[11.5px] text-text-muted">
-                        <span className="me-1 font-mono">{qa.questionCode}</span>
-                        {qa.questionTextSnapshot}
-                      </div>
+                      <div className="text-[11.5px] text-text-muted">{qa.questionTextSnapshot}</div>
                       <ExpandableText
                         text={qa.answerText || '—'}
                         lines={3}
