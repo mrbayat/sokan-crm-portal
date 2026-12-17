@@ -3,12 +3,11 @@ import {
   DollarOutlined,
   DownloadOutlined,
   EyeOutlined,
-  HomeOutlined,
   SearchOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Spin } from 'antd';
+import { Spin, Tooltip } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -59,6 +58,7 @@ export function NeedRequestsDatabasePage() {
   const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
+  const [attentionOnly, setAttentionOnly] = useState(false);
   const listQuery = useQuery(needRequestsListQueryOptions);
   const isFa = i18n.language === 'fa';
 
@@ -79,14 +79,18 @@ export function NeedRequestsDatabasePage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return allRows;
-    return allRows.filter(
-      (d) =>
+    return allRows.filter((d) => {
+      if (attentionOnly && d.status !== 'RETURNED' && !d.reviewDeadline.isOverdue) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         d.trackingCode.toLowerCase().includes(q) ||
         d.title.toLowerCase().includes(q) ||
-        d.applicantUnitId.toLowerCase().includes(q),
-    );
-  }, [allRows, search]);
+        d.applicantUnitId.toLowerCase().includes(q)
+      );
+    });
+  }, [allRows, attentionOnly, search]);
 
   const fmtNum = (n: number | string) => (isFa ? toFaDigits(n) : String(n));
 
@@ -129,89 +133,42 @@ export function NeedRequestsDatabasePage() {
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
-  return (
-    <div className="space-y-5">
-      <header className="sokan-band-head flex min-h-[96px] flex-wrap items-end justify-between gap-4 pb-2">
-        <div>
-          <div className="sokan-band-crumbs mb-1 flex items-center gap-1.5 text-[12.5px]">
-            <HomeOutlined className="text-[13px]" aria-hidden />
-            <span>{t('app.name')}</span>
-            <span>/</span>
-            <span>{t('nav.databaseShort')}</span>
-          </div>
-          <h1 className="m-0 text-[28px] leading-[1.35] font-bold sm:text-[34px]">
-            {t('needRequests.databaseTitle')}
-          </h1>
-          <p className="m-0 mt-0.5 text-[14px]">{t('needRequests.databaseSubtitle')}</p>
+  const totalValueTooltip = (
+    <div className="space-y-1 text-[12px]">
+      {totalEstimate.thousandUsd !== null ? (
+        <div className="tabular-nums">
+          {formatScaledAmount(totalEstimate.thousandUsd, isFa)} {t('cost.thousandUsd')}
         </div>
+      ) : null}
+      {totalEstimate.fxRateRialPerUsd !== null ? (
+        <div className="tabular-nums">
+          {formatScaledAmount(totalEstimate.fxRateRialPerUsd, isFa)} {t('cost.fxRate')}
+        </div>
+      ) : null}
+      <div>{rialToPersianWords(totalCostRial)}</div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <header className="sokan-band-head flex flex-wrap items-center justify-between gap-3">
+        <h1 className="m-0 text-[20px] leading-[1.35] font-bold sm:text-[22px]">
+          {t('needRequests.databaseTitle')}
+        </h1>
 
         <button
           type="button"
           onClick={handleExportCsv}
-          className="sokan-btn-band-ghost no-print inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] px-4 text-[13.5px] font-medium transition-colors"
+          className="sokan-btn-band-ghost no-print inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[10px] px-3.5 text-[13px] font-medium transition-colors"
         >
           <DownloadOutlined aria-hidden />
           <span>{t('database.exportExcel')}</span>
         </button>
       </header>
 
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="sokan-tile sokan-tile--hero">
-          <div className="sokan-tile-lbl flex items-center gap-2 text-[13px]">
-            <DatabaseOutlined aria-hidden />
-            <span>{t('database.kpiRegistered')}</span>
-          </div>
-          <div className="mt-2 text-[44px] leading-[1.1] font-bold tabular-nums">
-            {fmtNum(allRows.length)}
-          </div>
-        </div>
-
-        <div className="sokan-tile">
-          <div className="flex items-center gap-2 text-[13px] text-text-muted">
-            <DollarOutlined aria-hidden />
-            <span>{t('database.kpiTotalValue')}</span>
-          </div>
-          <div className="mt-2 text-[32px] leading-[1.2] font-bold tabular-nums text-text-primary">
-            {totalEstimate.millionRial !== null
-              ? formatScaledAmount(totalEstimate.millionRial, isFa)
-              : '—'}{' '}
-            <small className="text-[13px] font-normal text-text-muted">
-              {t('cost.millionRial')}
-            </small>
-          </div>
-          {totalEstimate.thousandUsd !== null ? (
-            <div className="mt-1 text-[14px] font-semibold tabular-nums text-text-secondary">
-              {formatScaledAmount(totalEstimate.thousandUsd, isFa)}{' '}
-              <small className="text-[12px] font-normal text-text-muted">
-                {t('cost.thousandUsd')}
-              </small>
-            </div>
-          ) : null}
-          {totalEstimate.fxRateRialPerUsd !== null ? (
-            <div className="mt-1 text-[12.5px] font-medium tabular-nums text-text-secondary">
-              {formatScaledAmount(totalEstimate.fxRateRialPerUsd, isFa)} {t('cost.fxRate')}
-            </div>
-          ) : null}
-          <div className="mt-1 line-clamp-1 text-[12px] text-text-muted">
-            {rialToPersianWords(totalCostRial)}
-          </div>
-        </div>
-
-        <div className="sokan-tile">
-          <div className="flex items-center gap-2 text-[13px] text-danger">
-            <WarningOutlined aria-hidden />
-            <span>{t('database.kpiAttention')}</span>
-          </div>
-          <div className="mt-2 text-[32px] leading-[1.1] font-bold tabular-nums text-danger sm:text-[44px]">
-            {fmtNum(attentionCount)}
-          </div>
-          <div className="mt-1 text-[12.5px] text-text-muted">{t('database.kpiAttentionSub')}</div>
-        </div>
-      </section>
-
       <section className="sokan-card overflow-hidden">
-        <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-3.5">
-          <div className="relative max-w-[420px] flex-1">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-4 py-3">
+          <div className="relative min-w-[240px] max-w-[380px] flex-1">
             <SearchOutlined
               className="pointer-events-none absolute top-1/2 start-3.5 -translate-y-1/2 text-text-faint"
               aria-hidden
@@ -222,8 +179,55 @@ export function NeedRequestsDatabasePage() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('database.searchPlaceholder')}
               aria-label={t('database.searchPlaceholder')}
-              className="h-[44px] w-full rounded-[12px] border border-border-base bg-bg-subtle ps-10 pe-3 text-[13.5px] text-text-primary outline-none transition-shadow placeholder:text-text-faint focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--app-accent)_15%,transparent)]"
+              className="h-[40px] w-full rounded-[10px] border border-border-base bg-bg-subtle ps-10 pe-3 text-[13.5px] text-text-primary outline-none transition-shadow placeholder:text-text-faint focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--app-accent)_15%,transparent)]"
             />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAttentionOnly(false)}
+              aria-pressed={!attentionOnly}
+              className={`inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-[10px] border px-3 text-[12.5px] font-medium transition-colors ${
+                !attentionOnly
+                  ? 'border-accent bg-accent-soft text-accent'
+                  : 'border-border-base bg-bg-subtle text-text-secondary hover:border-border-strong'
+              }`}
+            >
+              <DatabaseOutlined aria-hidden />
+              <span>{t('database.kpiRegistered')}</span>
+              <span className="font-bold tabular-nums">{fmtNum(allRows.length)}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAttentionOnly((prev) => !prev)}
+              aria-pressed={attentionOnly}
+              title={t('database.kpiAttentionSub')}
+              className={`inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-[10px] border px-3 text-[12.5px] font-medium transition-colors ${
+                attentionOnly
+                  ? 'border-danger bg-danger/10 text-danger'
+                  : attentionCount > 0
+                    ? 'border-border-base bg-bg-subtle text-danger hover:border-danger/50'
+                    : 'border-border-base bg-bg-subtle text-text-secondary hover:border-border-strong'
+              }`}
+            >
+              <WarningOutlined aria-hidden />
+              <span>{t('database.kpiAttention')}</span>
+              <span className="font-bold tabular-nums">{fmtNum(attentionCount)}</span>
+            </button>
+
+            <Tooltip title={totalValueTooltip}>
+              <div className="inline-flex min-h-[36px] items-center gap-2 rounded-[10px] border border-border-base bg-bg-subtle px-3 text-[12.5px] text-text-secondary">
+                <DollarOutlined className="text-text-muted" aria-hidden />
+                <span>{t('database.kpiTotalValue')}:</span>
+                <span className="font-bold tabular-nums text-text-primary">
+                  {totalEstimate.millionRial !== null
+                    ? `${formatScaledAmount(totalEstimate.millionRial, isFa)} ${t('cost.millionRial')}`
+                    : '—'}
+                </span>
+              </div>
+            </Tooltip>
           </div>
         </div>
 

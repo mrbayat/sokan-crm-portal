@@ -2,10 +2,13 @@ import {
   AppstoreOutlined,
   ArrowLeftOutlined,
   BankOutlined,
+  CheckOutlined,
   ClockCircleOutlined,
+  CloseCircleOutlined,
   CopyOutlined,
   DollarOutlined,
   DownloadOutlined,
+  EditOutlined,
   FileTextOutlined,
   FlagOutlined,
   HistoryOutlined,
@@ -464,21 +467,6 @@ export function NeedRequestDecisionPage() {
     if (effectiveTab === 'log') {
       return (
         <div className="space-y-3">
-          {visibleCancelReason ? (
-            <div className="sokan-note">
-              <div>
-                <b className="block font-semibold">{t('needRequests.cancelReasonLabel')}</b>
-                <p className="mb-0 whitespace-pre-wrap text-[13px] text-text-primary">
-                  {visibleCancelReason}
-                </p>
-                {dossier.cancelRequest?.status === 'PENDING' ? (
-                  <span className="mt-1 block text-[12px] text-text-muted">
-                    {t('needRequests.cancelPending')}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
           {dossier.submissions.length === 0 ? (
             <div className="py-6 text-center text-[13px] text-text-muted">{t('desk.noEvents')}</div>
           ) : (
@@ -714,37 +702,77 @@ export function NeedRequestDecisionPage() {
                 </b>
               </div>
             </div>
+            {visibleCancelReason ? (
+              <div
+                className={`border-t px-5 py-3.5 sm:px-6 ${
+                  dossier.cancelRequest?.status === 'PENDING'
+                    ? 'border-warning/30 bg-warning/10'
+                    : 'border-danger/25 bg-danger/5'
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <CloseCircleOutlined
+                    className={
+                      dossier.cancelRequest?.status === 'PENDING' ? 'text-warning' : 'text-danger'
+                    }
+                    aria-hidden
+                  />
+                  <b className="text-[13px] font-semibold text-text-primary">
+                    {t('needRequests.cancelReasonLabel')}
+                  </b>
+                  {dossier.cancelRequest?.status === 'PENDING' ? (
+                    <span className="sokan-pill sokan-pill--warn text-[11.5px]">
+                      {t('needRequests.cancelPending')}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-1.5 mb-0 whitespace-pre-wrap text-[13px] leading-[1.6] text-text-secondary">
+                  {visibleCancelReason}
+                </p>
+              </div>
+            ) : null}
             {cancelMode || showCancelDecision || dossier.status === 'DRAFT' ? (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
+              <div className="no-print flex flex-wrap items-center justify-end gap-2.5 border-t border-border-subtle px-5 py-3.5 sm:px-6">
                 {dossier.status === 'DRAFT' ? (
-                  <Button
-                    type="primary"
+                  <button
+                    type="button"
                     onClick={() => void navigate(`/need-requests/new?draft=${dossier.id}`)}
+                    className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[12px] border border-accent bg-accent px-4 text-[13.5px] font-medium text-white transition-opacity hover:opacity-90"
                   >
-                    {t('needRequests.continueDraft')}
-                  </Button>
+                    <EditOutlined aria-hidden />
+                    <span>{t('needRequests.continueDraft')}</span>
+                  </button>
                 ) : null}
                 {cancelMode ? (
-                  <Button danger onClick={() => setCancelOpen(true)}>
-                    {t('needRequests.requestCancel')}
-                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setCancelOpen(true)}
+                    className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[12px] border border-danger/35 bg-danger/10 px-4 text-[13.5px] font-medium text-danger transition-colors hover:bg-danger/15"
+                  >
+                    <CloseCircleOutlined aria-hidden />
+                    <span>{t('needRequests.requestCancel')}</span>
+                  </button>
                 ) : null}
                 {showCancelDecision ? (
                   <>
-                    <Button
-                      type="primary"
-                      danger
-                      loading={decideCancelMutation.isPending}
+                    <button
+                      type="button"
+                      disabled={decideCancelMutation.isPending}
                       onClick={() => void handleCancelDecision('APPROVE')}
+                      className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[12px] border border-danger bg-danger px-4 text-[13.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {t('needRequests.approveCancel')}
-                    </Button>
-                    <Button
-                      loading={decideCancelMutation.isPending}
+                      <CheckOutlined aria-hidden />
+                      <span>{t('needRequests.approveCancel')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={decideCancelMutation.isPending}
                       onClick={() => void handleCancelDecision('REJECT')}
+                      className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[12px] border border-border-base bg-bg-surface px-4 text-[13.5px] font-medium text-text-primary transition-colors hover:bg-chip disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {t('needRequests.rejectCancel')}
-                    </Button>
+                      <CloseCircleOutlined aria-hidden />
+                      <span>{t('needRequests.rejectCancel')}</span>
+                    </button>
                   </>
                 ) : null}
               </div>
