@@ -1,6 +1,7 @@
 import { Button, Form, Input, Select } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { zodFieldRule } from '@/shared/forms/antdZod';
+import { REQUEST_REGISTRATION_POSITION_ID } from '../data/userRegistrationLookups';
 import { useUserRegistrationForm } from '../hooks/useUserRegistrationForm';
 import { userRegistrationSchema } from '../schemas/userRegistrationSchemas';
 import { PositionMultiSelect } from './PositionMultiSelect';
@@ -20,6 +21,9 @@ export function UserRegistrationForm() {
     handleSubmit,
   } = useUserRegistrationForm();
   const translate = (key: string) => t(key);
+  const showPositionRule = positionOptions.some(
+    (option) => option.value === REQUEST_REGISTRATION_POSITION_ID,
+  );
 
   return (
     <Form
@@ -76,6 +80,7 @@ export function UserRegistrationForm() {
         name="positions"
         label={t('users.registration.position')}
         rules={[zodFieldRule(userRegistrationSchema, 'positions', translate)]}
+        extra={showPositionRule ? t('users.registration.positionSelectionNote') : null}
       >
         <PositionMultiSelect
           options={selectedUnitId ? positionOptions : []}

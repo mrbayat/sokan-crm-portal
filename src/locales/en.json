@@ -77,6 +77,7 @@
       "positionNotInUnit": "The selected position does not belong to this unit.",
       "positionExclusive": "Request registration cannot be combined with another position.",
       "requestRegistrationPosition": "Request registration",
+      "positionSelectionNote": "Choose either “Request registration” on its own, or the other positions. You cannot choose both.",
       "domainNotForPosition": "The selected position has no domains.",
       "domainRequired": "Select at least one domain.",
       "domainInvalid": "The selected domain does not belong to the selected positions.",
