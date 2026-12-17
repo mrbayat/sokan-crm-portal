@@ -9,23 +9,33 @@ import { resetSokanMockStore } from '@/test/handlers';
 import { server } from '@/test/server';
 import { CartablePage, useRejectionAlarmStore } from '@/features/cartable';
 import { INITIAL_NEED_REQUEST_DOSSIERS } from '../data/mockNeedRequests';
+import { CostEstimateFigures } from '../components/CostEstimateFigures';
+import { CreateNeedRequestPage } from '../pages/CreateNeedRequestPage';
 import { NeedRequestDecisionPage } from '../pages/NeedRequestDecisionPage';
+import { allocationRowSchema } from '../schemas/stageWorkflowSchemas';
 import {
   createNeedRequestSchema,
+  itemQuantityError,
+  needRequestItemSchema,
   resubmitNeedRequestInputSchema,
+  saveNeedRequestDraftSchema,
+  type NeedRequestDossier,
   type StageSubmission,
 } from '../schemas/needRequestSchemas';
 import {
+  buildCostEstimateView,
   buildTrackingCode,
   canUserActOnDossier,
   getJalaliIntervalInfo,
+  hasReachedUserCartable,
   isDossierInUserApprovedTab,
   isDossierInUserReturnedTab,
+  previewTrackingCode,
   rialToPersianWords,
 } from '../utils/needRequestFormatters';
 
 describe('needRequests domain utilities (v2.0 contract)', () => {
-  it('builds deterministic tracking codes matching {PURCHASE}-{SUPPLIER}-{YY}-{DOMAIN}-{SEQ6}', () => {
+  it('builds deterministic tracking codes matching {PURCHASE}-{SUPPLIER}-{YYYY}-{DOMAIN}-{SEQ6}', () => {
     expect(
       buildTrackingCode({
         purchaseType: 'DOMESTIC',
@@ -34,7 +44,7 @@ describe('needRequests domain utilities (v2.0 contract)', () => {
         seqNumber: 1,
         jalaliYear: 1405,
       }),
-    ).toBe('DOM-PRV-05-D01-000001');
+    ).toBe('DOM-PRV-1405-D01-000001');
 
     expect(
       buildTrackingCode({
@@ -44,7 +54,7 @@ describe('needRequests domain utilities (v2.0 contract)', () => {
         seqNumber: 3,
         jalaliYear: 1405,
       }),
-    ).toBe('FOR-IND-05-D03-000003');
+    ).toBe('FOR-IND-1405-D03-000003');
 
     expect(
       buildTrackingCode({
@@ -54,7 +64,7 @@ describe('needRequests domain utilities (v2.0 contract)', () => {
         seqNumber: 4,
         jalaliYear: 1405,
       }),
-    ).toBe('DOM-OTH-05-D02-000004');
+    ).toBe('DOM-OTH-1405-D02-000004');
 
     expect(
       buildTrackingCode({
@@ -64,7 +74,7 @@ describe('needRequests domain utilities (v2.0 contract)', () => {
         seqNumber: 5,
         jalaliYear: 1405,
       }),
-    ).toBe('FOR-FGN-05-D04-000005');
+    ).toBe('FOR-FGN-1405-D04-000005');
   });
 
   it('accepts supplier types only when they match the purchase type', () => {
@@ -263,7 +273,7 @@ describe('CartablePage & NeedRequestDecisionPage', () => {
     expect(await screen.findByText('ثبت درخواست نیاز جدید')).toBeInTheDocument();
     // Default filter is awaitingMe — click related to view unit's submitted dossiers
     await user.click(screen.getByRole('button', { name: 'درخواست‌های مرتبط با واحد من' }));
-    const matches = await screen.findAllByText('DOM-PRV-05-D01-000001');
+    const matches = await screen.findAllByText('DOM-PRV-1405-D01-000001');
     expect(matches.length).toBeGreaterThanOrEqual(1);
   });
 
@@ -296,7 +306,7 @@ describe('CartablePage & NeedRequestDecisionPage', () => {
     expect(screen.queryByRole('button', { name: 'اصلاح درخواست' })).not.toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'اعلان عدم تأیید' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('option', { name: /DOM-PRV-05-D01-000001/ }));
+    await user.click(screen.getByRole('option', { name: /DOM-PRV-1405-D01-000001/ }));
 
     expect(screen.queryByRole('status', { name: 'اعلان عدم تأیید' })).not.toBeInTheDocument();
     expect(
@@ -308,7 +318,7 @@ describe('CartablePage & NeedRequestDecisionPage', () => {
 
     const filters = screen.getByRole('group', { name: 'فیلتر پرونده‌ها' });
     await user.click(within(filters).getByRole('button', { name: 'برگشتی / عدم تأیید' }));
-    expect(screen.getAllByText('DOM-PRV-05-D01-000001').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('DOM-PRV-1405-D01-000001').length).toBeGreaterThan(0);
     expect(screen.getAllByText('عدم تأیید').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'اصلاح درخواست' })).not.toBeInTheDocument();
   });
@@ -402,7 +412,7 @@ describe('CartablePage & NeedRequestDecisionPage', () => {
       { locale: 'fa', initialEntries: ['/need-requests/d-105'] },
     );
 
-    const matches = await screen.findAllByText('FOR-PRV-05-D04-000005');
+    const matches = await screen.findAllByText('FOR-PRV-1405-D04-000005');
     expect(matches.length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByText('بررسی فنی تخصصی معاونت آماد')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /ثبت نظریه و ارجاع/ })).toBeInTheDocument();
@@ -421,5 +431,347 @@ describe('CartablePage & NeedRequestDecisionPage', () => {
     );
 
     expect(await screen.findByText('داده‌ای یافت نشد')).toBeInTheDocument();
+  });
+});
+
+async function loginAs(roleCode: string) {
+  const user = MOCK_SOKAN_USERS.find((item) => item.roleCode === roleCode)!;
+  await fetch('/api/v1/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: user.username, password: user.password }),
+  });
+  return user;
+}
+
+const finalSubmitBody = {
+  title: 'عنوان تست درخواست',
+  applicantUnitId: 'فرماندهی فنی',
+  requestDomainId: 'موشکی',
+  urgency: 'NORMAL' as const,
+  purchaseType: 'FOREIGN' as const,
+  domesticSupplierType: 'FOREIGN_SUPPLIER' as const,
+  discoveryChannel: 'EXHIBITION' as const,
+  requiredDate: '1406-04-01',
+  targetUtilizationLocation: 'ستاد',
+  initialDescription: 'شرح اولیه محصول تست',
+  necessity: 'ضرورت تست درخواست',
+  approvalAuthorityLevel: 'LOGISTICS_DEPUTY' as const,
+  estimatedCostRial: 4_500_000,
+  items: [
+    {
+      name: 'کابل',
+      quantity: 1.25,
+      unit: 'METER' as const,
+      unitPriceRial: 2_000_000,
+      unitPriceUsd: 40,
+    },
+    {
+      name: 'دستگاه',
+      quantity: 2,
+      unit: 'DEVICE' as const,
+      unitPriceRial: 1_000_000,
+      unitPriceUsd: 10,
+    },
+  ],
+  attachments: [],
+};
+
+describe('locked phase-1 decisions: quantity, tracking code, draft/cancel, estimate', () => {
+  beforeEach(() => {
+    resetSokanMockStore();
+  });
+
+  it('rejects non-meter fractions and accepts meter quantities up to 3 decimals', () => {
+    expect(itemQuantityError('DEVICE', 1.5)).toBe('validation.quantityInteger');
+    expect(itemQuantityError('METER', 1.2345)).toBe('validation.quantityDecimalPlaces');
+    expect(itemQuantityError('METER', 0)).toBe('validation.quantityPositive');
+    expect(itemQuantityError('PIECE', 2)).toBeNull();
+    expect(itemQuantityError('METER', 1.25)).toBeNull();
+
+    const piece = needRequestItemSchema.safeParse({ name: 'قلم', quantity: 1.5, unit: 'PIECE' });
+    expect(piece.success).toBe(false);
+    if (!piece.success) {
+      expect(
+        piece.error.issues.some((issue) => issue.message === 'validation.quantityInteger'),
+      ).toBe(true);
+    }
+    const meter = needRequestItemSchema.safeParse({ name: 'کابل', quantity: 1.25, unit: 'METER' });
+    expect(meter.success).toBe(true);
+    const tooFine = needRequestItemSchema.safeParse({
+      name: 'کابل',
+      quantity: 1.2345,
+      unit: 'METER',
+    });
+    expect(tooFine.success).toBe(false);
+    if (!tooFine.success) {
+      expect(
+        tooFine.error.issues.some((issue) => issue.message === 'validation.quantityDecimalPlaces'),
+      ).toBe(true);
+    }
+    expect(allocationRowSchema.safeParse({ quantity: 1.5, location: 'ستاد' }).success).toBe(false);
+    expect(allocationRowSchema.safeParse({ quantity: 2, location: 'ستاد' }).success).toBe(true);
+  });
+
+  it('keeps a persisted tracking code when the preview inputs change', () => {
+    expect(
+      previewTrackingCode({
+        persistedCode: 'DOM-PRV-1405-D01-000001',
+        purchaseType: 'FOREIGN',
+        domesticSupplierType: 'FOREIGN_SUPPLIER',
+        requestDomainId: 'موشکی',
+        seqNumber: 99,
+        jalaliYear: 1406,
+      }),
+    ).toBe('DOM-PRV-1405-D01-000001');
+  });
+
+  it('shows the stored tracking code in the resubmit wizard', async () => {
+    const applicant = MOCK_SOKAN_USERS.find((item) => item.roleCode === 'ROLE_APPLICANT_UNIT')!;
+    const base = INITIAL_NEED_REQUEST_DOSSIERS[0]!;
+    server.use(
+      http.get('/api/v1/auth/me', () => HttpResponse.json(applicant)),
+      http.get('/api/v1/need-requests/d-101', () =>
+        HttpResponse.json({
+          ...base,
+          status: 'RETURNED',
+          currentStage: 'NEED_REGISTRATION',
+          purchaseType: 'FOREIGN',
+          domesticSupplierType: 'FOREIGN_SUPPLIER',
+          trackingCode: 'DOM-PRV-1405-D01-000001',
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<CreateNeedRequestPage />, {
+      locale: 'fa',
+      initialEntries: ['/need-requests/new?resubmit=d-101'],
+    });
+
+    expect(await screen.findByDisplayValue(base.title)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'مرحله بعد' }));
+    await user.click(screen.getByRole('button', { name: 'مرحله بعد' }));
+    await user.click(screen.getByRole('button', { name: 'مرحله بعد' }));
+    expect(screen.getByText('DOM-PRV-1405-D01-000001')).toBeInTheDocument();
+    expect(screen.queryByText(/FOR-FGN-1405/)).not.toBeInTheDocument();
+  });
+
+  it('saves a partial draft, keeps its code, and submits it once', async () => {
+    const applicant = await loginAs('ROLE_APPLICANT_UNIT');
+    const evalMgr = MOCK_SOKAN_USERS.find((item) => item.roleCode === 'ROLE_OPS_EVAL_MGR')!;
+    const createdRes = await fetch('/api/v1/need-requests/draft', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: [], attachments: [] }),
+    });
+    expect(createdRes.status).toBe(201);
+    const created = (await createdRes.json()) as NeedRequestDossier;
+    expect(created.status).toBe('DRAFT');
+    expect(created.currentStage).toBe('NEED_REGISTRATION');
+    expect(created.submissions).toEqual([]);
+    expect(created.trackingCode).toMatch(/^DOM-IND-1405-D\d{2}-\d{6}$/);
+    expect(hasReachedUserCartable(created, applicant)).toBe(true);
+    expect(hasReachedUserCartable(created, evalMgr)).toBe(false);
+    expect(canUserActOnDossier(created, evalMgr).allowed).toBe(false);
+
+    const patchedRes = await fetch(`/api/v1/need-requests/${created.id}/draft`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'پیش‌نویس ناقص',
+        purchaseType: 'FOREIGN',
+        domesticSupplierType: 'FOREIGN_SUPPLIER',
+        requestDomainId: 'جنگال',
+      }),
+    });
+    expect(patchedRes.status).toBe(200);
+    const patched = (await patchedRes.json()) as NeedRequestDossier;
+    expect(patched.trackingCode).toBe(created.trackingCode);
+    expect(patched.status).toBe('DRAFT');
+    expect(patched.currentStage).toBe('NEED_REGISTRATION');
+
+    const submittedRes = await fetch(`/api/v1/need-requests/${created.id}/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(finalSubmitBody),
+    });
+    expect(submittedRes.status).toBe(200);
+    const submitted = (await submittedRes.json()) as NeedRequestDossier;
+    expect(submitted.trackingCode).toBe(created.trackingCode);
+    expect(submitted.status).toBe('IN_PROGRESS');
+    expect(submitted.currentStage).toBe('EVALUATION_PRIORITIZATION');
+    expect(submitted.submissions.map((submission) => submission.stage)).toEqual([
+      'NEED_REGISTRATION',
+    ]);
+    expect(submitted.draftPayload).toBeNull();
+  });
+
+  it('accepts an empty draft body', () => {
+    expect(saveNeedRequestDraftSchema.safeParse({}).success).toBe(true);
+    expect(
+      saveNeedRequestDraftSchema.safeParse({ title: '', items: [], attachments: [] }).success,
+    ).toBe(true);
+  });
+
+  it('does not cancel a draft', async () => {
+    await loginAs('ROLE_APPLICANT_UNIT');
+    const createdRes = await fetch('/api/v1/need-requests/draft', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'برای لغو' }),
+    });
+    const created = (await createdRes.json()) as NeedRequestDossier;
+    const cancelRes = await fetch(`/api/v1/need-requests/${created.id}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: 'انصراف از نیاز' }),
+    });
+    expect(cancelRes.status).toBe(409);
+    const stillDraft = await fetch(`/api/v1/need-requests/${created.id}`);
+    const dossier = (await stillDraft.json()) as NeedRequestDossier;
+    expect(dossier.status).toBe('DRAFT');
+    expect(dossier.cancelRequest ?? null).toBeNull();
+  });
+
+  it('lets the owner request cancellation and the eval manager approve or reject it', async () => {
+    await loginAs('ROLE_APPLICANT_UNIT');
+    const shortRes = await fetch('/api/v1/need-requests/d-101/cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: '  نه  ' }),
+    });
+    expect(shortRes.status).toBe(422);
+    const requestRes = await fetch('/api/v1/need-requests/d-101/cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: 'نیاز منتفی شد' }),
+    });
+    expect(requestRes.status).toBe(200);
+    const pending = (await requestRes.json()) as NeedRequestDossier;
+    expect(pending.status).toBe('IN_PROGRESS');
+    expect(pending.currentStage).toBe('EVALUATION_PRIORITIZATION');
+    expect(pending.cancelRequest?.status).toBe('PENDING');
+    expect(pending.cancelRequest?.reason).toBe('نیاز منتفی شد');
+
+    const applicantDecision = await fetch('/api/v1/need-requests/d-101/cancel-decision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision: 'APPROVE' }),
+    });
+    expect(applicantDecision.status).toBe(403);
+
+    await loginAs('ROLE_OPS_EVAL_MGR');
+    const rejectRes = await fetch('/api/v1/need-requests/d-101/cancel-decision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision: 'REJECT' }),
+    });
+    expect(rejectRes.status).toBe(200);
+    const rejected = (await rejectRes.json()) as NeedRequestDossier;
+    expect(rejected.cancelRequest ?? null).toBeNull();
+    expect(rejected.status).toBe('IN_PROGRESS');
+
+    await loginAs('ROLE_APPLICANT_UNIT');
+    await fetch('/api/v1/need-requests/d-101/cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: 'لغو پس از رد' }),
+    });
+    await loginAs('ROLE_OPS_EVAL_MGR');
+    const approveRes = await fetch('/api/v1/need-requests/d-101/cancel-decision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision: 'APPROVE' }),
+    });
+    expect(approveRes.status).toBe(200);
+    const approved = (await approveRes.json()) as NeedRequestDossier;
+    expect(approved.status).toBe('ARCHIVED');
+    expect(approved.cancelReason).toBe('لغو پس از رد');
+    expect(approved.cancelRequest ?? null).toBeNull();
+    expect(canUserActOnDossier(approved, MOCK_SOKAN_USERS[1]).allowed).toBe(false);
+  });
+
+  it('returns 409 when a later stage has already acted', async () => {
+    await loginAs('ROLE_APPLICANT_UNIT');
+    const blocked = await fetch('/api/v1/need-requests/d-103/cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: 'دیر شده است' }),
+    });
+    expect(blocked.status).toBe(409);
+  });
+
+  it('does not rebuild the tracking code on resubmit', async () => {
+    await loginAs('ROLE_OPS_EVAL_MGR');
+    const returnedRes = await fetch(
+      '/api/v1/need-requests/d-101/stages/evaluation-prioritization',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          operationalNeedLevel: 'CRITICAL',
+          missionImportanceLevel: 'VERY_IMPORTANT',
+          evaluationJustification: 'نیاز به اصلاح ثبت',
+          answers: { evalQ1: '۱', evalQ2: '۲', evalQ3: '۳', evalQ4: '۴' },
+          finalOpinion: 'عودت جهت اصلاح',
+          actionResult: 'RETURN_FOR_REVISION',
+          lockVersion: 2,
+        }),
+      },
+    );
+    expect(returnedRes.status).toBe(200);
+    const returned = (await returnedRes.json()) as NeedRequestDossier;
+    expect(returned.trackingCode).toBe('DOM-PRV-1405-D01-000001');
+
+    await loginAs('ROLE_APPLICANT_UNIT');
+    const resubmitRes = await fetch('/api/v1/need-requests/d-101/resubmit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...finalSubmitBody,
+        title: `${returned.title} — اصلاح`,
+        lockVersion: returned.lockVersion,
+      }),
+    });
+    expect(resubmitRes.status).toBe(200);
+    const resubmitted = (await resubmitRes.json()) as NeedRequestDossier;
+    expect(resubmitted.trackingCode).toBe('DOM-PRV-1405-D01-000001');
+    expect(resubmitted.purchaseType).toBe('FOREIGN');
+  });
+
+  it('shows million rial, thousand USD, and the rate only when both totals exist', () => {
+    expect(buildCostEstimateView(5_000_000, 0)).toMatchObject({
+      millionRial: 5,
+      thousandUsd: null,
+      fxRateRialPerUsd: null,
+    });
+    expect(buildCostEstimateView(0, 2_500)).toMatchObject({
+      millionRial: null,
+      thousandUsd: 2.5,
+      fxRateRialPerUsd: null,
+    });
+    expect(buildCostEstimateView(2_000_000, 2_000)).toMatchObject({
+      millionRial: 2,
+      thousandUsd: 2,
+      fxRateRialPerUsd: 1_000,
+    });
+
+    const { rerender } = renderWithProviders(
+      <CostEstimateFigures totalRial={2_000_000} totalUsd={2_000} isFa />,
+      { locale: 'fa' },
+    );
+    expect(screen.getByText(/میلیون ریال/)).toBeInTheDocument();
+    expect(screen.getByText(/هزار دلار/)).toBeInTheDocument();
+    expect(screen.getByText(/نرخ تسعیر \(ریال\/دلار\)/)).toBeInTheDocument();
+
+    rerender(<CostEstimateFigures totalRial={5_000_000} totalUsd={0} isFa />);
+    expect(screen.getByText(/میلیون ریال/)).toBeInTheDocument();
+    expect(screen.queryByText(/هزار دلار/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/نرخ تسعیر/)).not.toBeInTheDocument();
+
+    rerender(<CostEstimateFigures totalRial={0} totalUsd={2_500} isFa />);
+    expect(screen.queryByText(/میلیون ریال/)).not.toBeInTheDocument();
+    expect(screen.getByText(/هزار دلار/)).toBeInTheDocument();
+    expect(screen.queryByText(/نرخ تسعیر/)).not.toBeInTheDocument();
   });
 });

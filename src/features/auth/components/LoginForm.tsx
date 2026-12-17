@@ -117,6 +117,10 @@ export function LoginForm({ onSuccess, pendingCountsByUserId }: LoginFormProps) 
                 fg: '#0b1220',
               };
               const displayCount = formatPendingCount(pendingCount, isFa);
+              const position = user.rankAndTitle.trim();
+              const caption = position
+                ? `${user.roleLabel} · ${user.organizationUnit} · ${position}`
+                : `${user.roleLabel} · ${user.organizationUnit}`;
 
               return {
                 value: user.userId,
@@ -130,7 +134,7 @@ export function LoginForm({ onSuccess, pendingCountsByUserId }: LoginFormProps) 
                       {avatar.char}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium">
-                      {user.roleLabel} · {user.fullName}
+                      {caption} · {user.fullName}
                     </span>
                     <span className="rounded-full bg-[#e2be62]/25 px-1.5 text-[10.5px] font-semibold text-[#9a6b12]">
                       {displayCount}

@@ -1,8 +1,7 @@
 import { EditOutlined, EyeOutlined, PrinterOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import {
-  formatRial,
-  formatUsdAmount,
+  CostEstimateFigures,
   getCartableActionLabelKey,
   getStageMeta,
   isTerminalStage,
@@ -23,6 +22,9 @@ export interface CartablePreviewPanelProps {
 }
 
 function getStatusPill(dossier: NeedRequestDossier, isFa: boolean): { cls: string; label: string } {
+  if (dossier.status === 'DRAFT') {
+    return { cls: 'sokan-pill--muted', label: isFa ? 'پیش‌نویس' : 'Draft' };
+  }
   if (dossier.status === 'REJECTED') {
     return { cls: 'sokan-pill--bad', label: isFa ? 'عدم تأیید' : 'Rejected' };
   }
@@ -67,7 +69,6 @@ export function CartablePreviewPanel({
 
   const stageMeta = getStageMeta(dossier.currentStage);
   const pill = getStatusPill(dossier, isFa);
-  const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
   const costUsd = sumItemsCostUsd(dossier.items);
   const stageNumDisplay = isFa
     ? toFaDigits(Math.min(stageMeta.num, 9))
@@ -117,25 +118,12 @@ export function CartablePreviewPanel({
         <div>
           <small className="block text-[12px] text-text-muted">{t('cartable.factEstimate')}</small>
           <b className="text-[13.5px] font-medium tabular-nums text-text-primary">
-            {dossier.estimatedCostRial > 0 ? (
-              <>
-                {isFa ? formatRial(millionRial) : millionRial.toLocaleString('en-US')}{' '}
-                <span className="text-[11.5px] font-normal text-text-muted">
-                  {t('cartable.millionRialShort')}
-                </span>
-              </>
-            ) : (
-              t('cartable.unspecified')
-            )}
+            <CostEstimateFigures
+              totalRial={dossier.estimatedCostRial}
+              totalUsd={costUsd}
+              isFa={isFa}
+            />
           </b>
-          {costUsd > 0 ? (
-            <div className="mt-0.5 text-[12.5px] font-medium tabular-nums text-text-secondary">
-              {formatUsdAmount(costUsd, isFa)}{' '}
-              <span className="text-[11px] font-normal text-text-muted">
-                {t('cartable.usdShort')}
-              </span>
-            </div>
-          ) : null}
         </div>
         <div>
           <small className="block text-[12px] text-text-muted">{t('cartable.factDeadline')}</small>

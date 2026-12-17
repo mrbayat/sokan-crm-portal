@@ -13,8 +13,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import {
-  formatRial,
-  formatUsdAmount,
+  buildCostEstimateView,
+  formatScaledAmount,
   getStageMeta,
   isTerminalStage,
   needRequestsListQueryOptions,
@@ -27,6 +27,9 @@ import {
 import { formatCalendarDate, type AppLocale } from '@/shared/utils/date';
 
 function getStatusPill(dossier: NeedRequestDossier, isFa: boolean): { cls: string; label: string } {
+  if (dossier.status === 'DRAFT') {
+    return { cls: 'sokan-pill--muted', label: isFa ? 'پیش‌نویس' : 'Draft' };
+  }
   if (dossier.status === 'REJECTED') {
     return { cls: 'sokan-pill--bad', label: isFa ? 'عدم تأیید' : 'Rejected' };
   }
@@ -68,6 +71,7 @@ export function NeedRequestsDatabasePage() {
     () => allRows.reduce((sum, r) => sum + sumItemsCostUsd(r.items), 0),
     [allRows],
   );
+  const totalEstimate = buildCostEstimateView(totalCostRial, totalCostUsd);
   const attentionCount = useMemo(
     () => allRows.filter((r) => r.status === 'RETURNED' || r.reviewDeadline.isOverdue).length,
     [allRows],
@@ -85,7 +89,6 @@ export function NeedRequestsDatabasePage() {
   }, [allRows, search]);
 
   const fmtNum = (n: number | string) => (isFa ? toFaDigits(n) : String(n));
-  const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
 
   const locale: AppLocale = isFa ? 'fa' : 'en';
 
@@ -169,17 +172,24 @@ export function NeedRequestsDatabasePage() {
             <span>{t('database.kpiTotalValue')}</span>
           </div>
           <div className="mt-2 text-[32px] leading-[1.2] font-bold tabular-nums text-text-primary">
-            {fmtMoney(Math.round(totalCostRial / 1_000_000))}{' '}
+            {totalEstimate.millionRial !== null
+              ? formatScaledAmount(totalEstimate.millionRial, isFa)
+              : '—'}{' '}
             <small className="text-[13px] font-normal text-text-muted">
-              {t('cartable.millionRialShort')}
+              {t('cost.millionRial')}
             </small>
           </div>
-          {totalCostUsd > 0 ? (
+          {totalEstimate.thousandUsd !== null ? (
             <div className="mt-1 text-[14px] font-semibold tabular-nums text-text-secondary">
-              {formatUsdAmount(totalCostUsd, isFa)}{' '}
+              {formatScaledAmount(totalEstimate.thousandUsd, isFa)}{' '}
               <small className="text-[12px] font-normal text-text-muted">
-                {t('cartable.usdShort')}
+                {t('cost.thousandUsd')}
               </small>
+            </div>
+          ) : null}
+          {totalEstimate.fxRateRialPerUsd !== null ? (
+            <div className="mt-1 text-[12.5px] font-medium tabular-nums text-text-secondary">
+              {formatScaledAmount(totalEstimate.fxRateRialPerUsd, isFa)} {t('cost.fxRate')}
             </div>
           ) : null}
           <div className="mt-1 line-clamp-1 text-[12px] text-text-muted">
@@ -244,6 +254,7 @@ export function NeedRequestsDatabasePage() {
                   filtered.map((row) => {
                     const pill = getStatusPill(row, isFa);
                     const costUsd = sumItemsCostUsd(row.items);
+                    const rowEstimate = buildCostEstimateView(row.estimatedCostRial, costUsd);
                     return (
                       <tr key={row.id}>
                         <td>
@@ -280,12 +291,24 @@ export function NeedRequestsDatabasePage() {
                           {getStageMeta(row.currentStage).short}
                         </td>
                         <td className="whitespace-nowrap font-semibold tabular-nums text-text-primary">
-                          {row.estimatedCostRial > 0
-                            ? fmtMoney(Math.round(row.estimatedCostRial / 1_000_000))
-                            : '—'}
+                          {rowEstimate.millionRial !== null ? (
+                            <div>
+                              <div>{formatScaledAmount(rowEstimate.millionRial, isFa)}</div>
+                              {rowEstimate.fxRateRialPerUsd !== null ? (
+                                <div className="text-[11px] font-normal text-text-muted">
+                                  {formatScaledAmount(rowEstimate.fxRateRialPerUsd, isFa)}{' '}
+                                  {t('cost.fxRate')}
+                                </div>
+                              ) : null}
+                            </div>
+                          ) : (
+                            '—'
+                          )}
                         </td>
                         <td className="whitespace-nowrap font-semibold tabular-nums text-text-primary">
-                          {costUsd > 0 ? formatUsdAmount(costUsd, isFa) : '—'}
+                          {rowEstimate.thousandUsd !== null
+                            ? formatScaledAmount(rowEstimate.thousandUsd, isFa)
+                            : '—'}
                         </td>
                         <td>
                           <span className={`sokan-pill ${pill.cls}`}>{pill.label}</span>
@@ -293,7 +316,13 @@ export function NeedRequestsDatabasePage() {
                         <td className="text-end">
                           <button
                             type="button"
-                            onClick={() => void navigate(`/need-requests/${row.id}`)}
+                            onClick={() =>
+                              void navigate(
+                                row.status === 'DRAFT'
+                                  ? `/need-requests/new?draft=${row.id}`
+                                  : `/need-requests/${row.id}`,
+                              )
+                            }
                             className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-transparent px-3 text-[12.5px] font-medium text-accent transition-colors hover:bg-accent-soft"
                           >
                             <EyeOutlined aria-hidden />

@@ -22,9 +22,10 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { sessionQueryOptions } from '@/features/auth';
 import {
+  buildCostEstimateView,
   canUserActOnDossier,
-  formatRial,
-  formatUsdAmount,
+  CostEstimateFigures,
+  formatScaledAmount,
   getCartableActionLabelKey,
   getStageMeta,
   hasReachedUserCartable,
@@ -81,6 +82,9 @@ function getListStatusPill(
   dossier: NeedRequestDossier,
   isFa: boolean,
 ): { cls: string; label: string } {
+  if (dossier.status === 'DRAFT') {
+    return { cls: 'sokan-pill--muted', label: isFa ? 'پیش‌نویس' : 'Draft' };
+  }
   if (dossier.status === 'REJECTED') {
     return { cls: 'sokan-pill--bad', label: isFa ? 'عدم تأیید' : 'Rejected' };
   }
@@ -169,7 +173,11 @@ export function CartablePage() {
     () => relatedList.reduce((sum, d) => sum + d.estimatedCostRial, 0),
     [relatedList],
   );
-  const totalMillionRial = Math.round(totalCostRial / 1_000_000);
+  const totalCostUsd = useMemo(
+    () => relatedList.reduce((sum, dossier) => sum + sumItemsCostUsd(dossier.items), 0),
+    [relatedList],
+  );
+  const totalEstimate = buildCostEstimateView(totalCostRial, totalCostUsd);
   const activeStageCount = useMemo(
     () => new Set(relatedList.map((d) => d.currentStage)).size,
     [relatedList],
@@ -234,7 +242,6 @@ export function CartablePage() {
     : `${TODAY_JALALI.y}/${String(TODAY_JALALI.m).padStart(2, '0')}/${String(TODAY_JALALI.d).padStart(2, '0')}`;
 
   const fmtNum = (n: number) => (isFa ? toFaDigits(n) : String(n));
-  const fmtMoney = (n: number) => (isFa ? formatRial(n) : n.toLocaleString('en-US'));
   const rejectedCountText = rejectedRelatedCount > 0 ? fmtNum(rejectedRelatedCount) : null;
 
   const filterOptions: { key: CartableFilter; label: string }[] = useMemo(() => {
@@ -265,6 +272,10 @@ export function CartablePage() {
   const handleOpenDesk = (id: string) => {
     const dossier = dossiers.find((item) => item.id === id);
     if (dossier) selectDossier(dossier);
+    if (dossier?.status === 'DRAFT') {
+      void navigate(`/need-requests/new?draft=${id}`);
+      return;
+    }
     void navigate(`/need-requests/${id}`);
   };
 
@@ -447,10 +458,26 @@ export function CartablePage() {
             <span>{t('cartable.totalValueInFlow')}</span>
           </div>
           <div className="mt-1.5 text-[24px] leading-[1.2] font-bold tabular-nums text-text-primary">
-            {fmtMoney(totalMillionRial)}{' '}
-            <small className="text-[13.5px] font-normal text-text-muted">
-              {t('cartable.millionRialShort')}
-            </small>
+            {totalEstimate.millionRial !== null ? (
+              <>
+                {formatScaledAmount(totalEstimate.millionRial, isFa)}{' '}
+                <small className="text-[13.5px] font-normal text-text-muted">
+                  {t('cost.millionRial')}
+                </small>
+              </>
+            ) : (
+              t('cartable.unspecified')
+            )}
+            {totalEstimate.thousandUsd !== null ? (
+              <div className="mt-1 text-[14px] font-semibold text-text-secondary">
+                {formatScaledAmount(totalEstimate.thousandUsd, isFa)} {t('cost.thousandUsd')}
+              </div>
+            ) : null}
+            {totalEstimate.fxRateRialPerUsd !== null ? (
+              <div className="mt-1 text-[12px] font-medium text-text-muted">
+                {formatScaledAmount(totalEstimate.fxRateRialPerUsd, isFa)} {t('cost.fxRate')}
+              </div>
+            ) : null}
           </div>
           <div className="mt-1.5 line-clamp-2 text-[12px] text-text-muted">
             {rialToPersianWords(totalCostRial)}
@@ -514,7 +541,6 @@ export function CartablePage() {
                 const stageMeta = getStageMeta(dossier.currentStage);
                 const statusPill = getListStatusPill(dossier, isFa);
                 const canAct = canUserActOnDossier(dossier, user).allowed;
-                const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
                 const costUsd = sumItemsCostUsd(dossier.items);
                 const stageNumDisplay = isFa
                   ? toFaDigits(Math.min(stageMeta.num, 9))
@@ -624,17 +650,13 @@ export function CartablePage() {
                         {stageNumDisplay}. {stageMeta.title}
                       </span>
                       <StageProgressSegments dossier={dossier} />
-                      <span className="flex flex-col items-end gap-0.5 text-[12px] tabular-nums text-text-muted">
-                        <span>
-                          {dossier.estimatedCostRial > 0
-                            ? `${fmtMoney(millionRial)} ${t('cartable.millionRialShort')}`
-                            : t('cartable.unspecified')}
-                        </span>
-                        {costUsd > 0 ? (
-                          <span>
-                            {formatUsdAmount(costUsd, isFa)} {t('cartable.usdShort')}
-                          </span>
-                        ) : null}
+                      <span className="text-[12px] tabular-nums text-text-muted">
+                        <CostEstimateFigures
+                          totalRial={dossier.estimatedCostRial}
+                          totalUsd={costUsd}
+                          isFa={isFa}
+                          className="inline-flex flex-col items-end gap-0.5"
+                        />
                       </span>
                       {canAct ? (
                         <button

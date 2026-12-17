@@ -8,6 +8,8 @@ import {
   savePersistedMockDossiers,
 } from '@/features/need-requests/data/mockNeedRequests';
 import {
+  cancelNeedRequestInputSchema,
+  cancelRequestDecisionSchema,
   createNeedRequestSchema,
   resubmitNeedRequestInputSchema,
   stageDecisionInputSchema,
@@ -21,6 +23,16 @@ import {
   type ActionablePhase1StageCode,
   type Stage2Input,
 } from '@/features/need-requests/schemas/stageWorkflowSchemas';
+import {
+  applyCancel,
+  applyCancelDecision,
+  buildDraftDossier,
+  mergeDraftInput,
+  planCancel,
+  planCancelDecision,
+  submitDraftDossier,
+  type LifecycleActor,
+} from '@/features/need-requests/services/needRequestLifecycle';
 import { StageQuestionsService } from '@/features/need-requests/services/stageQuestionsService';
 import {
   buildTrackingCode,
@@ -77,6 +89,24 @@ function unitFromProfile(actor: MockSokanUser): string | null {
   const unit = actor.organizationUnit.trim();
   return unit.length > 0 ? unit : null;
 }
+
+function problem(status: number, title: string, detail: string) {
+  return HttpResponse.json({ title, status, detail }, { status });
+}
+
+function toLifecycleActor(actor: MockSokanUser): LifecycleActor {
+  return {
+    userId: actor.userId,
+    fullName: actor.fullName,
+    rankAndTitle: actor.rankAndTitle,
+    roleCode: actor.roleCode,
+    roleLabel: actor.roleLabel,
+    signatureImageUrl: actor.signatureImageUrl,
+    organizationUnit: actor.organizationUnit,
+  };
+}
+
+const DRAFT_SIGNED_AT = '۱۴۰۵/۰۹/۲۶ — ۱۲:۰۰';
 
 function sanitizeUser(u: MockSokanUser) {
   return {
@@ -261,6 +291,146 @@ export const handlers = [
     return HttpResponse.json(created, { status: 201 });
   }),
 
+  http.post('/api/v1/need-requests/draft', async ({ request }) => {
+    const actor = getCurrentMockUser();
+    if (!actor) {
+      return problem(401, 'Unauthorized', 'احراز هویت الزامی است.');
+    }
+    const raw = await request.json().catch(() => ({}));
+    const merged = mergeDraftInput(null, raw);
+    if (!merged.ok) {
+      return problem(422, 'Validation Failed', 'پیش‌نویس نامعتبر است.');
+    }
+    const seq = nextRecordSeq;
+    const built = buildDraftDossier({
+      existing: null,
+      input: merged.input,
+      actor: toLifecycleActor(actor),
+      seqNumber: seq,
+      nowIso: new Date().toISOString(),
+    });
+    if (!built.ok) {
+      return problem(built.status, built.status === 403 ? 'Forbidden' : 'Conflict', built.detail);
+    }
+    nextRecordSeq += 1;
+    setMockDossiers([built.dossier, ...mockDossiers]);
+    return HttpResponse.json(built.dossier, { status: 201 });
+  }),
+
+  http.patch('/api/v1/need-requests/:id/draft', async ({ params, request }) => {
+    const actor = getCurrentMockUser();
+    if (!actor) {
+      return problem(401, 'Unauthorized', 'احراز هویت الزامی است.');
+    }
+    const idx = mockDossiers.findIndex((dossier) => dossier.id === params.id);
+    if (idx === -1) {
+      return problem(404, 'Not Found', 'پرونده مورد نظر یافت نشد.');
+    }
+    const current = mockDossiers[idx]!;
+    const raw = await request.json().catch(() => ({}));
+    const merged = mergeDraftInput(current.draftPayload, raw);
+    if (!merged.ok) {
+      return problem(422, 'Validation Failed', 'پیش‌نویس نامعتبر است.');
+    }
+    const built = buildDraftDossier({
+      existing: current,
+      input: merged.input,
+      actor: toLifecycleActor(actor),
+      seqNumber: current.recordSeq,
+      nowIso: new Date().toISOString(),
+    });
+    if (!built.ok) {
+      return problem(built.status, built.status === 403 ? 'Forbidden' : 'Conflict', built.detail);
+    }
+    setMockDossiers(
+      mockDossiers.map((dossier, index) => (index === idx ? built.dossier : dossier)),
+    );
+    return HttpResponse.json(built.dossier);
+  }),
+
+  http.post('/api/v1/need-requests/:id/submit', async ({ params, request }) => {
+    const actor = getCurrentMockUser();
+    if (!actor) {
+      return problem(401, 'Unauthorized', 'احراز هویت الزامی است.');
+    }
+    const idx = mockDossiers.findIndex((dossier) => dossier.id === params.id);
+    if (idx === -1) {
+      return problem(404, 'Not Found', 'پرونده مورد نظر یافت نشد.');
+    }
+    const raw = await request.json().catch(() => null);
+    const parsed = createNeedRequestSchema.safeParse(raw);
+    if (!parsed.success) {
+      return problem(422, 'Validation Failed', 'اطلاعات فرم نامعتبر است.');
+    }
+    const submitted = submitDraftDossier({
+      existing: mockDossiers[idx]!,
+      input: parsed.data,
+      actor: toLifecycleActor(actor),
+      nowIso: new Date().toISOString(),
+      signedAtLabel: DRAFT_SIGNED_AT,
+    });
+    if (!submitted.ok) {
+      return problem(
+        submitted.status,
+        submitted.status === 403 ? 'Forbidden' : 'Conflict',
+        submitted.detail,
+      );
+    }
+    setMockDossiers(
+      mockDossiers.map((dossier, index) => (index === idx ? submitted.dossier : dossier)),
+    );
+    return HttpResponse.json(submitted.dossier);
+  }),
+
+  http.post('/api/v1/need-requests/:id/cancel', async ({ params, request }) => {
+    const actor = getCurrentMockUser();
+    if (!actor) {
+      return problem(401, 'Unauthorized', 'احراز هویت الزامی است.');
+    }
+    const idx = mockDossiers.findIndex((dossier) => dossier.id === params.id);
+    if (idx === -1) {
+      return problem(404, 'Not Found', 'پرونده مورد نظر یافت نشد.');
+    }
+    const raw = await request.json().catch(() => null);
+    const parsed = cancelNeedRequestInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return problem(422, 'Validation Failed', 'علت لغو نامعتبر است.');
+    }
+    const current = mockDossiers[idx]!;
+    const plan = planCancel(current, actor.userId, parsed.data.reason);
+    if ('ok' in plan) {
+      return problem(plan.status, plan.status === 403 ? 'Forbidden' : 'Conflict', plan.detail);
+    }
+    const nowIso = new Date().toISOString();
+    const updated = applyCancel(current, plan, toLifecycleActor(actor), nowIso);
+    setMockDossiers(mockDossiers.map((dossier, index) => (index === idx ? updated : dossier)));
+    return HttpResponse.json(updated);
+  }),
+
+  http.post('/api/v1/need-requests/:id/cancel-decision', async ({ params, request }) => {
+    const actor = getCurrentMockUser();
+    if (!actor) {
+      return problem(401, 'Unauthorized', 'احراز هویت الزامی است.');
+    }
+    const idx = mockDossiers.findIndex((dossier) => dossier.id === params.id);
+    if (idx === -1) {
+      return problem(404, 'Not Found', 'پرونده مورد نظر یافت نشد.');
+    }
+    const raw = await request.json().catch(() => null);
+    const parsed = cancelRequestDecisionSchema.safeParse(raw);
+    if (!parsed.success) {
+      return problem(422, 'Validation Failed', 'تصمیم لغو نامعتبر است.');
+    }
+    const current = mockDossiers[idx]!;
+    const plan = planCancelDecision(current, actor.roleCode, parsed.data.decision);
+    if ('ok' in plan) {
+      return problem(plan.status, plan.status === 403 ? 'Forbidden' : 'Conflict', plan.detail);
+    }
+    const updated = applyCancelDecision(current, plan.kind, new Date().toISOString());
+    setMockDossiers(mockDossiers.map((dossier, index) => (index === idx ? updated : dossier)));
+    return HttpResponse.json(updated);
+  }),
+
   http.post('/api/v1/need-requests/:id/stages/:stageSlug', async ({ params, request }) => {
     const actor = getCurrentMockUser();
     if (!actor) {
@@ -304,6 +474,16 @@ export const handlers = [
     }
 
     const current = mockDossiers[idx]!;
+    if (stageMeta.isRequesterAction && current.createdByUserId !== actor.userId) {
+      return HttpResponse.json(
+        {
+          title: 'Forbidden',
+          status: 403,
+          detail: 'تنها مالک پرونده می‌تواند در این مرحله اقدام کند.',
+        },
+        { status: 403 },
+      );
+    }
     if (
       current.currentStage !== stageCode ||
       current.status === 'REJECTED' ||
@@ -537,6 +717,16 @@ export const handlers = [
     }
 
     const current = mockDossiers[idx]!;
+    if (current.createdByUserId !== actor.userId) {
+      return HttpResponse.json(
+        {
+          title: 'Forbidden',
+          status: 403,
+          detail: 'تنها مالک پرونده می‌تواند ارسال مجدد کند.',
+        },
+        { status: 403 },
+      );
+    }
     if (current.currentStage !== 'NEED_REGISTRATION' || current.status !== 'RETURNED') {
       return HttpResponse.json(
         {
@@ -596,6 +786,7 @@ export const handlers = [
 
     const updated: NeedRequestDossier = {
       ...current,
+      trackingCode: current.trackingCode,
       lockVersion: current.lockVersion + 1,
       title: input.title,
       applicantUnitId,

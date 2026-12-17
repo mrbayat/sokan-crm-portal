@@ -15,47 +15,69 @@ import {
   SafetyCertificateOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Form, Input, Select, Tag, Typography, Upload } from 'antd';
-import { useEffect, useMemo, useState } from 'react';
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  Tag,
+  Typography,
+  Upload,
+} from 'antd';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { sessionQueryOptions } from '@/features/auth';
 import { JalaliDatePicker } from '@/shared/components/JalaliDatePicker';
 import { NumericInput } from '@/shared/components/NumericInput';
 import { dayjs } from '@/shared/utils/date';
+import { isHttpError } from '@/shared/api/problemDetails';
 import {
   needRequestDetailQueryOptions,
   needRequestLookupsQueryOptions,
   needRequestsListQueryOptions,
   useCreateNeedRequestMutation,
   useResubmitNeedRequestMutation,
+  useSaveNeedRequestDraftMutation,
+  useSubmitDraftNeedRequestMutation,
 } from '../api/needRequestApi';
 import { SignatureModal } from '../components/SignatureModal';
 import { DEFAULT_REQUEST_DOMAIN_ID } from '../data/requestDomains';
 import {
   coerceSupplierTypeForPurchase,
   createNeedRequestSchema,
+  itemQuantityError,
+  saveNeedRequestDraftSchema,
   type ApprovalAuthorityLevel,
   type CreateNeedRequestInput,
   type DomesticSupplierType,
+  type ItemUnit,
   type NeedDocumentType,
   type NeedRequestAttachment,
-  type NeedRequestItem,
+  type NeedRequestDossier,
   type PurchaseType,
+  type SaveNeedRequestDraftInput,
 } from '../schemas/needRequestSchemas';
 import {
   APPROVAL_AUTHORITY_LEVEL_LABELS,
   APPROVAL_AUTHORITY_LEVEL_OPTIONS,
-  buildTrackingCode,
+  buildCostEstimateView,
+  coerceQuantityForUnit,
   computeItemsHybridCost,
   DISCOVERY_CHANNEL_OPTIONS,
   DOCUMENT_TYPE_OPTIONS,
   formatFileSize,
-  formatRial,
+  formatScaledAmount,
   getJalaliIntervalInfo,
   getStageMeta,
   ITEM_UNIT_OPTIONS,
   parseJalaliDateString,
+  previewTrackingCode,
+  quantityFieldConstraints,
   rialToPersianWords,
   supplierTypeOptionsForPurchase,
   toFaDigits,
@@ -63,6 +85,18 @@ import {
 
 interface AttachmentDraft extends NeedRequestAttachment {
   fileObj?: File | undefined;
+}
+
+interface WizardItemDraft {
+  id?: string | undefined;
+  name?: string | undefined;
+  model?: string | null | undefined;
+  partNumber?: string | null | undefined;
+  quantity?: number | null | undefined;
+  unit?: ItemUnit | undefined;
+  unitPriceRial?: number | null | undefined;
+  unitPriceUsd?: number | null | undefined;
+  specifications?: string | null | undefined;
 }
 
 interface WizardFormValues {
@@ -78,8 +112,43 @@ interface WizardFormValues {
   initialDescription: string;
   discoveryNotes?: string | undefined;
   necessity: string;
-  items: NeedRequestItem[];
+  items: WizardItemDraft[];
   approvalAuthorityLevel?: ApprovalAuthorityLevel | undefined;
+}
+
+function blankItem(): WizardItemDraft {
+  return {
+    name: '',
+    model: '',
+    partNumber: '',
+    quantity: 1,
+    unit: 'DEVICE',
+    unitPriceRial: undefined,
+    unitPriceUsd: undefined,
+  };
+}
+
+function splitLocations(value: string | null | undefined): string[] {
+  return (value ?? '')
+    .split('،')
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function wizardItemsFromDossier(dossier: NeedRequestDossier): WizardItemDraft[] {
+  const source = dossier.draftPayload?.items?.length ? dossier.draftPayload.items : dossier.items;
+  if (source.length === 0) return [blankItem()];
+  return source.map((item) => ({
+    ...(item.id ? { id: item.id } : {}),
+    name: item.name ?? '',
+    model: item.model ?? '',
+    partNumber: item.partNumber ?? '',
+    quantity: item.quantity ?? 1,
+    unit: item.unit ?? 'DEVICE',
+    unitPriceRial: item.unitPriceRial ?? undefined,
+    unitPriceUsd: item.unitPriceUsd ?? undefined,
+    specifications: item.specifications ?? null,
+  }));
 }
 
 function jalaliYmdToIso(ymd: string): string | null {
@@ -106,6 +175,7 @@ export function CreateNeedRequestPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const resubmitId = searchParams.get('resubmit') ?? '';
+  const draftId = searchParams.get('draft') ?? '';
   const [form] = Form.useForm<WizardFormValues>();
 
   const [step, setStep] = useState(0);
@@ -119,8 +189,11 @@ export function CreateNeedRequestPage() {
   const lookupsQuery = useQuery(needRequestLookupsQueryOptions);
   const listQuery = useQuery(needRequestsListQueryOptions);
   const resubmitQuery = useQuery(needRequestDetailQueryOptions(resubmitId));
+  const draftQuery = useQuery(needRequestDetailQueryOptions(draftId));
   const createMutation = useCreateNeedRequestMutation();
   const resubmitMutation = useResubmitNeedRequestMutation(resubmitId);
+  const draftMutation = useSaveNeedRequestDraftMutation();
+  const submitDraftMutation = useSubmitDraftNeedRequestMutation(draftId);
 
   const returnedDossier =
     resubmitId &&
@@ -128,77 +201,102 @@ export function CreateNeedRequestPage() {
     resubmitQuery.data.currentStage === 'NEED_REGISTRATION'
       ? resubmitQuery.data
       : null;
-  const returnedSourceId = returnedDossier?.id ?? null;
-  if (returnedSourceId !== attachmentsSourceId) {
-    setAttachmentsSourceId(returnedSourceId);
+  const draftDossier =
+    draftId &&
+    draftQuery.data?.status === 'DRAFT' &&
+    draftQuery.data.createdByUserId === user?.userId
+      ? draftQuery.data
+      : null;
+  const editingDossier = returnedDossier ?? draftDossier;
+  const editingSourceId = editingDossier?.id ?? null;
+  if (editingSourceId !== attachmentsSourceId) {
+    setAttachmentsSourceId(editingSourceId);
+    const sourceAttachments = !editingDossier
+      ? []
+      : editingDossier.draftPayload
+        ? editingDossier.draftPayload.attachments
+        : editingDossier.attachments;
     setAttachments(
-      returnedDossier
-        ? returnedDossier.attachments.map((att) => ({
-            ...att,
-            stageCode: 'NEED_REGISTRATION' as const,
-          }))
-        : [],
+      sourceAttachments.map((att) => ({
+        ...att,
+        stageCode: 'NEED_REGISTRATION' as const,
+      })),
     );
   }
 
-  const lockedApplicantUnit = profileUnit || returnedDossier?.applicantUnitId || '';
+  const lockedApplicantUnit =
+    profileUnit || returnedDossier?.applicantUnitId || draftDossier?.applicantUnitId || '';
 
   const formInitialValues = useMemo((): WizardFormValues => {
-    if (!returnedDossier) {
+    if (returnedDossier) {
       return {
-        title: '',
+        title: returnedDossier.title,
         applicantUnitId: lockedApplicantUnit,
-        requestDomainId: DEFAULT_REQUEST_DOMAIN_ID,
-        urgency: 'URGENT',
-        purchaseType: 'DOMESTIC',
-        domesticSupplierType: 'INDUSTRY',
-        discoveryChannel: 'KNOWLEDGE_BASED',
-        requiredDate: '1406-03-01',
-        targetUtilizationLocation: [],
-        initialDescription: '',
-        discoveryNotes: undefined,
-        necessity: '',
-        approvalAuthorityLevel: undefined,
-        items: [
-          {
-            name: '',
-            model: '',
-            partNumber: '',
-            quantity: 1,
-            unit: 'DEVICE',
-            unitPriceRial: undefined,
-            unitPriceUsd: undefined,
-          },
-        ],
+        requestDomainId: returnedDossier.requestDomainId,
+        urgency: returnedDossier.urgency,
+        purchaseType: returnedDossier.purchaseType,
+        domesticSupplierType: coerceSupplierTypeForPurchase(
+          returnedDossier.purchaseType,
+          returnedDossier.domesticSupplierType,
+        ),
+        discoveryChannel: returnedDossier.discoveryChannel,
+        requiredDate: returnedDossier.requiredDate,
+        targetUtilizationLocation: splitLocations(returnedDossier.targetUtilizationLocation),
+        initialDescription: returnedDossier.initialDescription,
+        discoveryNotes: returnedDossier.discoveryNotes ?? undefined,
+        necessity: returnedDossier.necessity,
+        approvalAuthorityLevel: returnedDossier.approvalAuthorityLevel ?? undefined,
+        items: wizardItemsFromDossier(returnedDossier),
+      };
+    }
+    if (draftDossier) {
+      const payload = draftDossier.draftPayload;
+      const purchaseType = payload?.purchaseType ?? 'DOMESTIC';
+      return {
+        title: payload?.title ?? '',
+        applicantUnitId: lockedApplicantUnit,
+        requestDomainId: payload?.requestDomainId || DEFAULT_REQUEST_DOMAIN_ID,
+        urgency: payload?.urgency ?? 'URGENT',
+        purchaseType,
+        domesticSupplierType: coerceSupplierTypeForPurchase(
+          purchaseType,
+          payload?.domesticSupplierType,
+        ),
+        discoveryChannel: payload?.discoveryChannel ?? 'KNOWLEDGE_BASED',
+        requiredDate: payload?.requiredDate || '1406-03-01',
+        targetUtilizationLocation: splitLocations(payload?.targetUtilizationLocation),
+        initialDescription: payload?.initialDescription ?? '',
+        discoveryNotes: payload?.discoveryNotes ?? undefined,
+        necessity: payload?.necessity ?? '',
+        approvalAuthorityLevel: payload?.approvalAuthorityLevel ?? undefined,
+        items: wizardItemsFromDossier(draftDossier),
       };
     }
     return {
-      title: returnedDossier.title,
+      title: '',
       applicantUnitId: lockedApplicantUnit,
-      requestDomainId: returnedDossier.requestDomainId,
-      urgency: returnedDossier.urgency,
-      purchaseType: returnedDossier.purchaseType,
-      domesticSupplierType: coerceSupplierTypeForPurchase(
-        returnedDossier.purchaseType,
-        returnedDossier.domesticSupplierType,
-      ),
-      discoveryChannel: returnedDossier.discoveryChannel,
-      requiredDate: returnedDossier.requiredDate,
-      targetUtilizationLocation: returnedDossier.targetUtilizationLocation
-        .split('،')
-        .map((part) => part.trim())
-        .filter(Boolean),
-      initialDescription: returnedDossier.initialDescription,
-      discoveryNotes: returnedDossier.discoveryNotes ?? undefined,
-      necessity: returnedDossier.necessity,
-      approvalAuthorityLevel: returnedDossier.approvalAuthorityLevel ?? undefined,
-      items: returnedDossier.items.map((item) => ({
-        ...item,
-        unitPriceRial: item.unitPriceRial ?? undefined,
-        unitPriceUsd: item.unitPriceUsd ?? undefined,
-      })),
+      requestDomainId: DEFAULT_REQUEST_DOMAIN_ID,
+      urgency: 'URGENT',
+      purchaseType: 'DOMESTIC',
+      domesticSupplierType: 'INDUSTRY',
+      discoveryChannel: 'KNOWLEDGE_BASED',
+      requiredDate: '1406-03-01',
+      targetUtilizationLocation: [],
+      initialDescription: '',
+      discoveryNotes: undefined,
+      necessity: '',
+      approvalAuthorityLevel: undefined,
+      items: [blankItem()],
     };
-  }, [lockedApplicantUnit, returnedDossier]);
+  }, [draftDossier, lockedApplicantUnit, returnedDossier]);
+
+  const hydratedDossierId = useRef<string | null>(null);
+  useEffect(() => {
+    const dossierId = returnedDossier?.id ?? draftDossier?.id;
+    if (!dossierId || hydratedDossierId.current === dossierId) return;
+    form.setFieldsValue(formInitialValues);
+    hydratedDossierId.current = dossierId;
+  }, [draftDossier?.id, form, formInitialValues, returnedDossier?.id]);
 
   useEffect(() => {
     if (!lockedApplicantUnit) return;
@@ -227,7 +325,9 @@ export function CreateNeedRequestPage() {
 
   const purchaseTypeWatch: PurchaseType = watchedValues?.purchaseType ?? 'DOMESTIC';
   const nextSeq = (listQuery.data?.length ?? 5) + 1;
-  const previewTrackingCode = buildTrackingCode({
+  const estimateView = buildCostEstimateView(costInfo.totalCostRial, totalCostUsd);
+  const trackingPreview = previewTrackingCode({
+    persistedCode: returnedDossier?.trackingCode ?? draftDossier?.trackingCode,
     purchaseType: purchaseTypeWatch,
     domesticSupplierType: coerceSupplierTypeForPurchase(
       purchaseTypeWatch,
@@ -307,8 +407,80 @@ export function CreateNeedRequestPage() {
     setStep((s) => Math.min(3, s + 1));
   };
 
+  const readDraftBody = (): SaveNeedRequestDraftInput => {
+    const draftValues = form.getFieldsValue(true) as WizardFormValues;
+    const joinedLocation = Array.isArray(draftValues.targetUtilizationLocation)
+      ? draftValues.targetUtilizationLocation
+          .map((loc: string) => String(loc).trim())
+          .filter(Boolean)
+          .join('، ')
+      : String(draftValues.targetUtilizationLocation ?? '').trim();
+    return {
+      title: draftValues.title ?? '',
+      ...(lockedApplicantUnit ? { applicantUnitId: lockedApplicantUnit } : {}),
+      ...(draftValues.requestDomainId ? { requestDomainId: draftValues.requestDomainId } : {}),
+      ...(draftValues.urgency ? { urgency: draftValues.urgency } : {}),
+      ...(draftValues.purchaseType ? { purchaseType: draftValues.purchaseType } : {}),
+      ...(draftValues.domesticSupplierType
+        ? { domesticSupplierType: draftValues.domesticSupplierType }
+        : {}),
+      ...(draftValues.discoveryChannel ? { discoveryChannel: draftValues.discoveryChannel } : {}),
+      ...(draftValues.requiredDate ? { requiredDate: draftValues.requiredDate } : {}),
+      ...(joinedLocation ? { targetUtilizationLocation: joinedLocation } : {}),
+      initialDescription: draftValues.initialDescription ?? '',
+      discoveryNotes: draftValues.discoveryNotes || null,
+      necessity: draftValues.necessity ?? '',
+      estimatedCostRial: Math.round(costInfo.totalCostRial),
+      ...(draftValues.approvalAuthorityLevel
+        ? { approvalAuthorityLevel: draftValues.approvalAuthorityLevel }
+        : {}),
+      items: (draftValues.items ?? []).map((item) => ({
+        ...(item.id ? { id: item.id } : {}),
+        name: item.name ?? '',
+        model: item.model || null,
+        partNumber: item.partNumber || null,
+        ...(item.quantity != null && Number.isFinite(Number(item.quantity))
+          ? { quantity: Number(item.quantity) }
+          : {}),
+        ...(item.unit ? { unit: item.unit } : {}),
+        unitPriceRial: item.unitPriceRial != null ? Number(item.unitPriceRial) : null,
+        unitPriceUsd: item.unitPriceUsd != null ? Number(item.unitPriceUsd) : null,
+        specifications: item.specifications || null,
+      })),
+      attachments: attachments.map((att) => ({
+        fileId: att.fileId,
+        fileName: att.fileName,
+        documentType: att.documentType,
+        fileSizeBytes: att.fileSizeBytes,
+        mimeType: att.mimeType,
+        stageCode: att.stageCode,
+        version: att.version,
+      })),
+    };
+  };
+
+  const handleSaveDraft = async () => {
+    const parsed = saveNeedRequestDraftSchema.safeParse(readDraftBody());
+    if (!parsed.success) {
+      message.error(t(parsed.error.issues[0]?.message ?? 'validation.invalid'));
+      return;
+    }
+    try {
+      const saved = await draftMutation.mutateAsync({
+        ...(draftDossier ? { id: draftDossier.id } : {}),
+        body: parsed.data,
+      });
+      message.success(t('needRequests.draftSaved'));
+      if (!draftDossier) {
+        void navigate(`/need-requests/new?draft=${saved.id}`, { replace: true });
+      }
+    } catch (error) {
+      message.error(isHttpError(error) ? error.message : t('errors.network'));
+    }
+  };
+
   const handleConfirmSubmit = async () => {
-    const values = form.getFieldsValue(true);
+    const values = form.getFieldsValue(true) as WizardFormValues;
     if (!lockedApplicantUnit) {
       form.setFields([{ name: 'applicantUnitId', errors: [t('validation.required')] }]);
       message.error(t('validation.required'));
@@ -343,10 +515,13 @@ export function CreateNeedRequestPage() {
       necessity: values.necessity,
       estimatedCostRial: costInfo.totalCostRial,
       approvalAuthorityLevel: values.approvalAuthorityLevel!,
-      items: values.items.map((item: NeedRequestItem, idx: number) => ({
-        ...item,
+      items: (values.items ?? []).map((item, idx: number) => ({
+        name: item.name ?? '',
+        model: item.model || null,
+        partNumber: item.partNumber || null,
         sortOrder: idx + 1,
         quantity: Number(item.quantity || 1),
+        unit: item.unit ?? 'DEVICE',
         unitPriceRial: item.unitPriceRial != null ? Number(item.unitPriceRial) : null,
         unitPriceUsd: item.unitPriceUsd != null ? Number(item.unitPriceUsd) : null,
         specifications: item.specifications || null,
@@ -366,6 +541,14 @@ export function CreateNeedRequestPage() {
     if (!parsed.success) {
       message.error(t('validation.invalid'));
       setSignModalOpen(false);
+      return;
+    }
+
+    if (draftDossier) {
+      const updated = await submitDraftMutation.mutateAsync(parsed.data);
+      setSignModalOpen(false);
+      message.success(`درخواست ${updated.trackingCode} با امضای الکترونیکی ثبت شد.`);
+      void navigate(`/need-requests/${updated.id}`);
       return;
     }
 
@@ -467,7 +650,7 @@ export function CreateNeedRequestPage() {
 
         <div className="min-w-0">
           <Form<WizardFormValues>
-            key={returnedDossier?.id ?? 'create'}
+            key={returnedDossier?.id ?? draftDossier?.id ?? 'create'}
             form={form}
             layout="vertical"
             initialValues={formInitialValues}
@@ -738,9 +921,31 @@ export function CreateNeedRequestPage() {
                                 <Form.Item
                                   name={[field.name, 'quantity']}
                                   label="تعداد"
-                                  rules={[{ required: true, message: t('validation.required') }]}
+                                  rules={[
+                                    {
+                                      validator: async (_, value: number | null) => {
+                                        const unit = (form.getFieldValue([
+                                          'items',
+                                          field.name,
+                                          'unit',
+                                        ]) ?? 'DEVICE') as ItemUnit;
+                                        if (value === null || value === undefined) {
+                                          throw new Error(t('validation.required'));
+                                        }
+                                        const issue = itemQuantityError(unit, Number(value));
+                                        if (issue) throw new Error(t(issue));
+                                      },
+                                    },
+                                  ]}
                                 >
-                                  <NumericInput min={1} />
+                                  <InputNumber
+                                    className="w-full"
+                                    min={quantityFieldConstraints(currentItem?.unit).min}
+                                    step={quantityFieldConstraints(currentItem?.unit).step}
+                                    precision={
+                                      quantityFieldConstraints(currentItem?.unit).precision
+                                    }
+                                  />
                                 </Form.Item>
 
                                 <Form.Item
@@ -748,7 +953,23 @@ export function CreateNeedRequestPage() {
                                   label="واحد شمارش"
                                   rules={[{ required: true, message: t('validation.required') }]}
                                 >
-                                  <Select options={ITEM_UNIT_OPTIONS} />
+                                  <Select
+                                    options={ITEM_UNIT_OPTIONS}
+                                    onChange={(nextUnit: ItemUnit) => {
+                                      const currentQty = form.getFieldValue([
+                                        'items',
+                                        field.name,
+                                        'quantity',
+                                      ]) as number | null | undefined;
+                                      const coerced = coerceQuantityForUnit(currentQty, nextUnit);
+                                      if (coerced !== currentQty) {
+                                        form.setFieldValue(
+                                          ['items', field.name, 'quantity'],
+                                          coerced,
+                                        );
+                                      }
+                                    }}
+                                  />
                                 </Form.Item>
 
                                 <Form.Item
@@ -803,37 +1024,39 @@ export function CreateNeedRequestPage() {
                   <div className="sokan-cost-banner">
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <small className="text-[12.5px] text-white/75">
-                          برآورد اولیه کل هزینه (میلیون ریال)
-                        </small>
+                        <small className="text-[12.5px] text-white/75">برآورد اولیه کل هزینه</small>
                         <span className="sokan-pill sokan-pill--gold">محاسبه هیبریدی</span>
                       </div>
 
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[32px] leading-[1.2] font-bold tabular-nums text-white">
                         <span>
-                          {costInfo.totalCostRial > 0
-                            ? new Intl.NumberFormat('fa-IR', {
-                                maximumFractionDigits: 2,
-                              }).format(costInfo.totalCostRial / 1_000_000)
+                          {estimateView.millionRial !== null
+                            ? formatScaledAmount(estimateView.millionRial, true)
                             : '—'}{' '}
                           <small className="text-[13.5px] font-normal text-white/70">
-                            میلیون ریال
+                            {t('cost.millionRial')}
                           </small>
                         </span>
-                        <span className="text-[22px] font-semibold text-white/55" aria-hidden>
-                          +
-                        </span>
-                        <span className="text-[#e7c96b]">
-                          {totalCostUsd > 0
-                            ? new Intl.NumberFormat('fa-IR', {
-                                maximumFractionDigits: 2,
-                              }).format(totalCostUsd)
-                            : '—'}{' '}
-                          <small className="text-[13.5px] font-normal text-[#e7c96b]/90">
-                            دلار
-                          </small>
-                        </span>
+                        {estimateView.thousandUsd !== null ? (
+                          <>
+                            <span className="text-[22px] font-semibold text-white/55" aria-hidden>
+                              +
+                            </span>
+                            <span className="text-[#e7c96b]">
+                              {formatScaledAmount(estimateView.thousandUsd, true)}{' '}
+                              <small className="text-[13.5px] font-normal text-[#e7c96b]/90">
+                                {t('cost.thousandUsd')}
+                              </small>
+                            </span>
+                          </>
+                        ) : null}
                       </div>
+                      {estimateView.fxRateRialPerUsd !== null ? (
+                        <div className="text-[13px] font-medium text-white/85">
+                          {formatScaledAmount(estimateView.fxRateRialPerUsd, true)}{' '}
+                          {t('cost.fxRate')}
+                        </div>
+                      ) : null}
 
                       <div className="text-[12.5px] text-white/80">
                         {costInfo.totalCostRial > 0
@@ -955,9 +1178,11 @@ export function CreateNeedRequestPage() {
                       showIcon
                       title={
                         <span>
-                          پیش‌نمایش شماره درخواست تخصیصی:{' '}
+                          {returnedDossier || draftDossier
+                            ? 'شماره درخواست:'
+                            : 'پیش‌نمایش شماره درخواست تخصیصی:'}{' '}
                           <span className="sokan-code ms-1 rounded bg-accent-soft px-2 py-0.5 text-accent">
-                            {previewTrackingCode}
+                            {trackingPreview}
                           </span>
                         </span>
                       }
@@ -1007,17 +1232,23 @@ export function CreateNeedRequestPage() {
                         </b>
                       </div>
                       <div className="sokan-di sokan-di--full">
-                        <small className="block text-[12px] text-text-muted">
-                          برآورد کل هزینه (ریال)
-                        </small>
+                        <small className="block text-[12px] text-text-muted">برآورد کل هزینه</small>
                         <b className="block text-[13.5px] font-semibold tabular-nums text-text-primary">
-                          {costInfo.totalCostRial > 0
-                            ? `${formatRial(costInfo.totalCostRial)} ریال (${rialToPersianWords(costInfo.totalCostRial)})`
+                          {estimateView.millionRial !== null
+                            ? `${formatScaledAmount(estimateView.millionRial, true)} ${t('cost.millionRial')}`
                             : 'تعیین نشده'}
-                          {totalCostUsd > 0
-                            ? ` · ${new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(totalCostUsd)} دلار`
+                          {estimateView.thousandUsd !== null
+                            ? ` · ${formatScaledAmount(estimateView.thousandUsd, true)} ${t('cost.thousandUsd')}`
+                            : ''}
+                          {estimateView.fxRateRialPerUsd !== null
+                            ? ` · ${formatScaledAmount(estimateView.fxRateRialPerUsd, true)} ${t('cost.fxRate')}`
                             : ''}
                         </b>
+                        {costInfo.totalCostRial > 0 ? (
+                          <span className="mt-1 block text-[12px] font-normal text-text-muted">
+                            {rialToPersianWords(costInfo.totalCostRial)}
+                          </span>
+                        ) : null}
                       </div>
                       <div className="sokan-di">
                         <small className="block text-[12px] text-text-muted">
@@ -1046,6 +1277,15 @@ export function CreateNeedRequestPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  {!returnedDossier ? (
+                    <Button
+                      onClick={() => void handleSaveDraft()}
+                      loading={draftMutation.isPending}
+                      className="min-h-[42px]"
+                    >
+                      {t('needRequests.saveDraft')}
+                    </Button>
+                  ) : null}
                   {step > 0 ? (
                     <Button
                       icon={<ArrowLeftOutlined className="rtl-mirror" />}
@@ -1085,7 +1325,9 @@ export function CreateNeedRequestPage() {
         <SignatureModal
           open={signModalOpen}
           user={user}
-          loading={createMutation.isPending}
+          loading={
+            createMutation.isPending || resubmitMutation.isPending || submitDraftMutation.isPending
+          }
           onCancel={() => setSignModalOpen(false)}
           onConfirm={() => void handleConfirmSubmit()}
         />

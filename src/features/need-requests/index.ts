@@ -8,6 +8,7 @@ export {
   useSubmitStageActionMutation,
   useSubmitStageDecisionMutation,
 } from './api/needRequestApi';
+export { CostEstimateFigures } from './components/CostEstimateFigures';
 export { Phase1CompletedView } from './components/Phase1CompletedView';
 export { ReturnReasonNotice } from './components/ReturnReasonNotice';
 export { PrintPreviewModal } from './components/PrintPreviewModal';
@@ -47,8 +48,11 @@ export {
   DOMESTIC_SUPPLIER_LABELS,
   DOSSIER_STATUS_LABELS,
   EVALUATION_DECISION_OPTIONS,
+  buildCostEstimateView,
   formatFileSize,
+  formatItemQuantity,
   formatRial,
+  formatScaledAmount,
   formatUsdAmount,
   getCartableActionLabelKey,
   getJalaliIntervalInfo,

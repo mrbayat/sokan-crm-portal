@@ -4,8 +4,9 @@ import { SignatureStamp } from '@/features/auth';
 import { ExpandableText } from '@/shared/components/ExpandableText';
 import type { NeedRequestDossier } from '../schemas/needRequestSchemas';
 import {
+  buildCostEstimateView,
   formatRial,
-  formatUsdAmount,
+  formatScaledAmount,
   rialToPersianWords,
   sumItemsCostUsd,
   toFaDigits,
@@ -22,8 +23,9 @@ const ANNUAL_CREDIT_MILLION_RIAL = 2_400_000;
 
 export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
   const { t } = useTranslation('common');
-  const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
   const costUsd = sumItemsCostUsd(dossier.items);
+  const estimate = buildCostEstimateView(dossier.estimatedCostRial, costUsd);
+  const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
   const sharePct =
     ANNUAL_CREDIT_MILLION_RIAL > 0 ? (millionRial / ANNUAL_CREDIT_MILLION_RIAL) * 100 : 0;
   const lastSubmission = dossier.submissions[dossier.submissions.length - 1];
@@ -42,16 +44,26 @@ export function DeskInsightsRail({ dossier, isFa }: DeskInsightsRailProps) {
         </div>
         <div className="sokan-card-body">
           <div className="text-[32px] leading-[1.2] font-bold tabular-nums text-text-primary">
-            {fmtMoney(millionRial)}
+            {estimate.millionRial !== null
+              ? formatScaledAmount(estimate.millionRial, isFa)
+              : fmtMoney(0)}
             <small className="ms-1.5 text-[13px] font-normal text-text-muted">
-              {t('cartable.millionRialShort')}
+              {t('cost.millionRial')}
             </small>
           </div>
-          {costUsd > 0 ? (
+          {estimate.thousandUsd !== null ? (
             <div className="mt-1 text-[18px] font-semibold tabular-nums text-text-secondary">
-              {formatUsdAmount(costUsd, isFa)}
+              {formatScaledAmount(estimate.thousandUsd, isFa)}
               <small className="ms-1.5 text-[12px] font-normal text-text-muted">
-                {t('cartable.usdShort')}
+                {t('cost.thousandUsd')}
+              </small>
+            </div>
+          ) : null}
+          {estimate.fxRateRialPerUsd !== null ? (
+            <div className="mt-1 text-[13px] font-medium tabular-nums text-text-secondary">
+              {formatScaledAmount(estimate.fxRateRialPerUsd, isFa)}
+              <small className="ms-1.5 text-[12px] font-normal text-text-muted">
+                {t('cost.fxRate')}
               </small>
             </div>
           ) : null}

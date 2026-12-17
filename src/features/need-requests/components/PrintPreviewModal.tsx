@@ -6,7 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { SignatureStamp } from '@/features/auth';
 import type { NeedRequestDossier } from '../schemas/needRequestSchemas';
 import {
+  buildCostEstimateView,
+  formatItemQuantity,
   formatRial,
+  formatScaledAmount,
   getJalaliIntervalInfo,
   getStageMeta,
   IMPORTANCE_LEVEL_LABELS,
@@ -14,6 +17,7 @@ import {
   PRIORITY_RANK_LABELS,
   rialToPersianWords,
   STAGE_MAP,
+  sumItemsCostUsd,
   TODAY_JALALI,
   toFaDigits,
 } from '../utils/needRequestFormatters';
@@ -109,9 +113,33 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
               برآورد کل
             </td>
             <td className="border border-[#d1d5db] px-2.5 py-1.5 tabular-nums">
-              {dossier.estimatedCostRial > 0
-                ? `${formatRial(dossier.estimatedCostRial)} ریال (${rialToPersianWords(dossier.estimatedCostRial)})`
-                : 'تعیین نشده'}
+              {(() => {
+                const estimate = buildCostEstimateView(
+                  dossier.estimatedCostRial,
+                  sumItemsCostUsd(dossier.items),
+                );
+                if (estimate.millionRial === null && estimate.thousandUsd === null) {
+                  return 'تعیین نشده';
+                }
+                return (
+                  <div>
+                    {estimate.millionRial !== null ? (
+                      <div>{formatScaledAmount(estimate.millionRial, true)} میلیون ریال</div>
+                    ) : null}
+                    {estimate.thousandUsd !== null ? (
+                      <div>{formatScaledAmount(estimate.thousandUsd, true)} هزار دلار</div>
+                    ) : null}
+                    {estimate.fxRateRialPerUsd !== null ? (
+                      <div>
+                        {formatScaledAmount(estimate.fxRateRialPerUsd, true)} نرخ تسعیر (ریال/دلار)
+                      </div>
+                    ) : null}
+                    {dossier.estimatedCostRial > 0 ? (
+                      <div>{rialToPersianWords(dossier.estimatedCostRial)}</div>
+                    ) : null}
+                  </div>
+                );
+              })()}
             </td>
           </tr>
           <tr>
@@ -172,7 +200,7 @@ function PrintSheetContent({ dossier }: { dossier: NeedRequestDossier }) {
                   </td>
                   <td className="border border-[#d1d5db] px-2.5 py-1.5">{item.name}</td>
                   <td className="border border-[#d1d5db] px-2 py-1.5 text-center whitespace-nowrap tabular-nums">
-                    {toFaDigits(item.quantity)} {unitLabel(item.unit)}
+                    {formatItemQuantity(item.quantity, true)} {unitLabel(item.unit)}
                   </td>
                   <td className="border border-[#d1d5db] px-2 py-1.5 whitespace-nowrap tabular-nums">
                     <div>{unitPrice > 0 ? formatRial(unitPrice) : '—'}</div>

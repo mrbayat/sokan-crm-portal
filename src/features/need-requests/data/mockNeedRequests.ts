@@ -56,7 +56,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
   {
     id: 'd-101',
     recordSeq: 1,
-    trackingCode: 'DOM-PRV-05-D01-000001',
+    trackingCode: 'DOM-PRV-1405-D01-000001',
     lockVersion: 2,
     title: 'سامانه یکپارچه پایش و هدایت شناورهای سطحی کلاس موج',
     applicantUnitId: 'یگان ۱',
@@ -143,7 +143,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
   {
     id: 'd-102',
     recordSeq: 2,
-    trackingCode: 'DOM-IND-05-D02-000002',
+    trackingCode: 'DOM-IND-1405-D02-000002',
     lockVersion: 5,
     title: 'تجهیزات ارتباط رادیویی امن باند HF/VHF پایگاه‌های ساحلی',
     applicantUnitId: 'یگان ۲',
@@ -211,7 +211,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
   {
     id: 'd-103',
     recordSeq: 3,
-    trackingCode: 'FOR-IND-05-D03-000003',
+    trackingCode: 'FOR-IND-1405-D03-000003',
     lockVersion: 6,
     title: 'بسته کامل قطعات یدکی و تجهیزات اورهال دیزل ژنراتورهای اصلی ناوگان',
     applicantUnitId: 'یگان ۱',
@@ -310,7 +310,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
   {
     id: 'd-104',
     recordSeq: 4,
-    trackingCode: 'DOM-PRV-05-D01-000004',
+    trackingCode: 'DOM-PRV-1405-D01-000004',
     lockVersion: 7,
     title: 'رادار دریایی جست‌وجوی سطحی بومی باند X با قابلیت کشف اهداف کوچک',
     applicantUnitId: 'یگان ۳',
@@ -378,7 +378,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
   {
     id: 'd-105',
     recordSeq: 5,
-    trackingCode: 'FOR-PRV-05-D04-000005',
+    trackingCode: 'FOR-PRV-1405-D04-000005',
     lockVersion: 9,
     title: 'تجهیزات ایمنی، اطفای حریق دریایی و قایق‌های نجات استاندارد SOLAS',
     applicantUnitId: 'یگان ۴',
@@ -445,7 +445,7 @@ export const INITIAL_NEED_REQUEST_DOSSIERS: NeedRequestDossier[] = [
   },
 ];
 
-const MOCK_DOSSIERS_STORAGE_KEY = 'sokan.mock.dossiers.v3';
+const MOCK_DOSSIERS_STORAGE_KEY = 'sokan.mock.dossiers.v4';
 const LEGACY_MOCK_DOSSIERS_STORAGE_KEYS = [
   'sokan.mock.dossiers.v2',
   'sokan.mock.dossiers.v1',

@@ -185,9 +185,87 @@ export function buildTrackingCode(params: {
 }): string {
   const pCode = params.purchaseType === 'FOREIGN' ? 'FOR' : 'DOM';
   const sCode = SUPPLIER_TRACKING_CODE[params.domesticSupplierType];
-  const yy = String(params.jalaliYear ?? TODAY_JALALI.y).slice(-2);
+  const year = String(params.jalaliYear ?? TODAY_JALALI.y);
   const dCode = requestDomainTrackingCode(params.requestDomainId);
-  return `${pCode}-${sCode}-${yy}-${dCode}-${String(params.seqNumber).padStart(6, '0')}`;
+  return `${pCode}-${sCode}-${year}-${dCode}-${String(params.seqNumber).padStart(6, '0')}`;
+}
+
+export function previewTrackingCode(params: {
+  persistedCode?: string | null | undefined;
+  purchaseType: PurchaseType;
+  domesticSupplierType: DomesticSupplierType;
+  requestDomainId: string;
+  seqNumber: number;
+  jalaliYear?: number | undefined;
+}): string {
+  const persisted = params.persistedCode?.trim();
+  if (persisted) return persisted;
+  return buildTrackingCode({
+    purchaseType: params.purchaseType,
+    domesticSupplierType: params.domesticSupplierType,
+    requestDomainId: params.requestDomainId,
+    seqNumber: params.seqNumber,
+    ...(params.jalaliYear !== undefined ? { jalaliYear: params.jalaliYear } : {}),
+  });
+}
+
+export function quantityFieldConstraints(unit: ItemUnit | null | undefined): {
+  min: number;
+  step: number;
+  precision: number;
+} {
+  if (unit === 'METER') {
+    return { min: 0.001, step: 0.001, precision: 3 };
+  }
+  return { min: 1, step: 1, precision: 0 };
+}
+
+export function coerceQuantityForUnit(
+  quantity: number | null | undefined,
+  unit: ItemUnit,
+): number | null {
+  if (quantity == null || !Number.isFinite(quantity)) return null;
+  if (unit === 'METER') {
+    const scaled = Math.round(quantity * 1000) / 1000;
+    return scaled > 0 ? scaled : null;
+  }
+  const whole = Math.round(quantity);
+  return whole > 0 ? whole : 1;
+}
+
+export function formatItemQuantity(value: number, isFa: boolean): string {
+  const scaled = Math.round(value * 1000) / 1000;
+  return new Intl.NumberFormat(isFa ? 'fa-IR' : 'en-US', {
+    maximumFractionDigits: 3,
+  }).format(scaled);
+}
+
+export interface CostEstimateView {
+  totalRial: number;
+  totalUsd: number;
+  millionRial: number | null;
+  thousandUsd: number | null;
+  fxRateRialPerUsd: number | null;
+}
+
+export function buildCostEstimateView(totalRial: number, totalUsd: number): CostEstimateView {
+  const rial = Number.isFinite(totalRial) ? totalRial : 0;
+  const usd = Number.isFinite(totalUsd) ? totalUsd : 0;
+  const rialPositive = rial > 0;
+  const usdPositive = usd > 0;
+  return {
+    totalRial: rial,
+    totalUsd: usd,
+    millionRial: rialPositive ? rial / 1_000_000 : null,
+    thousandUsd: usdPositive ? usd / 1_000 : null,
+    fxRateRialPerUsd: rialPositive && usdPositive ? rial / usd : null,
+  };
+}
+
+export function formatScaledAmount(value: number, isFa: boolean): string {
+  return new Intl.NumberFormat(isFa ? 'fa-IR' : 'en-US', {
+    maximumFractionDigits: 3,
+  }).format(value);
 }
 
 export interface WorkflowStageMeta {
@@ -456,7 +534,10 @@ export function isDossierInUserReturnedTab(
 
 export function getCartableActionLabelKey(
   dossier: Pick<NeedRequestDossier, 'status' | 'currentStage'>,
-): 'reviseRequest' | 'reviseDocuments' | 'completeDocuments' | 'actOnDossier' {
+): 'continueDraft' | 'reviseRequest' | 'reviseDocuments' | 'completeDocuments' | 'actOnDossier' {
+  if (dossier.status === 'DRAFT') {
+    return 'continueDraft';
+  }
   if (dossier.status === 'RETURNED' && dossier.currentStage === 'NEED_REGISTRATION') {
     return 'reviseRequest';
   }
@@ -492,6 +573,9 @@ export function canUserActOnDossier(
   }
   const stage = STAGE_MAP[dossier.currentStage];
   if (!stage || stage.role !== user.roleCode) {
+    return { allowed: false, reason: readOnlyMsg };
+  }
+  if (stage.isRequesterAction && dossier.createdByUserId !== user.userId) {
     return { allowed: false, reason: readOnlyMsg };
   }
   if (!stage.isRequesterAction && dossier.createdByUserId === user.userId) {
@@ -536,7 +620,10 @@ export function getStepVisualState(
 }
 
 export function computeItemsHybridCost(
-  items: Pick<NeedRequestItem, 'quantity' | 'unitPriceRial'>[],
+  items: ReadonlyArray<{
+    quantity?: number | null | undefined;
+    unitPriceRial?: number | null | undefined;
+  }>,
   manualCostRial: number,
 ): { mode: CostEstimateMode; totalCostRial: number } {
   let sum = 0;
@@ -548,7 +635,7 @@ export function computeItemsHybridCost(
     sum += qty * price;
   }
   if (hasPrice) {
-    return { mode: 'AUTO_FROM_ITEMS', totalCostRial: sum };
+    return { mode: 'AUTO_FROM_ITEMS', totalCostRial: Math.round(sum) };
   }
   if (manualCostRial > 0) {
     return { mode: 'MANUAL', totalCostRial: manualCostRial };

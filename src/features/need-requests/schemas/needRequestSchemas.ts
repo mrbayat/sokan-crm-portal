@@ -161,19 +161,94 @@ export const evaluationDataSchema = z.object({
 });
 export type EvaluationData = z.infer<typeof evaluationDataSchema>;
 
-export const needRequestItemSchema = z.object({
-  id: z.string().optional(),
-  sortOrder: z.number().int().min(1).optional(),
-  name: z.string().trim().min(1, 'validation.required').max(300),
-  model: z.string().trim().max(120).nullable().optional(),
-  partNumber: z.string().trim().max(120).nullable().optional(),
-  quantity: z.coerce.number().int().min(1),
-  unit: itemUnitSchema,
-  unitPriceRial: z.coerce.number().int().min(0).nullable().optional(),
-  unitPriceUsd: z.coerce.number().min(0).nullable().optional(),
-  specifications: z.string().trim().max(2000).nullable().optional(),
-});
+export type ItemQuantityMessage =
+  'validation.quantityPositive' | 'validation.quantityInteger' | 'validation.quantityDecimalPlaces';
+
+const METER_DECIMAL_PLACES = 3;
+
+export function itemQuantityError(unit: ItemUnit, quantity: number): ItemQuantityMessage | null {
+  if (!Number.isFinite(quantity) || !(quantity > 0)) {
+    return 'validation.quantityPositive';
+  }
+  if (unit === 'METER') {
+    const scaled = quantity * 10 ** METER_DECIMAL_PLACES;
+    if (Math.abs(scaled - Math.round(scaled)) > 1e-6) {
+      return 'validation.quantityDecimalPlaces';
+    }
+    return null;
+  }
+  if (!Number.isInteger(quantity)) {
+    return 'validation.quantityInteger';
+  }
+  return null;
+}
+
+function refineItemQuantity(
+  value: { quantity?: number | undefined; unit?: ItemUnit | undefined },
+  ctx: z.RefinementCtx,
+): void {
+  if (value.quantity === undefined || value.unit === undefined) {
+    if (value.quantity !== undefined && !(value.quantity > 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['quantity'],
+        message: 'validation.quantityPositive',
+      });
+    }
+    return;
+  }
+  const message = itemQuantityError(value.unit, value.quantity);
+  if (!message) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    path: ['quantity'],
+    message,
+  });
+}
+
+const optionalDraftQuantity = z.preprocess(
+  (value) => (value === '' || value === null || value === undefined ? undefined : value),
+  z.coerce
+    .number({
+      invalid_type_error: 'validation.quantityPositive',
+    })
+    .optional(),
+);
+
+export const needRequestItemSchema = z
+  .object({
+    id: z.string().optional(),
+    sortOrder: z.number().int().min(1).optional(),
+    name: z.string().trim().min(1, 'validation.required').max(300),
+    model: z.string().trim().max(120).nullable().optional(),
+    partNumber: z.string().trim().max(120).nullable().optional(),
+    quantity: z.coerce.number({
+      invalid_type_error: 'validation.quantityPositive',
+      required_error: 'validation.required',
+    }),
+    unit: itemUnitSchema,
+    unitPriceRial: z.coerce.number().int().min(0).nullable().optional(),
+    unitPriceUsd: z.coerce.number().min(0).nullable().optional(),
+    specifications: z.string().trim().max(2000).nullable().optional(),
+  })
+  .superRefine(refineItemQuantity);
 export type NeedRequestItem = z.infer<typeof needRequestItemSchema>;
+
+export const needRequestDraftItemSchema = z
+  .object({
+    id: z.string().optional(),
+    sortOrder: z.number().int().min(1).optional(),
+    name: z.string().trim().max(300).optional(),
+    model: z.string().trim().max(120).nullable().optional(),
+    partNumber: z.string().trim().max(120).nullable().optional(),
+    quantity: optionalDraftQuantity,
+    unit: itemUnitSchema.optional(),
+    unitPriceRial: z.coerce.number().int().min(0).nullable().optional(),
+    unitPriceUsd: z.coerce.number().min(0).nullable().optional(),
+    specifications: z.string().trim().max(2000).nullable().optional(),
+  })
+  .superRefine(refineItemQuantity);
+export type NeedRequestDraftItem = z.infer<typeof needRequestDraftItemSchema>;
 
 export const needRequestAttachmentSchema = z.object({
   fileId: z.string().min(1),
@@ -257,6 +332,34 @@ export const resubmitNeedRequestInputSchema = needRequestWriteObjectSchema
   .superRefine(rejectMismatchedSupplierType);
 export type ResubmitNeedRequestInput = z.infer<typeof resubmitNeedRequestInputSchema>;
 
+export const saveNeedRequestDraftSchema = z.object({
+  title: z.string().trim().max(300).optional(),
+  applicantUnitId: z.string().trim().max(300).optional(),
+  requestDomainId: z.string().trim().max(200).optional(),
+  urgency: urgencySchema.optional(),
+  purchaseType: purchaseTypeSchema.optional(),
+  domesticSupplierType: domesticSupplierTypeSchema.optional(),
+  discoveryChannel: discoveryChannelSchema.optional(),
+  requiredDate: z.string().trim().max(40).optional(),
+  targetUtilizationLocation: z.string().trim().max(2000).optional(),
+  initialDescription: z.string().trim().max(4000).optional(),
+  discoveryNotes: z.string().trim().max(4000).nullable().optional(),
+  necessity: z.string().trim().max(4000).optional(),
+  estimatedCostRial: z.number().int().min(0).optional(),
+  approvalAuthorityLevel: approvalAuthorityLevelSchema.optional(),
+  items: z.array(needRequestDraftItemSchema).optional().default([]),
+  attachments: z.array(needRequestAttachmentSchema).optional().default([]),
+});
+export type SaveNeedRequestDraftInput = z.infer<typeof saveNeedRequestDraftSchema>;
+
+export const pendingCancelRequestSchema = z.object({
+  status: z.literal('PENDING'),
+  reason: z.string(),
+  requestedByUserId: z.string(),
+  requestedAt: z.string(),
+});
+export type PendingCancelRequest = z.infer<typeof pendingCancelRequestSchema>;
+
 export const needRequestDossierSchema = z.object({
   id: z.string(),
   recordSeq: z.number().int().min(1),
@@ -291,6 +394,9 @@ export const needRequestDossierSchema = z.object({
   items: z.array(needRequestItemSchema),
   attachments: z.array(needRequestAttachmentSchema),
   submissions: z.array(stageSubmissionSchema),
+  draftPayload: saveNeedRequestDraftSchema.nullable().optional(),
+  cancelReason: z.string().nullable().optional(),
+  cancelRequest: pendingCancelRequestSchema.nullable().optional(),
 });
 export type NeedRequestDossier = z.infer<typeof needRequestDossierSchema>;
 
@@ -307,3 +413,17 @@ export const stageDecisionInputSchema = z.object({
   lockVersion: z.number().int().min(1),
 });
 export type StageDecisionInput = z.infer<typeof stageDecisionInputSchema>;
+
+export const cancelNeedRequestInputSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'validation.cancelReasonMin')
+    .max(2000, 'validation.cancelReasonMax'),
+});
+export type CancelNeedRequestInput = z.infer<typeof cancelNeedRequestInputSchema>;
+
+export const cancelRequestDecisionSchema = z.object({
+  decision: z.enum(['APPROVE', 'REJECT']),
+});
+export type CancelRequestDecisionInput = z.infer<typeof cancelRequestDecisionSchema>;

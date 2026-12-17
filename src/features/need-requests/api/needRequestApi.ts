@@ -4,11 +4,14 @@ import { httpClient } from '@/shared/api/httpClient';
 import {
   needRequestDossierSchema,
   needRequestLookupsSchema,
+  type CancelNeedRequestInput,
+  type CancelRequestDecisionInput,
   type CreateNeedRequestInput,
   type EvaluationPrioritizationInput,
   type NeedRequestDossier,
   type NeedRequestLookups,
   type ResubmitNeedRequestInput,
+  type SaveNeedRequestDraftInput,
   type StageDecisionInput,
 } from '../schemas/needRequestSchemas';
 
@@ -132,6 +135,85 @@ export function useSubmitStageActionMutation(
         prev ? prev.map((d) => (d.id === updated.id ? updated : d)) : [updated],
       );
       void queryClient.invalidateQueries({ queryKey: needRequestKeys.list() });
+    },
+  });
+}
+
+function cacheDossier(
+  queryClient: ReturnType<typeof useQueryClient>,
+  updated: NeedRequestDossier,
+): void {
+  queryClient.setQueryData(needRequestKeys.detail(updated.id), updated);
+  queryClient.setQueryData<NeedRequestDossier[]>(needRequestKeys.list(), (prev) => {
+    if (!prev) return [updated];
+    const exists = prev.some((dossier) => dossier.id === updated.id);
+    return exists
+      ? prev.map((dossier) => (dossier.id === updated.id ? updated : dossier))
+      : [updated, ...prev];
+  });
+  void queryClient.invalidateQueries({ queryKey: needRequestKeys.list() });
+}
+
+export function useSaveNeedRequestDraftMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: {
+      id?: string | undefined;
+      body: SaveNeedRequestDraftInput;
+    }): Promise<NeedRequestDossier> => {
+      const raw = input.id
+        ? await httpClient.patch<unknown>(`/need-requests/${input.id}/draft`, input.body)
+        : await httpClient.post<unknown>('/need-requests/draft', input.body);
+      return needRequestDossierSchema.parse(raw);
+    },
+    onSuccess: (saved) => {
+      cacheDossier(queryClient, saved);
+    },
+  });
+}
+
+export function useSubmitDraftNeedRequestMutation(dossierId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: CreateNeedRequestInput): Promise<NeedRequestDossier> => {
+      const raw = await httpClient.post<unknown>(`/need-requests/${dossierId}/submit`, input);
+      return needRequestDossierSchema.parse(raw);
+    },
+    onSuccess: (updated) => {
+      cacheDossier(queryClient, updated);
+    },
+  });
+}
+
+export function useCancelNeedRequestMutation(dossierId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: CancelNeedRequestInput): Promise<NeedRequestDossier> => {
+      const raw = await httpClient.post<unknown>(`/need-requests/${dossierId}/cancel`, input);
+      return needRequestDossierSchema.parse(raw);
+    },
+    onSuccess: (updated) => {
+      cacheDossier(queryClient, updated);
+    },
+  });
+}
+
+export function useDecideCancelRequestMutation(dossierId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: CancelRequestDecisionInput): Promise<NeedRequestDossier> => {
+      const raw = await httpClient.post<unknown>(
+        `/need-requests/${dossierId}/cancel-decision`,
+        input,
+      );
+      return needRequestDossierSchema.parse(raw);
+    },
+    onSuccess: (updated) => {
+      cacheDossier(queryClient, updated);
     },
   });
 }

@@ -25,10 +25,14 @@ import { useNavigate, useParams } from 'react-router';
 import { sessionQueryOptions, SignatureStamp } from '@/features/auth';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ExpandableText } from '@/shared/components/ExpandableText';
+import { isHttpError } from '@/shared/api/problemDetails';
 import {
   needRequestDetailQueryOptions,
+  useCancelNeedRequestMutation,
+  useDecideCancelRequestMutation,
   useSubmitStageDecisionMutation,
 } from '../api/needRequestApi';
+import { CancelReasonModal } from '../components/CancelReasonModal';
 import { DeskInsightsRail } from '../components/DeskInsightsRail';
 import { DeskWorkflowRail } from '../components/DeskWorkflowRail';
 import { Phase1CompletedView } from '../components/Phase1CompletedView';
@@ -43,12 +47,15 @@ import {
   type ActionablePhase1StageCode,
 } from '../schemas/stageWorkflowSchemas';
 import { getSubmissionFinalOpinion } from '../utils/stageSubmissionDisplay';
+import { canDecideCancelRequest, ownerCancelMode } from '../services/needRequestLifecycle';
 import {
+  buildCostEstimateView,
   canUserActOnDossier,
   DOCUMENT_TYPE_OPTIONS,
   formatFileSize,
+  formatItemQuantity,
   formatRial,
-  formatUsdAmount,
+  formatScaledAmount,
   getJalaliIntervalInfo,
   getStageMeta,
   isTerminalStage,
@@ -63,6 +70,9 @@ import {
 type DeskTab = 'summary' | 'defects' | 'items' | 'docs' | 'log';
 
 function getStatusPill(dossier: NeedRequestDossier, isFa: boolean): { cls: string; label: string } {
+  if (dossier.status === 'DRAFT') {
+    return { cls: 'sokan-pill--muted', label: isFa ? 'پیش‌نویس' : 'Draft' };
+  }
   if (dossier.status === 'REJECTED') {
     return { cls: 'sokan-pill--bad', label: isFa ? 'عدم تأیید' : 'Rejected' };
   }
@@ -162,11 +172,14 @@ export function NeedRequestDecisionPage() {
   const [printOpen, setPrintOpen] = useState(false);
   const [historyStage, setHistoryStage] = useState<WorkflowStageCode | null>(null);
   const [documentFormOpenId, setDocumentFormOpenId] = useState<string | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   const isFa = i18n.language === 'fa';
   const sessionQuery = useQuery(sessionQueryOptions);
   const detailQuery = useQuery(needRequestDetailQueryOptions(id));
   const decisionMutation = useSubmitStageDecisionMutation(id);
+  const cancelMutation = useCancelNeedRequestMutation(id);
+  const decideCancelMutation = useDecideCancelRequestMutation(id);
 
   const user = sessionQuery.data ?? null;
   const dossier = detailQuery.data;
@@ -198,8 +211,11 @@ export function NeedRequestDecisionPage() {
   const interval = getJalaliIntervalInfo(dossier.requiredDate);
   const statusPill = getStatusPill(dossier, isFa);
   const clampedStageNum = Math.min(Math.max(stageMeta.num, 1), 9);
-  const millionRial = Math.round(dossier.estimatedCostRial / 1_000_000);
   const costUsd = sumItemsCostUsd(dossier.items);
+  const estimate = buildCostEstimateView(dossier.estimatedCostRial, costUsd);
+  const cancelMode = ownerCancelMode(dossier, user?.userId);
+  const showCancelDecision = canDecideCancelRequest(dossier, user?.roleCode);
+  const visibleCancelReason = dossier.cancelReason ?? dossier.cancelRequest?.reason ?? null;
   const latestReturn = [...dossier.submissions].reverse().find((s) => s.decision === 'RETURN');
   const latestReturnOpinion = latestReturn ? getSubmissionFinalOpinion(latestReturn) : undefined;
   const isApplicantReturn =
@@ -254,6 +270,29 @@ export function NeedRequestDecisionPage() {
     setSignOpen(false);
     setExpertNote('');
     message.success(`پرونده به «${getStageMeta(updated.currentStage).title}» منتقل شد.`);
+  };
+
+  const handleCancelRequest = async (reason: string) => {
+    try {
+      await cancelMutation.mutateAsync({ reason });
+      setCancelOpen(false);
+      message.success(t('needRequests.cancelRequested'));
+    } catch (error) {
+      message.error(isHttpError(error) ? error.message : t('errors.network'));
+    }
+  };
+
+  const handleCancelDecision = async (decision: 'APPROVE' | 'REJECT') => {
+    try {
+      await decideCancelMutation.mutateAsync({ decision });
+      message.success(
+        decision === 'APPROVE'
+          ? t('needRequests.cancelApproved')
+          : t('needRequests.cancelRejected'),
+      );
+    } catch (error) {
+      message.error(isHttpError(error) ? error.message : t('errors.network'));
+    }
   };
 
   const handleDownloadAttachment = (fileName: string, docType: string) => {
@@ -360,7 +399,7 @@ export function NeedRequestDecisionPage() {
                       ) : null}
                     </td>
                     <td className="whitespace-nowrap tabular-nums">
-                      {fmtNum(item.quantity)} {unitLabel(item.unit)}
+                      {formatItemQuantity(item.quantity, isFa)} {unitLabel(item.unit)}
                     </td>
                     <td className="whitespace-nowrap tabular-nums">
                       <div>{unitPrice > 0 ? fmtMoney(Math.round(unitPrice / 1_000_000)) : '—'}</div>
@@ -423,48 +462,64 @@ export function NeedRequestDecisionPage() {
     }
 
     if (effectiveTab === 'log') {
-      if (dossier.submissions.length === 0) {
-        return (
-          <div className="py-6 text-center text-[13px] text-text-muted">{t('desk.noEvents')}</div>
-        );
-      }
       return (
-        <div className="overflow-x-auto">
-          <table className="sokan-table">
-            <thead>
-              <tr>
-                <th>{t('desk.colStage')}</th>
-                <th>{t('desk.colActor')}</th>
-                <th>{t('desk.colTime')}</th>
-                <th>{t('desk.colSignature')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {dossier.submissions.map((sub) => {
-                const st = STAGE_MAP[sub.stage];
-                return (
-                  <tr
-                    key={sub.id}
-                    onClick={() => setHistoryStage(sub.stage)}
-                    className="cursor-pointer"
-                  >
-                    <td className="font-medium text-text-primary">
-                      {st ? `${fmtNum(st.num)}. ${st.title}` : sub.stage}
-                    </td>
-                    <td>{sub.actor.fullName}</td>
-                    <td className="whitespace-nowrap text-text-muted">{sub.signedAt}</td>
-                    <td>
-                      <SignatureStamp
-                        fullName={sub.actor.fullName}
-                        markClassName="h-7 w-auto max-w-[90px] object-contain"
-                        nameClassName="mt-0.5 text-[9px] font-semibold text-slate-700"
-                      />
-                    </td>
+        <div className="space-y-3">
+          {visibleCancelReason ? (
+            <div className="sokan-note">
+              <div>
+                <b className="block font-semibold">{t('needRequests.cancelReasonLabel')}</b>
+                <p className="mb-0 whitespace-pre-wrap text-[13px] text-text-primary">
+                  {visibleCancelReason}
+                </p>
+                {dossier.cancelRequest?.status === 'PENDING' ? (
+                  <span className="mt-1 block text-[12px] text-text-muted">
+                    {t('needRequests.cancelPending')}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+          {dossier.submissions.length === 0 ? (
+            <div className="py-6 text-center text-[13px] text-text-muted">{t('desk.noEvents')}</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="sokan-table">
+                <thead>
+                  <tr>
+                    <th>{t('desk.colStage')}</th>
+                    <th>{t('desk.colActor')}</th>
+                    <th>{t('desk.colTime')}</th>
+                    <th>{t('desk.colSignature')}</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  {dossier.submissions.map((sub) => {
+                    const st = STAGE_MAP[sub.stage];
+                    return (
+                      <tr
+                        key={sub.id}
+                        onClick={() => setHistoryStage(sub.stage)}
+                        className="cursor-pointer"
+                      >
+                        <td className="font-medium text-text-primary">
+                          {st ? `${fmtNum(st.num)}. ${st.title}` : sub.stage}
+                        </td>
+                        <td>{sub.actor.fullName}</td>
+                        <td className="whitespace-nowrap text-text-muted">{sub.signedAt}</td>
+                        <td>
+                          <SignatureStamp
+                            fullName={sub.actor.fullName}
+                            markClassName="h-7 w-auto max-w-[90px] object-contain"
+                            nameClassName="mt-0.5 text-[9px] font-semibold text-slate-700"
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       );
     }
@@ -621,13 +676,18 @@ export function NeedRequestDecisionPage() {
                   <span>{t('desk.estimateLabel')}</span>
                 </small>
                 <b className="block text-[13.5px] font-semibold tabular-nums text-text-primary">
-                  {dossier.estimatedCostRial > 0
-                    ? `${fmtMoney(millionRial)} ${t('cartable.millionRialShort')}`
+                  {estimate.millionRial !== null
+                    ? `${formatScaledAmount(estimate.millionRial, isFa)} ${t('cost.millionRial')}`
                     : '—'}
                 </b>
-                {costUsd > 0 ? (
+                {estimate.thousandUsd !== null ? (
                   <span className="mt-0.5 block text-[12px] font-medium tabular-nums text-text-secondary">
-                    {formatUsdAmount(costUsd, isFa)} {t('cartable.usdShort')}
+                    {formatScaledAmount(estimate.thousandUsd, isFa)} {t('cost.thousandUsd')}
+                  </span>
+                ) : null}
+                {estimate.fxRateRialPerUsd !== null ? (
+                  <span className="mt-0.5 block text-[12px] font-medium tabular-nums text-text-secondary">
+                    {formatScaledAmount(estimate.fxRateRialPerUsd, isFa)} {t('cost.fxRate')}
                   </span>
                 ) : null}
               </div>
@@ -654,6 +714,41 @@ export function NeedRequestDecisionPage() {
                 </b>
               </div>
             </div>
+            {cancelMode || showCancelDecision || dossier.status === 'DRAFT' ? (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {dossier.status === 'DRAFT' ? (
+                  <Button
+                    type="primary"
+                    onClick={() => void navigate(`/need-requests/new?draft=${dossier.id}`)}
+                  >
+                    {t('needRequests.continueDraft')}
+                  </Button>
+                ) : null}
+                {cancelMode ? (
+                  <Button danger onClick={() => setCancelOpen(true)}>
+                    {t('needRequests.requestCancel')}
+                  </Button>
+                ) : null}
+                {showCancelDecision ? (
+                  <>
+                    <Button
+                      type="primary"
+                      danger
+                      loading={decideCancelMutation.isPending}
+                      onClick={() => void handleCancelDecision('APPROVE')}
+                    >
+                      {t('needRequests.approveCancel')}
+                    </Button>
+                    <Button
+                      loading={decideCancelMutation.isPending}
+                      onClick={() => void handleCancelDecision('REJECT')}
+                    >
+                      {t('needRequests.rejectCancel')}
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
           </section>
 
           {/* Tabs Card */}
@@ -866,6 +961,14 @@ export function NeedRequestDecisionPage() {
         registeredAt={dossier.registeredAt}
         stageEnteredAt={dossier.stageEnteredAt}
         onClose={() => setHistoryStage(null)}
+      />
+      <CancelReasonModal
+        open={cancelOpen}
+        title={t('needRequests.requestCancel')}
+        confirmLabel={t('needRequests.requestCancel')}
+        loading={cancelMutation.isPending}
+        onClose={() => setCancelOpen(false)}
+        onSubmit={(reason) => void handleCancelRequest(reason)}
       />
 
       <PrintPreviewModal open={printOpen} dossier={dossier} onClose={() => setPrintOpen(false)} />
