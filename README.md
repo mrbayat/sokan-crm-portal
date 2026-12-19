@@ -82,12 +82,11 @@ npm run build          # بیلد نهایی نسخه تولید (dist/)
 
 ## ۴. استقرار (CI/CD)
 
-استقرار مثل `sokan-crm-core` با GitLab CI است و با هر push به برنچ **`stage`** اجرا می‌شود (runnerهای با تگ `matfa-software-project`). فایل‌ها در پوشهٔ `devops/` هستند:
+استقرار مثل `sokan-crm-core` با GitLab CI است و با هر push به برنچ **`stage`** اجرا می‌شود (runnerهای با تگ `matfa-software-project`). برخلاف core مرحلهٔ check ندارد: تست‌ها، lint و typecheck در pipeline اجرا نمی‌شوند و آن‌ها را پیش از push به `stage` به‌صورت محلی اجرا کنید. فقط `npm run build` داخل ساخت image (که `tsc -b` را هم اجرا می‌کند) با خطا استقرار را متوقف می‌کند. فایل‌ها در پوشهٔ `devops/` هستند:
 
 | فایل                                      | کار                                                                                                                                                                                     |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `devops/.gitlab-ci.yml`                   | متغیرها و مراحل pipeline                                                                                                                                                                |
-| `devops/pipes-stage/check.pipeline.yml`   | `npm ci`، `typecheck`، `lint` و `test`؛ با خطا، build و استقرار متوقف می‌شود                                                                                                            |
 | `devops/pipes-stage/startup.pipeline.yml` | خواندن متغیرهای CI و ساخت `docker.env` و `server.env`                                                                                                                                   |
 | `devops/pipes-stage/deploy.pipeline.yml`  | ساخت و push تصویر `<registry>/docker-images/software-project/sokan-crm/portal/stage:<pipeline id>`، کپی `docker-compose.yml` به `/opt/sokan-crm/portal` با SSH و `docker compose up -d` |
 | `devops/dockerfiles/Dockerfile.stage`     | build با Node و سرو کردن `dist/` با nginx                                                                                                                                               |

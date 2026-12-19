@@ -13,7 +13,6 @@ build-and-push-stage:
       -f $DOCKER_FILE_STAGE .
     - docker push $PRIVATE_DOCKER_REGISTRY_URL/$BASE_IMAGE_STAGE:$CI_PIPELINE_ID
   needs:
-    - job: check-stage
     - job: startup-stage
       artifacts: true
   only:

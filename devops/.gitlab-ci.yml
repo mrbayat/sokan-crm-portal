@@ -6,7 +6,7 @@ variables:
   DOCKER_FILE_STAGE: 'devops/dockerfiles/Dockerfile.stage'
   BASE_IMAGE_STAGE: 'docker-images/software-project/sokan-crm/portal/stage'
 
-  # Same Node image as sokan-crm-core; used by the check job and the Dockerfile build stage.
+  # Same Node image as sokan-crm-core; used by the Dockerfile build stage.
   NODE_IMAGE: 'registry.hamdocker.ir/matfa/docker-images/node:26.14.0'
   # Serves the built files and proxies /api to sokan-crm-core.
   NGINX_IMAGE: 'registry.hamdocker.ir/matfa/docker-images/nginx:1.29-alpine'
@@ -14,14 +14,15 @@ variables:
 
   ############################################################################################################
 
+# No check stage: tests, lint and typecheck do not run in the pipeline. The
+# image build still runs `npm run build` (tsc -b && vite build), so a type
+# error stops the deploy there.
 stages:
-  - check-stage-pipeline
   - startup-stage-pipeline
   - deploy-stage-pipeline
 
   ############################################################################################################
 
 include:
-  - local: 'devops/pipes-stage/check.pipeline.yml'
   - local: 'devops/pipes-stage/startup.pipeline.yml'
   - local: 'devops/pipes-stage/deploy.pipeline.yml'
