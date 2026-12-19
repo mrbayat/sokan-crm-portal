@@ -1,0 +1,35 @@
+# The pipeline passes all three values; the defaults let the image be built
+# by hand the same way.
+ARG NODE_IMAGE=registry.hamdocker.ir/matfa/docker-images/node:26.14.0
+ARG NGINX_IMAGE=registry.hamdocker.ir/matfa/docker-images/nginx:1.29-alpine
+ARG NPM_REGISTRY=https://mirror.abrha.net/repository/npm/
+
+FROM ${NODE_IMAGE} AS builder
+
+ARG NPM_REGISTRY
+ENV NPM_CONFIG_REGISTRY=${NPM_REGISTRY}
+# No git hooks inside the image.
+ENV HUSKY=0
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY . .
+
+# Vite writes VITE_* values into the bundle at build time, so the stage
+# settings are fixed here: the API is reached on the same origin (/api/v1,
+# proxied by nginx below) and the mock service worker stays off.
+ENV VITE_API_BASE_URL=/api/v1 \
+    VITE_DEFAULT_LOCALE=fa \
+    VITE_ENABLE_MOCKS=false
+
+RUN npm run build
+
+FROM ${NGINX_IMAGE} AS production
+
+COPY devops/dockerfiles/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+EXPOSE 80

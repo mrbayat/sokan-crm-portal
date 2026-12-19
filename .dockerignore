@@ -1,0 +1,24 @@
+# Only what the image build needs: sources, public assets, devops and manifests.
+node_modules
+dist
+coverage
+.git
+devops/.gitlab-ci.yml
+devops/pipes-stage
+.husky
+.agents
+.agent
+.cursor
+.rtk
+.claude
+_bmad
+_bmad-output
+docs
+graphify-out
+.idea
+.vscode
+*.log
+*.tsbuildinfo
+# Local env files would change the build (Vite reads .env*); stage values are set in the Dockerfile.
+.env
+.env.*

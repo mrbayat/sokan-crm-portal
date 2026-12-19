@@ -1,0 +1,27 @@
+image: registry.hamdocker.ir/matfa/docker-images/docker:27.5.1
+
+variables:
+  APP_DIR_STAGE: '/opt/sokan-crm/portal'
+
+  DOCKER_FILE_STAGE: 'devops/dockerfiles/Dockerfile.stage'
+  BASE_IMAGE_STAGE: 'docker-images/software-project/sokan-crm/portal/stage'
+
+  # Same Node image as sokan-crm-core; used by the check job and the Dockerfile build stage.
+  NODE_IMAGE: 'registry.hamdocker.ir/matfa/docker-images/node:26.14.0'
+  # Serves the built files and proxies /api to sokan-crm-core.
+  NGINX_IMAGE: 'registry.hamdocker.ir/matfa/docker-images/nginx:1.29-alpine'
+  NPM_REGISTRY: 'https://mirror.abrha.net/repository/npm/'
+
+  ############################################################################################################
+
+stages:
+  - check-stage-pipeline
+  - startup-stage-pipeline
+  - deploy-stage-pipeline
+
+  ############################################################################################################
+
+include:
+  - local: 'devops/pipes-stage/check.pipeline.yml'
+  - local: 'devops/pipes-stage/startup.pipeline.yml'
+  - local: 'devops/pipes-stage/deploy.pipeline.yml'

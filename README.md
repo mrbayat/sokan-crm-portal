@@ -80,7 +80,41 @@ npm run build          # بیلد نهایی نسخه تولید (dist/)
 
 ---
 
-## ۴. مستندات مرجع
+## ۴. استقرار (CI/CD)
+
+استقرار مثل `sokan-crm-core` با GitLab CI است و با هر push به برنچ **`stage`** اجرا می‌شود (runnerهای با تگ `matfa-software-project`). فایل‌ها در پوشهٔ `devops/` هستند:
+
+| فایل                                      | کار                                                                                                                                                                                     |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `devops/.gitlab-ci.yml`                   | متغیرها و مراحل pipeline                                                                                                                                                                |
+| `devops/pipes-stage/check.pipeline.yml`   | `npm ci`، `typecheck`، `lint` و `test`؛ با خطا، build و استقرار متوقف می‌شود                                                                                                            |
+| `devops/pipes-stage/startup.pipeline.yml` | خواندن متغیرهای CI و ساخت `docker.env` و `server.env`                                                                                                                                   |
+| `devops/pipes-stage/deploy.pipeline.yml`  | ساخت و push تصویر `<registry>/docker-images/software-project/sokan-crm/portal/stage:<pipeline id>`، کپی `docker-compose.yml` به `/opt/sokan-crm/portal` با SSH و `docker compose up -d` |
+| `devops/dockerfiles/Dockerfile.stage`     | build با Node و سرو کردن `dist/` با nginx                                                                                                                                               |
+| `devops/dockerfiles/nginx.conf`           | تنظیمات nginx داخل تصویر                                                                                                                                                                |
+| `devops/docker-compose.yml`               | container `sokan-crm-portal` روی پورت **8090** و شبکهٔ `shared_network`                                                                                                                  |
+
+**راه‌اندازی یک‌باره در GitLab:**
+
+- **Settings → CI/CD → General pipelines → CI/CD configuration file** = `devops/.gitlab-ci.yml`
+- متغیرهای `PRIVATE_DOCKER_REGISTRY` و `GENERAL_PROJECT_SERVER` را مثل پروژهٔ `sokan-crm-core` تعریف کنید.
+- تصویر `NGINX_IMAGE` در `devops/.gitlab-ci.yml` (`registry.hamdocker.ir/matfa/docker-images/nginx:1.29-alpine`) باید در registry موجود باشد؛ اگر نام یا نسخهٔ دیگری دارد، همان‌جا عوض کنید.
+
+**تنظیمات build:** Vite مقدارهای `VITE_*` را هنگام build داخل bundle می‌گذارد، پس برای stage در `Dockerfile.stage` ثابت شده‌اند: `VITE_API_BASE_URL=/api/v1` و `VITE_ENABLE_MOCKS=false` (داده‌های آزمایشی خاموش، API واقعی). فایل‌های `.env*` وارد تصویر نمی‌شوند و روی سرور هم `.env` لازم نیست.
+
+**اتصال به API:** nginx داخل container صفحات را می‌دهد و هر درخواست `/api/...` را بدون تغییر مسیر روی `shared_network` به container `sokan-crm-core:3000` می‌فرستد. پورتال و API از یک دامنه دیده می‌شوند، پس CORS لازم نیست و کوکی‌های ورود (`SameSite=Strict`) کار می‌کنند. اگر container بک‌اند دوباره ساخته شود (IP تازه)، nginx نام آن را دوباره پیدا می‌کند؛ اگر بک‌اند بالا نباشد، `/api` خطای `502` می‌دهد و خود پورتال بالا می‌ماند.
+
+**nginx:**
+
+- مسیرهای برنامه (مثل `/login`) `index.html` را می‌گیرند؛ فایلی که وجود ندارد (مسیری با پسوند) `404` است.
+- `assets/` با نام hash‌دار یک سال cache می‌شود؛ `index.html`، `sw.js` و `manifest.webmanifest` با `no-cache` تا هر deploy همان لحظه دیده شود.
+- حداکثر حجم درخواست `75m` (بک‌اند تا 70 MiB فایل می‌پذیرد).
+
+دامنهٔ پورتال را در ابرآروان به پورت `8090` سرور وصل کنید و برای مسیر `/api/*` قانون **Bypass cache** بگذارید.
+
+---
+
+## ۵. مستندات مرجع
 
 - سند قرارداد داده‌ها و قوانین نسخه `v2.0`: [`docs/code_artifact (9).md`](<docs/code_artifact%20(9).md>)
 - پیش‌نمایش مرجع رابط کاربری: [`docs/code_artifact (5).html`](<docs/code_artifact%20(5).html>)

@@ -1,0 +1,56 @@
+build-and-push-stage:
+  stage: deploy-stage-pipeline
+  tags:
+    - matfa-software-project
+  script:
+    - source docker.env
+    - docker login -u $PRIVATE_DOCKER_REGISTRY_USER -p $PRIVATE_DOCKER_REGISTRY_PASSWORD $PRIVATE_DOCKER_REGISTRY_URL
+    - docker build
+      --build-arg NODE_IMAGE=$NODE_IMAGE
+      --build-arg NGINX_IMAGE=$NGINX_IMAGE
+      --build-arg NPM_REGISTRY=$NPM_REGISTRY
+      -t $PRIVATE_DOCKER_REGISTRY_URL/$BASE_IMAGE_STAGE:$CI_PIPELINE_ID
+      -f $DOCKER_FILE_STAGE .
+    - docker push $PRIVATE_DOCKER_REGISTRY_URL/$BASE_IMAGE_STAGE:$CI_PIPELINE_ID
+  needs:
+    - job: check-stage
+    - job: startup-stage
+      artifacts: true
+  only:
+    - stage
+  retry: 1
+
+#########################################################################
+
+publish-to-server-stage:
+  stage: deploy-stage-pipeline
+  before_script:
+    - set -o allexport
+    - source server.env
+    - source docker.env
+    - set +o allexport
+
+    - mkdir -p ~/.ssh
+    - echo "$SSH_SERVER_PRIVATE_KEY" | base64 -d > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - eval "$(ssh-agent -s)"
+    - echo "$SSH_SERVER_PASSPHRASE" | ssh-add ~/.ssh/id_rsa
+  script:
+    - sed -i 's|APPLICATION_IMAGE|'"$PRIVATE_DOCKER_REGISTRY_URL"'\/'"$BASE_IMAGE_STAGE"':'"$CI_PIPELINE_ID"'|g' ./devops/docker-compose.yml
+    # Only the compose file is copied: the portal needs no .env on the server.
+    # The portal's folder on the server is created on the first deploy.
+    - ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no $SSH_SERVER_HOST -p $SSH_SERVER_PORT "mkdir -p '$APP_DIR_STAGE'"
+    - scp -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -P $SSH_SERVER_PORT ./devops/docker-compose.yml $SSH_SERVER_HOST:"$APP_DIR_STAGE"
+    - |
+      ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no $SSH_SERVER_HOST -p $SSH_SERVER_PORT "set -e
+      cd '$APP_DIR_STAGE'
+      docker compose -f docker-compose.yml up -d"
+  only:
+    - stage
+  tags:
+    - matfa-software-project
+  needs:
+    - job: startup-stage
+      artifacts: true
+    - job: build-and-push-stage
+  retry: 1
