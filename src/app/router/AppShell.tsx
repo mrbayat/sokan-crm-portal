@@ -1,4 +1,5 @@
 import {
+  AppstoreOutlined,
   BarChartOutlined,
   DatabaseOutlined,
   FileTextOutlined,
@@ -110,6 +111,12 @@ export function AppShell() {
         ],
       },
       {
+        key: '/master-data',
+        label: t('nav.masterData'),
+        icon: <AppstoreOutlined />,
+        isActive: location.pathname.startsWith('/master-data'),
+      },
+      {
         key: '/reports',
         label: t('nav.reports'),
         icon: <BarChartOutlined />,
@@ -172,6 +179,13 @@ export function AppShell() {
         subtitle: t('nav.commandGroupCommand'),
         icon: <UserAddOutlined />,
         onSelect: () => void navigate('/users/register'),
+      },
+      {
+        id: 'cmd-master-data',
+        title: t('nav.commandMasterData'),
+        subtitle: t('nav.commandGroupCommand'),
+        icon: <AppstoreOutlined />,
+        onSelect: () => void navigate('/master-data'),
       },
       {
         id: 'cmd-theme',

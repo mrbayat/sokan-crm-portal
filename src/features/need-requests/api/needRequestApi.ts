@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
+import { isMocksEnabled } from '@/app/config/env';
 import { httpClient } from '@/shared/api/httpClient';
 import {
   needRequestDossierSchema,
@@ -43,11 +44,69 @@ export function needRequestDetailQueryOptions(id: string) {
   });
 }
 
+const useMockLookups = isMocksEnabled || import.meta.env.MODE === 'test';
+
 export const needRequestLookupsQueryOptions = queryOptions({
   queryKey: needRequestKeys.lookups(),
   queryFn: async ({ signal }): Promise<NeedRequestLookups> => {
-    const raw = await httpClient.get<unknown>('/lookups/need-request-options', { signal });
-    return needRequestLookupsSchema.parse(raw);
+    if (useMockLookups) {
+      const raw = await httpClient.get<unknown>('/lookups/need-request-options', { signal });
+      return needRequestLookupsSchema.parse(raw);
+    }
+
+    const [unitsRes, focusAreasRes, operatingSitesRes, supplierTypesRes, sourcesRes, levelsRes] =
+      await Promise.all([
+        httpClient.get<{ items: { id: string; name: string }[] }>('/units?status=active', {
+          signal,
+        }),
+        httpClient.get<{ items: { id: string; name: string; abbreviation: string }[] }>(
+          '/focus-areas?status=active',
+          { signal },
+        ),
+        httpClient.get<{ items: { id: string; name: string }[] }>(
+          '/operating-sites?status=active',
+          {
+            signal,
+          },
+        ),
+        httpClient.get<{
+          items: {
+            id: string;
+            name: string;
+            abbreviation: string;
+            purchaseType: 'domestic' | 'foreign';
+          }[];
+        }>('/supplier-types?status=active', { signal }),
+        httpClient.get<{ items: { id: string; name: string }[] }>(
+          '/identification-sources?status=active',
+          { signal },
+        ),
+        httpClient.get<{ items: { id: string; name: string }[] }>(
+          '/approval-levels?status=active',
+          {
+            signal,
+          },
+        ),
+      ]);
+
+    return needRequestLookupsSchema.parse({
+      applicantUnits: unitsRes.items.map((u) => ({ id: u.id, label: u.name })),
+      requestDomains: focusAreasRes.items.map((fa) => ({
+        id: fa.id,
+        code: fa.abbreviation,
+        label: fa.name,
+      })),
+      utilizationLocations: operatingSitesRes.items.map((site) => site.name),
+      provinces: [],
+      supplierTypes: supplierTypesRes.items.map((st) => ({
+        id: st.id,
+        label: st.name,
+        abbreviation: st.abbreviation,
+        purchaseType: st.purchaseType,
+      })),
+      identificationSources: sourcesRes.items.map((src) => ({ id: src.id, label: src.name })),
+      approvalLevels: levelsRes.items.map((lvl) => ({ id: lvl.id, label: lvl.name })),
+    });
   },
   staleTime: 10 * 60_000,
 });

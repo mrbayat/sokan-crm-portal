@@ -35,6 +35,7 @@
     "reports": "گزارش‌ها",
     "userManagement": "مدیریت کاربران",
     "userRegistration": "ثبت نام",
+    "masterData": "مدیریت اطلاعات پایه",
     "soonPhase2": "فاز ۲",
     "reportsSoonTitle": "در فاز ۲",
     "pendingBadgeAria": "{{count}} مورد در انتظار",
@@ -49,6 +50,7 @@
     "commandGoDatabase": "درخواست‌ها",
     "commandGoDocs": "مرکز اسناد",
     "commandUserRegistration": "ثبت نام کاربر",
+    "commandMasterData": "مدیریت اطلاعات پایه",
     "commandLightMode": "حالت روشن",
     "commandDarkMode": "حالت تیره",
     "keyboardMove": "حرکت",
@@ -651,6 +653,68 @@
       "itemsTitle": "جدول ریز اقلام",
       "attachmentsTitle": "مدارک پیوست‌شده",
       "noAttachments": "مدرکی پیوست نشده است."
+    }
+  },
+  "masterData": {
+    "title": "مدیریت اطلاعات پایه",
+    "subtitle": "تعریف و ویرایش مقادیر پایه سامانه (یگان‌ها از طریق دیتابیس ثبت می‌شوند).",
+    "sidebarTitle": "زیرمنوهای اطلاعات پایه",
+    "fields": {
+      "name": "عنوان",
+      "namePlaceholder": "عنوان را وارد کنید",
+      "abbreviation": "کد اختصاری",
+      "abbreviationPlaceholder": "مثلاً ISR یا PRV",
+      "purchaseType": "نوع خرید",
+      "purchaseTypePlaceholder": "نوع خرید را انتخاب کنید",
+      "domestic": "داخلی",
+      "foreign": "خارجی",
+      "status": "وضعیت",
+      "active": "فعال",
+      "inactive": "غیرفعال"
+    },
+    "actions": {
+      "create": "افزودن مورد جدید",
+      "saveEdit": "ذخیره تغییرات",
+      "cancelEdit": "انصراف از ویرایش",
+      "edit": "ویرایش",
+      "delete": "حذف",
+      "deleteConfirmTitle": "حذف این مورد؟",
+      "deleteConfirmOk": "بله، حذف شود",
+      "deleteConfirmCancel": "انصراف"
+    },
+    "table": {
+      "actions": "عملیات",
+      "empty": "هنوز موردی ثبت نشده است."
+    },
+    "messages": {
+      "created": "«{{name}}» با موفقیت ثبت شد.",
+      "updated": "«{{name}}» با موفقیت ویرایش شد.",
+      "deleted": "«{{name}}» حذف شد."
+    },
+    "validation": {
+      "abbreviationInvalid": "کد اختصاری باید با حرف انگلیسی شروع شود و فقط شامل حروف انگلیسی، اعداد، - و _ باشد."
+    },
+    "resources": {
+      "supplierTypes": {
+        "label": "انواع تأمین‌کننده",
+        "description": "مدیریت انواع تأمین‌کننده داخلی و خارجی به همراه کد اختصاری"
+      },
+      "identificationSources": {
+        "label": "منابع شناسایی",
+        "description": "مدیریت منابع شناسایی نیازها و درخواست‌ها"
+      },
+      "approvalLevels": {
+        "label": "سطوح تصویب",
+        "description": "مدیریت سطوح تصویب درخواست‌ها و قراردادها"
+      },
+      "operatingSites": {
+        "label": "محل بهره‌برداری",
+        "description": "مدیریت محل‌های بهره‌برداری"
+      },
+      "focusAreas": {
+        "label": "حوزه‌ها و محورها",
+        "description": "مدیریت حوزه‌ها و محورها به همراه کد اختصاری"
+      }
     }
   }
 }

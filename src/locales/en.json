@@ -35,6 +35,7 @@
     "reports": "Reports",
     "userManagement": "User Management",
     "userRegistration": "Registration",
+    "masterData": "Master Data",
     "soonPhase2": "Phase 2",
     "reportsSoonTitle": "Coming in Phase 2",
     "pendingBadgeAria": "{{count}} pending items",
@@ -49,6 +50,7 @@
     "commandGoDatabase": "Requests",
     "commandGoDocs": "Documents Center",
     "commandUserRegistration": "Register user",
+    "commandMasterData": "Master Data Management",
     "commandLightMode": "Light mode",
     "commandDarkMode": "Dark mode",
     "keyboardMove": "Navigate",
@@ -650,6 +652,68 @@
       "itemsTitle": "Requested Items",
       "attachmentsTitle": "Attached Documents",
       "noAttachments": "No documents attached."
+    }
+  },
+  "masterData": {
+    "title": "Master Data Management",
+    "subtitle": "Manage system base lookups (units are registered directly in the database).",
+    "sidebarTitle": "Master Data Sections",
+    "fields": {
+      "name": "Name",
+      "namePlaceholder": "Enter name",
+      "abbreviation": "Abbreviation",
+      "abbreviationPlaceholder": "e.g. ISR or PRV",
+      "purchaseType": "Purchase type",
+      "purchaseTypePlaceholder": "Select purchase type",
+      "domestic": "Domestic",
+      "foreign": "Foreign",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "actions": {
+      "create": "Add item",
+      "saveEdit": "Save changes",
+      "cancelEdit": "Cancel edit",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirmTitle": "Delete this item?",
+      "deleteConfirmOk": "Yes, delete",
+      "deleteConfirmCancel": "Cancel"
+    },
+    "table": {
+      "actions": "Actions",
+      "empty": "No items have been added yet."
+    },
+    "messages": {
+      "created": "«{{name}}» created successfully.",
+      "updated": "«{{name}}» updated successfully.",
+      "deleted": "«{{name}}» deleted."
+    },
+    "validation": {
+      "abbreviationInvalid": "Abbreviation must start with an English letter and contain only English letters, digits, - and _."
+    },
+    "resources": {
+      "supplierTypes": {
+        "label": "Supplier Types",
+        "description": "Manage domestic and foreign supplier types with abbreviations"
+      },
+      "identificationSources": {
+        "label": "Identification Sources",
+        "description": "Manage need-request identification sources"
+      },
+      "approvalLevels": {
+        "label": "Approval Levels",
+        "description": "Manage approval levels for requests and contracts"
+      },
+      "operatingSites": {
+        "label": "Operating Sites",
+        "description": "Manage operating sites"
+      },
+      "focusAreas": {
+        "label": "Focus Areas",
+        "description": "Manage focus areas and axes with abbreviations"
+      }
     }
   }
 }

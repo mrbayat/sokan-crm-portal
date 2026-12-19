@@ -578,8 +578,27 @@ export function CreateNeedRequestPage() {
     { title: 'مرور و امضای نهایی', description: 'کنترل نهایی و ارسال به عملیات' },
   ];
 
+  const supplierTypeOptions = lookups?.supplierTypes
+    ? lookups.supplierTypes
+        .filter(
+          (item) =>
+            item.purchaseType === (purchaseTypeWatch === 'DOMESTIC' ? 'domestic' : 'foreign'),
+        )
+        .map((item) => ({ value: item.id, label: item.label }))
+    : supplierTypeOptionsForPurchase(purchaseTypeWatch);
+
+  const discoveryChannelOptions = lookups?.identificationSources
+    ? lookups.identificationSources.map((item) => ({ value: item.id, label: item.label }))
+    : DISCOVERY_CHANNEL_OPTIONS;
+
+  const approvalLevelOptions = lookups?.approvalLevels
+    ? lookups.approvalLevels.map((item) => ({ value: item.id, label: item.label }))
+    : APPROVAL_AUTHORITY_LEVEL_OPTIONS;
+
   const approvalLevelLabel = approvalAuthorityWatch
-    ? APPROVAL_AUTHORITY_LEVEL_LABELS[approvalAuthorityWatch]
+    ? (lookups?.approvalLevels?.find((item) => item.id === approvalAuthorityWatch)?.label ??
+      APPROVAL_AUTHORITY_LEVEL_LABELS[approvalAuthorityWatch] ??
+      approvalAuthorityWatch)
     : '—';
   const getExtClass = (fileName: string) => {
     const ext = (fileName.split('.').pop() ?? '').toLowerCase();
@@ -745,7 +764,7 @@ export function CreateNeedRequestPage() {
                     label="نوع تأمین‌کننده"
                     rules={[{ required: true, message: t('validation.required') }]}
                   >
-                    <Select options={supplierTypeOptionsForPurchase(purchaseTypeWatch)} />
+                    <Select options={supplierTypeOptions} />
                   </Form.Item>
 
                   <Form.Item
@@ -753,7 +772,7 @@ export function CreateNeedRequestPage() {
                     label="مسیر / منبع شناسایی"
                     rules={[{ required: true, message: t('validation.required') }]}
                   >
-                    <Select options={DISCOVERY_CHANNEL_OPTIONS} />
+                    <Select options={discoveryChannelOptions} />
                   </Form.Item>
 
                   <Form.Item
@@ -1017,7 +1036,7 @@ export function CreateNeedRequestPage() {
                   >
                     <Select
                       placeholder={t('wizard.approvalLevelPlaceholder')}
-                      options={APPROVAL_AUTHORITY_LEVEL_OPTIONS}
+                      options={approvalLevelOptions}
                     />
                   </Form.Item>
 

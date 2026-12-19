@@ -74,6 +74,13 @@ export const router = createBrowserRouter([
           return { Component: UserRegistrationPage };
         },
       },
+      {
+        path: 'master-data',
+        lazy: async () => {
+          const { MasterDataPage } = await import('@/features/master-data');
+          return { Component: MasterDataPage };
+        },
+      },
     ],
   },
   {

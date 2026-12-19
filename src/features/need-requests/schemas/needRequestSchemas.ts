@@ -404,6 +404,18 @@ export const needRequestLookupsSchema = z.object({
   requestDomains: z.array(z.object({ id: z.string(), code: z.string(), label: z.string() })),
   utilizationLocations: z.array(z.string()),
   provinces: z.array(z.object({ id: z.string(), label: z.string() })),
+  supplierTypes: z
+    .array(
+      z.object({
+        id: z.string(),
+        label: z.string(),
+        abbreviation: z.string(),
+        purchaseType: z.enum(['domestic', 'foreign']),
+      }),
+    )
+    .optional(),
+  identificationSources: z.array(z.object({ id: z.string(), label: z.string() })).optional(),
+  approvalLevels: z.array(z.object({ id: z.string(), label: z.string() })).optional(),
 });
 export type NeedRequestLookups = z.infer<typeof needRequestLookupsSchema>;
 
