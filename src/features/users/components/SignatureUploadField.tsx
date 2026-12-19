@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import {
   USER_SIGNATURE_ACCEPT,
   USER_SIGNATURE_MAX_BYTES,
+  USER_SIGNATURE_MIN_BYTES,
 } from '../schemas/userRegistrationSchemas';
 
 export interface SignatureUploadFieldProps {
@@ -33,6 +34,10 @@ export function SignatureUploadField({ value, onChange, disabled }: SignatureUpl
       file.type === 'image/png' || file.type === 'image/jpeg' || file.type === 'image/webp';
     if (!mimeOk) {
       message.error(t('users.registration.signatureInvalidType'));
+      return Upload.LIST_IGNORE;
+    }
+    if (file.size < USER_SIGNATURE_MIN_BYTES) {
+      message.error(t('users.registration.signatureTooSmall'));
       return Upload.LIST_IGNORE;
     }
     if (file.size > USER_SIGNATURE_MAX_BYTES) {

@@ -59,6 +59,12 @@
     "registration": {
       "title": "User Registration",
       "subtitle": "Enter identity details and the signature image for the new user.",
+      "username": "Username",
+      "usernamePlaceholder": "e.g. ali.rezaei",
+      "usernameInvalid": "Username may only contain English letters, digits, and single ., _ or -.",
+      "password": "Password",
+      "passwordPlaceholder": "At least 8 chars with letter and digit",
+      "passwordPolicy": "Password must contain at least one letter and one digit.",
       "firstName": "First name",
       "firstNamePlaceholder": "Enter first name",
       "lastName": "Last name",
@@ -69,6 +75,7 @@
       "positionPlaceholder": "Select a position",
       "positionSelectUnitFirst": "Select a unit first",
       "positionNone": "No positions have been provided for this unit",
+      "positionMaxThree": "At most 3 sub-units can be selected.",
       "domain": "Domain",
       "domainPlaceholder": "Select domains",
       "domainSelectUnitFirst": "Select a unit first",
@@ -83,13 +90,19 @@
       "domainInvalid": "The selected domain does not belong to the selected positions.",
       "signature": "Signature",
       "signatureUploadText": "Drag & drop the signature image, or click to browse",
-      "signatureUploadHint": "Allowed: PNG, JPG, WEBP (max 2 MB)",
+      "signatureUploadHint": "Allowed: PNG, JPG, WEBP (max 1 MB)",
       "signaturePreviewAlt": "Signature preview",
       "signatureInvalidType": "Only PNG, JPG, or WEBP images are allowed.",
-      "signatureTooLarge": "Signature file must be 2 MB or smaller.",
+      "signatureTooSmall": "Signature file must be at least 100 bytes.",
+      "signatureTooLarge": "Signature file must be 1 MB or smaller.",
       "removeSignature": "Remove signature",
       "submit": "Register user",
-      "success": "User «{{name}}» registered successfully."
+      "success": "User «{{name}}» registered successfully.",
+      "employeeTab": "Register employee",
+      "adminTab": "Register admin",
+      "adminSubtitle": "Admins are registered without a unit, sub-unit, or signature image.",
+      "adminSubmit": "Register admin",
+      "adminSuccess": "Admin «{{name}}» registered successfully."
     }
   },
   "errors": {

@@ -32,11 +32,18 @@ export function isHttpError(error: unknown): error is HttpError {
 export function normalizeProblemDetails(payload: unknown, fallbackStatus: number): ProblemDetails {
   if (typeof payload === 'object' && payload !== null) {
     const record = payload as Record<string, unknown>;
+    const status =
+      typeof record['status'] === 'number'
+        ? record['status']
+        : typeof record['statusCode'] === 'number'
+          ? record['statusCode']
+          : fallbackStatus;
     const title =
       typeof record['title'] === 'string' && record['title'].length > 0
         ? record['title']
-        : `HTTP ${fallbackStatus}`;
-    const status = typeof record['status'] === 'number' ? record['status'] : fallbackStatus;
+        : typeof record['code'] === 'string' && record['code'].length > 0
+          ? record['code']
+          : `HTTP ${status}`;
     const problem: ProblemDetails = { title, status };
 
     if (typeof record['type'] === 'string') {
@@ -44,13 +51,20 @@ export function normalizeProblemDetails(payload: unknown, fallbackStatus: number
     }
     if (typeof record['detail'] === 'string') {
       problem.detail = record['detail'];
+    } else if (typeof record['message'] === 'string') {
+      problem.detail = record['message'];
     }
     if (typeof record['instance'] === 'string') {
       problem.instance = record['instance'];
     }
-    if (Array.isArray(record['errors'])) {
+    const rawErrors = Array.isArray(record['errors'])
+      ? record['errors']
+      : Array.isArray(record['details'])
+        ? record['details']
+        : null;
+    if (rawErrors) {
       const validErrors: ProblemFieldError[] = [];
-      for (const item of record['errors']) {
+      for (const item of rawErrors) {
         if (
           typeof item === 'object' &&
           item !== null &&

@@ -59,6 +59,12 @@
     "registration": {
       "title": "ثبت نام کاربر",
       "subtitle": "اطلاعات هویتی و تصویر امضای کاربر جدید را وارد کنید.",
+      "username": "نام کاربری",
+      "usernamePlaceholder": "مثلاً ali.rezaei",
+      "usernameInvalid": "نام کاربری فقط می‌تواند شامل حروف انگلیسی، اعداد و کاراکترهای . _ - باشد.",
+      "password": "رمز عبور",
+      "passwordPlaceholder": "حداقل ۸ کاراکتر شامل حرف و عدد",
+      "passwordPolicy": "رمز عبور باید حداقل شامل یک حرف انگلیسی و یک عدد باشد.",
       "firstName": "نام",
       "firstNamePlaceholder": "نام را وارد کنید",
       "lastName": "نام خانوادگی",
@@ -69,6 +75,7 @@
       "positionPlaceholder": "سمت را انتخاب کنید",
       "positionSelectUnitFirst": "ابتدا یگان را انتخاب کنید",
       "positionNone": "سمت این یگان هنوز اعلام نشده است",
+      "positionMaxThree": "حداکثر ۳ سمت (زیرمجموعه) می‌توان انتخاب کرد.",
       "domain": "حوزه",
       "domainPlaceholder": "حوزه را انتخاب کنید",
       "domainSelectUnitFirst": "ابتدا یگان را انتخاب کنید",
@@ -83,13 +90,19 @@
       "domainInvalid": "حوزه انتخاب‌شده متعلق به سمت‌های انتخاب‌شده نیست.",
       "signature": "امضا",
       "signatureUploadText": "تصویر امضا را اینجا بکشید یا کلیک کنید",
-      "signatureUploadHint": "فرمت‌های مجاز: PNG، JPG، WEBP (حداکثر ۲ مگابایت)",
+      "signatureUploadHint": "فرمت‌های مجاز: PNG، JPG، WEBP (حداکثر ۱ مگابایت)",
       "signaturePreviewAlt": "پیش‌نمایش امضا",
       "signatureInvalidType": "فقط تصویر PNG، JPG یا WEBP مجاز است.",
-      "signatureTooLarge": "حجم فایل امضا نباید بیشتر از ۲ مگابایت باشد.",
+      "signatureTooSmall": "حجم فایل امضا باید حداقل ۱۰۰ بایت باشد.",
+      "signatureTooLarge": "حجم فایل امضا نباید بیشتر از ۱ مگابایت باشد.",
       "removeSignature": "حذف امضا",
       "submit": "ثبت کاربر",
-      "success": "کاربر «{{name}}» با موفقیت ثبت شد."
+      "success": "کاربر «{{name}}» با موفقیت ثبت شد.",
+      "employeeTab": "ثبت کارمند",
+      "adminTab": "ثبت مدیر سیستم",
+      "adminSubtitle": "مدیر سیستم بدون نیاز به یگان، سمت یا تصویر امضا ثبت می‌شود.",
+      "adminSubmit": "ثبت مدیر سیستم",
+      "adminSuccess": "مدیر سیستم «{{name}}» با موفقیت ثبت شد."
     }
   },
   "errors": {

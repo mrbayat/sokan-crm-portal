@@ -1,25 +1,31 @@
+import { isMocksEnabled } from '@/app/config/env';
+import {
+  registerAdmin,
+  registerEmployee,
+  uploadSignatureFile,
+  type ApiUnit,
+  type RegisterEmployeePayload,
+} from '../api/userRegistrationApi';
 import {
   REQUEST_DOMAINS,
   REQUEST_REGISTRATION_POSITION_ID,
   USER_REGISTRATION_POSITIONS,
   USER_REGISTRATION_UNITS,
 } from '../data/userRegistrationLookups';
-import type { UserRegistrationInput } from '../schemas/userRegistrationSchemas';
+import type {
+  AdminRegistrationInput,
+  UserRegistrationInput,
+} from '../schemas/userRegistrationSchemas';
 
 export interface RegisteredUserRecord {
   id: string;
+  username: string;
   firstName: string;
   lastName: string;
-  organizationUnit: string;
-  organizationUnitLabel: string;
-  positions: string[];
-  positionLabels: string[];
-  requestDomainIds: string[];
-  requestDomainLabels: string[];
-  signatureFileName: string;
-  signatureMimeType: string;
-  signatureSizeBytes: number;
-  createdAt: string;
+}
+
+export interface RegisterUserOptions {
+  unit?: ApiUnit | undefined;
 }
 
 function positionLabel(id: string): string {
@@ -33,24 +39,82 @@ function labelsFor(ids: string[], source: readonly { id: string; label: string }
   return ids.map((id) => source.find((item) => item.id === id)?.label ?? id);
 }
 
-export async function registerUser(input: UserRegistrationInput): Promise<RegisteredUserRecord> {
-  const unitLabel =
-    USER_REGISTRATION_UNITS.find((unit) => unit.id === input.organizationUnit)?.label ??
-    input.organizationUnit;
+export async function registerUser(
+  input: UserRegistrationInput,
+  options: RegisterUserOptions = {},
+): Promise<RegisteredUserRecord> {
+  if (isMocksEnabled || !options.unit) {
+    void positionLabel;
+    void labelsFor;
+    void USER_REGISTRATION_UNITS;
+    void REQUEST_DOMAINS;
+    return {
+      id: `usr-reg-${Date.now()}`,
+      username: input.username,
+      firstName: input.firstName,
+      lastName: input.lastName,
+    };
+  }
+
+  const uploadedSignature = await uploadSignatureFile(input.signatureFile);
+  const hasRegistrationAccess = input.positions.includes(REQUEST_REGISTRATION_POSITION_ID);
+
+  const payload: RegisterEmployeePayload = {
+    username: input.username.trim(),
+    firstName: input.firstName.trim(),
+    lastName: input.lastName.trim(),
+    password: input.password,
+    signatureFileId: uploadedSignature.id,
+    unitId: options.unit.id,
+    registrationAccess: hasRegistrationAccess,
+  };
+
+  if (!hasRegistrationAccess) {
+    const subUnitById = new Map(options.unit.subUnits.map((su) => [su.id, su]));
+    payload.subUnits = input.positions.map((subUnitId) => {
+      const subUnit = subUnitById.get(subUnitId);
+      if (subUnit?.hasFocusArea) {
+        return {
+          subUnitId,
+          focusAreaIds: input.requestDomainIds,
+        };
+      }
+      return { subUnitId };
+    });
+  }
+
+  const created = await registerEmployee(payload);
+  return {
+    id: created.id,
+    username: created.username,
+    firstName: created.firstName,
+    lastName: created.lastName,
+  };
+}
+
+export async function registerAdminUser(
+  input: AdminRegistrationInput,
+): Promise<RegisteredUserRecord> {
+  if (isMocksEnabled) {
+    return {
+      id: `usr-admin-${Date.now()}`,
+      username: input.username,
+      firstName: input.firstName,
+      lastName: input.lastName,
+    };
+  }
+
+  const created = await registerAdmin({
+    username: input.username.trim(),
+    firstName: input.firstName.trim(),
+    lastName: input.lastName.trim(),
+    password: input.password,
+  });
 
   return {
-    id: `usr-reg-${Date.now()}`,
-    firstName: input.firstName,
-    lastName: input.lastName,
-    organizationUnit: input.organizationUnit,
-    organizationUnitLabel: unitLabel,
-    positions: input.positions,
-    positionLabels: input.positions.map(positionLabel),
-    requestDomainIds: input.requestDomainIds,
-    requestDomainLabels: labelsFor(input.requestDomainIds, REQUEST_DOMAINS),
-    signatureFileName: input.signatureFile.name,
-    signatureMimeType: input.signatureFile.type,
-    signatureSizeBytes: input.signatureFile.size,
-    createdAt: new Date().toISOString(),
+    id: created.id,
+    username: created.username,
+    firstName: created.firstName,
+    lastName: created.lastName,
   };
 }

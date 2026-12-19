@@ -1,5 +1,7 @@
 import { UserAddOutlined } from '@ant-design/icons';
+import { Tabs } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { AdminRegistrationForm } from '../components/AdminRegistrationForm';
 import { UserRegistrationForm } from '../components/UserRegistrationForm';
 
 export function UserRegistrationPage() {
@@ -23,7 +25,21 @@ export function UserRegistrationPage() {
         </div>
       </div>
       <div className="sokan-card-body">
-        <UserRegistrationForm />
+        <Tabs
+          defaultActiveKey="employee"
+          items={[
+            {
+              key: 'employee',
+              label: t('users.registration.employeeTab'),
+              children: <UserRegistrationForm />,
+            },
+            {
+              key: 'admin',
+              label: t('users.registration.adminTab'),
+              children: <AdminRegistrationForm />,
+            },
+          ]}
+        />
       </div>
     </div>
   );

@@ -37,6 +37,9 @@ const rawAuthUserSchema = z.object({
   username: z.string().min(1),
   name: z.string().min(1).optional(),
   fullName: z.string().min(1).optional(),
+  firstName: z.string().min(1).optional(),
+  lastName: z.string().min(1).optional(),
+  role: z.string().min(1).optional(),
   personnelCode: z.string().optional(),
   rankAndTitle: z.string().optional(),
   roleCode: sokanRoleCodeSchema.optional(),
@@ -47,10 +50,14 @@ const rawAuthUserSchema = z.object({
 
 export const authUserSchema = rawAuthUserSchema
   .refine((u) => Boolean(u.userId ?? u.id), { message: 'User id is required' })
-  .refine((u) => Boolean(u.fullName ?? u.name), { message: 'User name is required' })
+  .refine((u) => Boolean(u.fullName ?? u.name ?? u.firstName ?? u.lastName), {
+    message: 'User name is required',
+  })
   .transform((u) => {
     const resolvedId = u.userId ?? u.id ?? '';
-    const resolvedName = u.fullName ?? u.name ?? u.username;
+    const combinedName = [u.firstName, u.lastName].filter(Boolean).join(' ').trim();
+    const resolvedName = u.fullName ?? u.name ?? (combinedName || u.username);
+    const defaultRoleLabel = u.role === 'admin' ? 'مدیر سیستم' : 'یگان متقاضی';
     return {
       id: resolvedId,
       userId: resolvedId,
@@ -60,7 +67,7 @@ export const authUserSchema = rawAuthUserSchema
       personnelCode: u.personnelCode ?? '101001',
       rankAndTitle: u.rankAndTitle ?? '',
       roleCode: u.roleCode ?? ('ROLE_APPLICANT_UNIT' as SokanRoleCode),
-      roleLabel: u.roleLabel ?? 'یگان متقاضی',
+      roleLabel: u.roleLabel ?? defaultRoleLabel,
       organizationUnit: u.organizationUnit ?? 'یگان ۱',
       signatureImageUrl: u.signatureImageUrl ?? '',
     };

@@ -12,6 +12,7 @@ export function UserRegistrationForm() {
   const {
     form,
     submitting,
+    unitsLoading,
     unitOptions,
     positionOptions,
     domainOptions,
@@ -33,6 +34,34 @@ export function UserRegistrationForm() {
       onFinish={(values) => void handleSubmit(values)}
       className="mx-auto max-w-2xl"
     >
+      <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        <Form.Item
+          name="username"
+          label={t('users.registration.username')}
+          rules={[zodFieldRule(userRegistrationSchema, 'username', translate)]}
+        >
+          <Input
+            size="large"
+            dir="ltr"
+            autoComplete="username"
+            placeholder={t('users.registration.usernamePlaceholder')}
+          />
+        </Form.Item>
+
+        <Form.Item
+          name="password"
+          label={t('users.registration.password')}
+          rules={[zodFieldRule(userRegistrationSchema, 'password', translate)]}
+        >
+          <Input.Password
+            size="large"
+            dir="ltr"
+            autoComplete="new-password"
+            placeholder={t('users.registration.passwordPlaceholder')}
+          />
+        </Form.Item>
+      </div>
+
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         <Form.Item
           name="firstName"
@@ -72,7 +101,8 @@ export function UserRegistrationForm() {
           placeholder={t('users.registration.organizationUnitPlaceholder')}
           options={unitOptions}
           onChange={handleUnitChange}
-          disabled={submitting}
+          loading={unitsLoading}
+          disabled={submitting || unitsLoading}
         />
       </Form.Item>
 
@@ -121,7 +151,8 @@ export function UserRegistrationForm() {
             optionFilterProp="label"
             placeholder={t('users.registration.domainPlaceholder')}
             options={domainOptions}
-            disabled={submitting}
+            loading={unitsLoading}
+            disabled={submitting || unitsLoading}
           />
         </Form.Item>
       ) : null}

@@ -33,7 +33,11 @@ export function useLoginMutation() {
       const raw = await httpClient.post<unknown>('/auth/login', input, {
         skipUnauthorizedHook: true,
       });
-      return authUserSchema.parse(raw);
+      const candidate =
+        typeof raw === 'object' && raw !== null && 'user' in raw
+          ? (raw as { user: unknown }).user
+          : raw;
+      return authUserSchema.parse(candidate);
     },
     onSuccess: (user) => {
       queryClient.setQueryData(authKeys.session(), user);
