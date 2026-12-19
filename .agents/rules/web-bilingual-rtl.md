@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: ["src/**/*.{ts,tsx,js,jsx,html,scss,css}", "projects/**/*.{ts,html,scss,css}", "app/**/*.{ts,tsx,css}", "public/locales/**/*", "**/i18n/**/*", "docs/figma/**/*"]
+globs: "src/**/*.{ts,tsx,js,jsx,html,scss,css}, projects/**/*.{ts,html,scss,css}, app/**/*.{ts,tsx,css}, public/locales/**/*, **/i18n/**/*, docs/figma/**/*"
 description: Scoped Web bilingual/RTL logical-CSS, locale formatting, and Figma visual-diff standards (loads only on Web UI/i18n files).
 ---
 

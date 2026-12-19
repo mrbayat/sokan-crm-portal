@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: ["src/**/*", "docs/**/*"]
+globs: "src/**/*, docs/**/*"
 description: Project-specific Living Doc sync rule (delegates to docs/SYNC-PROTOCOL.md without modifying managed AGENTS.md).
 ---
 

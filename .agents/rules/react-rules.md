@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: ["src/**/*.{ts,tsx,js,jsx}", "vite.config.*", "vitest.config.*"]
+globs: "src/**/*.{ts,tsx,js,jsx}, vite.config.*, vitest.config.*"
 description: Scoped React 19 + Vite SPA production architecture, routing, state separation, performance, and testing rules.
 ---
 

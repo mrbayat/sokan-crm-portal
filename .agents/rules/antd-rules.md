@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: ["src/**/*.{ts,tsx,js,jsx,css}", "app/**/*.{ts,tsx,js,jsx,css}", "index.html"]
+globs: "src/**/*.{ts,tsx,js,jsx,css}, app/**/*.{ts,tsx,js,jsx,css}, index.html"
 description: Opt-in Ant Design v6/v5 UI system with controlled Tailwind CSS v4 layout coexistence, CSS Cascade Layers, ThemeTokenBridge Dark/Light/System Zero-FOUC theming, responsive RTL/LTR layout, and AntD-first Form + Zod rules (`--with-antd`).
 ---
 
