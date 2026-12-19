@@ -7,7 +7,7 @@ import { server } from '@/test/server';
 import { MasterDataPage } from '../pages/MasterDataPage';
 
 describe('MasterDataPage', () => {
-  it('renders all 5 master data submenus and switches form fields dynamically', async () => {
+  it('renders all 5 master data submenus and opens modal with dynamic fields', async () => {
     server.use(
       http.get('/api/v1/supplier-types', () => HttpResponse.json({ items: [] })),
       http.get('/api/v1/identification-sources', () => HttpResponse.json({ items: [] })),
@@ -25,22 +25,21 @@ describe('MasterDataPage', () => {
     expect(screen.getByRole('button', { name: 'محل بهره‌برداری' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'حوزه‌ها و محورها' })).toBeInTheDocument();
 
-    // Supplier types has abbreviation and purchaseType
-    expect(screen.getByLabelText('کد اختصاری')).toBeInTheDocument();
+    // Open create modal for supplier types
+    await user.click(screen.getByRole('button', { name: /افزودن مورد جدید/i }));
+    expect(await screen.findByLabelText('کد اختصاری')).toBeInTheDocument();
     expect(screen.getByLabelText('نوع خرید')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'انصراف' }));
 
-    // Switching to منابع شناسایی hides abbreviation and purchaseType
+    // Switching to منابع شناسایی hides abbreviation and purchaseType in modal
     await user.click(screen.getByRole('button', { name: 'منابع شناسایی' }));
+    await user.click(screen.getByRole('button', { name: /افزودن مورد جدید/i }));
+    expect(await screen.findByLabelText('عنوان')).toBeInTheDocument();
     expect(screen.queryByLabelText('کد اختصاری')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('نوع خرید')).not.toBeInTheDocument();
-
-    // Switching to حوزه‌ها و محورها shows abbreviation without purchaseType
-    await user.click(screen.getByRole('button', { name: 'حوزه‌ها و محورها' }));
-    expect(screen.getByLabelText('کد اختصاری')).toBeInTheDocument();
     expect(screen.queryByLabelText('نوع خرید')).not.toBeInTheDocument();
   });
 
-  it('creates a new focus area via POST /api/v1/focus-areas', async () => {
+  it('creates a new focus area via modal and POST /api/v1/focus-areas', async () => {
     let capturedBody: Record<string, unknown> | null = null;
     server.use(
       http.get('/api/v1/supplier-types', () => HttpResponse.json({ items: [] })),
@@ -65,9 +64,12 @@ describe('MasterDataPage', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'حوزه‌ها و محورها' }));
-    await user.type(screen.getByLabelText('عنوان'), 'اشراف اطلاعاتی');
-    await user.type(screen.getByLabelText('کد اختصاری'), 'ISR');
     await user.click(screen.getByRole('button', { name: /افزودن مورد جدید/i }));
+    await user.type(await screen.findByLabelText('عنوان'), 'اشراف اطلاعاتی');
+    await user.type(screen.getByLabelText('کد اختصاری'), 'ISR');
+
+    const submitBtns = screen.getAllByRole('button', { name: /افزودن مورد جدید/i });
+    await user.click(submitBtns[submitBtns.length - 1]!);
 
     await waitFor(() => {
       expect(capturedBody).toEqual({

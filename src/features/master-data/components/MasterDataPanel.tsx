@@ -1,5 +1,5 @@
-import { DeleteOutlined, EditOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons';
-import { App, Button, Form, Input, Popconfirm, Select, Table, Tag } from 'antd';
+import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { App, Button, Form, Input, Modal, Popconfirm, Select, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +23,7 @@ export function MasterDataPanel({ resource }: MasterDataPanelProps) {
   const { t } = useTranslation('common');
   const { message } = App.useApp();
   const [form] = Form.useForm<MasterDataFormValues>();
+  const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MasterDataItem | null>(null);
 
   const schema = useMemo(() => buildMasterDataSchema(resource), [resource]);
@@ -35,13 +36,20 @@ export function MasterDataPanel({ resource }: MasterDataPanelProps) {
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
-  const handleCancelEdit = () => {
+  const handleCloseModal = () => {
+    setModalOpen(false);
     setEditingItem(null);
     form.resetFields();
-    form.setFieldValue('status', 'active');
   };
 
-  const handleStartEdit = (item: MasterDataItem) => {
+  const handleOpenCreate = () => {
+    setEditingItem(null);
+    form.resetFields();
+    form.setFieldsValue({ status: 'active' });
+    setModalOpen(true);
+  };
+
+  const handleOpenEdit = (item: MasterDataItem) => {
     setEditingItem(item);
     form.setFieldsValue({
       name: item.name,
@@ -49,13 +57,14 @@ export function MasterDataPanel({ resource }: MasterDataPanelProps) {
       purchaseType: item.purchaseType,
       status: item.status,
     });
+    setModalOpen(true);
   };
 
   const handleDelete = async (item: MasterDataItem) => {
     try {
       await deleteMutation.mutateAsync(item.id);
       if (editingItem?.id === item.id) {
-        handleCancelEdit();
+        handleCloseModal();
       }
       message.success(t('masterData.messages.deleted', { name: item.name }));
     } catch (error) {
@@ -97,13 +106,11 @@ export function MasterDataPanel({ resource }: MasterDataPanelProps) {
           input: payload,
         });
         message.success(t('masterData.messages.updated', { name: updated.name }));
-        handleCancelEdit();
       } else {
         const created = await createMutation.mutateAsync(payload);
         message.success(t('masterData.messages.created', { name: created.name }));
-        form.resetFields();
-        form.setFieldValue('status', 'active');
       }
+      handleCloseModal();
     } catch (error) {
       if (isHttpError(error)) {
         const formAlert = applyProblemDetailsToAntdForm(form, error.problem);
@@ -170,7 +177,7 @@ export function MasterDataPanel({ resource }: MasterDataPanelProps) {
             size="small"
             icon={<EditOutlined />}
             aria-label={t('masterData.actions.edit')}
-            onClick={() => handleStartEdit(record)}
+            onClick={() => handleOpenEdit(record)}
           />
           <Popconfirm
             title={t('masterData.actions.deleteConfirmTitle')}
@@ -193,21 +200,48 @@ export function MasterDataPanel({ resource }: MasterDataPanelProps) {
   ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="m-0 text-[16px] font-semibold text-text-primary">{t(resource.labelKey)}</h2>
-        <p className="m-0 mt-1 text-[12.5px] text-text-secondary">{t(resource.descriptionKey)}</p>
+    <div className="space-y-5">
+      <div className="flex w-full flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="m-0 text-[16px] font-semibold text-text-primary">
+            {t(resource.labelKey)}
+          </h2>
+          <p className="m-0 mt-1 text-[12.5px] text-text-secondary">{t(resource.descriptionKey)}</p>
+        </div>
+
+        <Button type="primary" icon={<PlusOutlined />} onClick={handleOpenCreate}>
+          {t('masterData.actions.create')}
+        </Button>
       </div>
 
-      <Form
-        form={form}
-        layout="vertical"
-        requiredMark={false}
-        initialValues={{ status: 'active' }}
-        onFinish={(values) => void handleSubmit(values)}
-        className="rounded-[12px] border border-border-base bg-bg-surface p-4"
+      <Table<MasterDataItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={listQuery.data ?? []}
+        loading={listQuery.isLoading}
+        pagination={false}
+        locale={{ emptyText: t('masterData.table.empty') }}
+        size="middle"
+      />
+
+      <Modal
+        open={modalOpen}
+        onCancel={handleCloseModal}
+        onOk={() => form.submit()}
+        confirmLoading={isSubmitting}
+        destroyOnHidden
+        title={`${editingItem ? t('masterData.actions.edit') : t('masterData.actions.create')} — ${t(resource.labelKey)}`}
+        okText={editingItem ? t('masterData.actions.saveEdit') : t('masterData.actions.create')}
+        cancelText={t('masterData.actions.deleteConfirmCancel')}
       >
-        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        <Form
+          form={form}
+          layout="vertical"
+          requiredMark={false}
+          initialValues={{ status: 'active' }}
+          onFinish={(values) => void handleSubmit(values)}
+          className="pt-2"
+        >
           <Form.Item
             name="name"
             label={t('masterData.fields.name')}
@@ -254,34 +288,8 @@ export function MasterDataPanel({ resource }: MasterDataPanelProps) {
               ]}
             />
           </Form.Item>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {editingItem ? (
-            <Button onClick={handleCancelEdit} disabled={isSubmitting}>
-              {t('masterData.actions.cancelEdit')}
-            </Button>
-          ) : null}
-          <Button
-            type="primary"
-            htmlType="submit"
-            icon={editingItem ? <SaveOutlined /> : <PlusOutlined />}
-            loading={isSubmitting}
-          >
-            {editingItem ? t('masterData.actions.saveEdit') : t('masterData.actions.create')}
-          </Button>
-        </div>
-      </Form>
-
-      <Table<MasterDataItem>
-        rowKey="id"
-        columns={columns}
-        dataSource={listQuery.data ?? []}
-        loading={listQuery.isLoading}
-        pagination={false}
-        locale={{ emptyText: t('masterData.table.empty') }}
-        size="middle"
-      />
+        </Form>
+      </Modal>
     </div>
   );
 }
