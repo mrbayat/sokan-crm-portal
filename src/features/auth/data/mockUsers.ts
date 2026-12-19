@@ -12,9 +12,19 @@ export function toSignatureDisplayName(fullName: string): string {
   return fullName.replace(/^(ناخدا\s+(یکم|دوم|سوم)|دکتر)\s+/u, '').trim();
 }
 
-function withSignature(user: Omit<MockSokanUser, 'signatureImageUrl'>): MockSokanUser {
+function withSignature(
+  user: Omit<
+    MockSokanUser,
+    'signatureImageUrl' | 'firstName' | 'lastName' | 'mustChangePassword' | 'role'
+  >,
+): MockSokanUser {
+  const parts = user.fullName.trim().split(/\s+/);
   return {
     ...user,
+    firstName: parts[0] ?? user.username,
+    lastName: parts.slice(1).join(' '),
+    role: 'employee',
+    mustChangePassword: false,
     signatureImageUrl: SHARED_SIGNATURE_MARK_URL,
   };
 }

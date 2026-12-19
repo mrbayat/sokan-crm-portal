@@ -105,6 +105,77 @@
       "adminSubtitle": "مدیر سیستم بدون نیاز به یگان، سمت یا تصویر امضا ثبت می‌شود.",
       "adminSubmit": "ثبت مدیر سیستم",
       "adminSuccess": "مدیر سیستم «{{name}}» با موفقیت ثبت شد."
+    },
+    "management": {
+      "title": "مدیریت کاربران",
+      "subtitle": "مشاهده، تفکیک نقش، ویرایش، فعال‌سازی و مدیریت کاربران سامانه",
+      "addUser": "افزودن کاربر جدید",
+      "backToList": "بازگشت به لیست کاربران",
+      "addUserModalTitle": "ثبت کاربر جدید",
+      "editTitle": "ویرایش «{{name}}»",
+      "resetPasswordTitle": "بازنشانی رمز عبور «{{name}}»",
+      "resetPasswordHint": "پس از بازنشانی، کاربر در ورود بعدی ملزم به تغییر رمز عبور موقت خواهد بود.",
+      "detailTitle": "جزئیات کاربر",
+      "youBadge": "شما",
+      "adminScope": "دسترسی کامل مدیریتی",
+      "subUnitsCount": "{{count}} زیرمجموعه",
+      "employeeSection": "اطلاعات سازمانی کارمند",
+      "yes": "بله",
+      "no": "خیر",
+      "searchPlaceholder": "جستجو نام کاربری یا نام...",
+      "searchFieldLabel": "فیلد جستجو",
+      "searchPlaceholders": {
+        "firstName": "جستجو در نام (شامل)...",
+        "lastName": "جستجو در نام خانوادگی (شامل)...",
+        "username": "جستجوی دقیق نام کاربری..."
+      },
+      "totalCount": "مجموع: {{total}} کاربر",
+      "empty": "کاربری با این مشخصات یافت نشد.",
+      "selfActionDisabled": "امکان انجام این عملیات روی حساب کاربری خودتان وجود ندارد.",
+      "confirmDeactivate": "آیا از غیرفعال‌سازی این کاربر مطمئن هستید؟",
+      "confirmDelete": "آیا از حذف این کاربر مطمئن هستید؟",
+      "roles": {
+        "all": "همه",
+        "admin": "مدیر سیستم",
+        "employee": "کارمند"
+      },
+      "status": {
+        "all": "همه وضعیت‌ها",
+        "active": "فعال",
+        "inactive": "غیرفعال"
+      },
+      "columns": {
+        "user": "کاربر",
+        "role": "نقش",
+        "unit": "یگان / دسترسی",
+        "status": "وضعیت",
+        "lastLogin": "آخرین ورود",
+        "actions": "عملیات"
+      },
+      "fields": {
+        "createdAt": "تاریخ ثبت",
+        "lastLoginAt": "آخرین ورود",
+        "editedAt": "آخرین ویرایش",
+        "mustChangePassword": "نیاز به تغییر رمز",
+        "registrationAccess": "مجوز ثبت درخواست",
+        "optionalSignature": "تغییر تصویر امضا (اختیاری)",
+        "newPassword": "رمز عبور موقت جدید"
+      },
+      "actions": {
+        "view": "مشاهده جزئیات",
+        "edit": "ویرایش",
+        "resetPassword": "بازنشانی رمز عبور",
+        "activate": "فعال‌سازی",
+        "deactivate": "غیرفعال‌سازی",
+        "delete": "حذف"
+      },
+      "messages": {
+        "updated": "اطلاعات «{{name}}» با موفقیت ویرایش شد.",
+        "passwordReset": "رمز عبور «{{name}}» بازنشانی شد.",
+        "activated": "کاربر «{{name}}» فعال شد.",
+        "deactivated": "کاربر «{{name}}» غیرفعال شد.",
+        "deleted": "کاربر «{{name}}» حذف شد."
+      }
     }
   },
   "errors": {
@@ -181,7 +252,19 @@
     "heroFeature3Title": "SoD",
     "heroFeature3Subtitle": "تفکیک وظایف",
     "footerOrg": "معاونت آماد و پشتیبانی نداجا · زیرسیستم اول",
-    "footerNetwork": "ویژه بهره‌برداری در شبکه امن فاوا"
+    "footerNetwork": "ویژه بهره‌برداری در شبکه امن فاوا",
+    "profileMenu": "پروفایل من",
+    "profileTitle": "پروفایل من",
+    "profileUpdated": "اطلاعات پروفایل با موفقیت به‌روزرسانی شد.",
+    "changePasswordMenu": "تغییر رمز عبور",
+    "changePasswordTitle": "تغییر رمز عبور",
+    "changePasswordSubmit": "تغییر رمز عبور",
+    "changePasswordSuccess": "رمز عبور شما با موفقیت تغییر یافت.",
+    "mustChangePasswordNotice": "رمز عبور شما توسط مدیر سیستم بازنشانی شده است؛ لطفاً پیش از ادامه، رمز عبور جدیدی انتخاب کنید.",
+    "currentPasswordLabel": "رمز عبور فعلی",
+    "newPasswordLabel": "رمز عبور جدید",
+    "passwordUnchanged": "رمز عبور جدید باید با رمز عبور فعلی متفاوت باشد.",
+    "adminOnlyForbidden": "دسترسی به این بخش فقط برای مدیران سیستم مجاز است."
   },
   "dashboard": {
     "title": "داشبورد",

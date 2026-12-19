@@ -15,7 +15,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import { sessionQueryOptions, useLogoutMutation } from '@/features/auth';
+import {
+  ChangePasswordModal,
+  isAdminUser,
+  ProfileModal,
+  sessionQueryOptions,
+  useLogoutMutation,
+} from '@/features/auth';
 import { canUserActOnDossier, needRequestsListQueryOptions } from '@/features/need-requests';
 import { toFaDigits } from '@/features/need-requests/utils/needRequestFormatters';
 import { CommandPalette, type CommandPaletteItem } from '@/shared/components/CommandPalette';
@@ -31,9 +37,12 @@ export function AppShell() {
   const resolvedTheme = useResolvedTheme();
   const cycleThemeMode = useUiStore((state) => state.cycleThemeMode);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   const sessionQuery = useQuery(sessionQueryOptions);
   const user = sessionQuery.data ?? null;
+  const isAdmin = isAdminUser(user);
   const dossiersQuery = useQuery({
     ...needRequestsListQueryOptions,
     enabled: Boolean(user),
@@ -97,25 +106,22 @@ export function AppShell() {
         icon: <DatabaseOutlined />,
         isActive: location.pathname === '/need-requests/database',
       },
-      {
-        key: '/users',
-        label: t('nav.userManagement'),
-        icon: <TeamOutlined />,
-        isActive: location.pathname.startsWith('/users'),
-        children: [
-          {
-            key: '/users/register',
-            label: t('nav.userRegistration'),
-            isActive: location.pathname === '/users/register',
-          },
-        ],
-      },
-      {
-        key: '/master-data',
-        label: t('nav.masterData'),
-        icon: <AppstoreOutlined />,
-        isActive: location.pathname.startsWith('/master-data'),
-      },
+      ...(isAdmin
+        ? [
+            {
+              key: '/users',
+              label: t('nav.userManagement'),
+              icon: <TeamOutlined />,
+              isActive: location.pathname.startsWith('/users'),
+            },
+            {
+              key: '/master-data',
+              label: t('nav.masterData'),
+              icon: <AppstoreOutlined />,
+              isActive: location.pathname.startsWith('/master-data'),
+            },
+          ]
+        : []),
       {
         key: '/reports',
         label: t('nav.reports'),
@@ -125,7 +131,7 @@ export function AppShell() {
         title: t('nav.reportsSoonTitle'),
       },
     ],
-    [isCartableActive, isFa, location.pathname, pendingCount, t],
+    [isAdmin, isCartableActive, isFa, location.pathname, pendingCount, t],
   );
 
   const commandPaletteItems: CommandPaletteItem[] = useMemo(() => {
@@ -173,20 +179,24 @@ export function AppShell() {
         icon: <FolderOpenOutlined />,
         onSelect: () => void navigate('/documents'),
       },
-      {
-        id: 'cmd-user-register',
-        title: t('nav.commandUserRegistration'),
-        subtitle: t('nav.commandGroupCommand'),
-        icon: <UserAddOutlined />,
-        onSelect: () => void navigate('/users/register'),
-      },
-      {
-        id: 'cmd-master-data',
-        title: t('nav.commandMasterData'),
-        subtitle: t('nav.commandGroupCommand'),
-        icon: <AppstoreOutlined />,
-        onSelect: () => void navigate('/master-data'),
-      },
+      ...(isAdmin
+        ? [
+            {
+              id: 'cmd-user-register',
+              title: t('nav.userManagement'),
+              subtitle: t('nav.commandGroupCommand'),
+              icon: <UserAddOutlined />,
+              onSelect: () => void navigate('/users'),
+            },
+            {
+              id: 'cmd-master-data',
+              title: t('nav.commandMasterData'),
+              subtitle: t('nav.commandGroupCommand'),
+              icon: <AppstoreOutlined />,
+              onSelect: () => void navigate('/master-data'),
+            },
+          ]
+        : []),
       {
         id: 'cmd-theme',
         title: resolvedTheme === 'dark' ? t('nav.commandLightMode') : t('nav.commandDarkMode'),
@@ -197,7 +207,7 @@ export function AppShell() {
     ];
 
     return [...dossierItems, ...commandItems];
-  }, [cycleThemeMode, dossiers, isFa, navigate, resolvedTheme, t, user?.roleCode]);
+  }, [cycleThemeMode, dossiers, isAdmin, isFa, navigate, resolvedTheme, t, user?.roleCode]);
 
   const handleLogout = () => {
     void logoutMutation.mutateAsync().finally(() => {
@@ -211,6 +221,8 @@ export function AppShell() {
         navItems={navItems}
         onNavSelect={(key) => void navigate(key)}
         onLogout={handleLogout}
+        onOpenProfile={() => setProfileOpen(true)}
+        onOpenChangePassword={() => setChangePasswordOpen(true)}
         isLoggingOut={logoutMutation.isPending}
         onOpenCommandPalette={() => setPaletteOpen(true)}
         overdueAlerts={overdueAlerts}
@@ -234,6 +246,14 @@ export function AppShell() {
         open={paletteOpen}
         items={commandPaletteItems}
         onClose={() => setPaletteOpen(false)}
+      />
+
+      <ProfileModal user={user} open={profileOpen} onClose={() => setProfileOpen(false)} />
+
+      <ChangePasswordModal
+        open={changePasswordOpen || Boolean(user?.mustChangePassword)}
+        forced={Boolean(user?.mustChangePassword)}
+        onClose={() => setChangePasswordOpen(false)}
       />
     </>
   );

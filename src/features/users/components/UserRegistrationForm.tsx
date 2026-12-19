@@ -7,7 +7,11 @@ import { userRegistrationSchema } from '../schemas/userRegistrationSchemas';
 import { PositionMultiSelect } from './PositionMultiSelect';
 import { SignatureUploadField } from './SignatureUploadField';
 
-export function UserRegistrationForm() {
+export interface UserRegistrationFormProps {
+  onSuccess?: (() => void) | undefined;
+}
+
+export function UserRegistrationForm({ onSuccess }: UserRegistrationFormProps) {
   const { t } = useTranslation('common');
   const {
     form,
@@ -20,7 +24,7 @@ export function UserRegistrationForm() {
     handleUnitChange,
     pruneDomains,
     handleSubmit,
-  } = useUserRegistrationForm();
+  } = useUserRegistrationForm(onSuccess);
   const translate = (key: string) => t(key);
   const showPositionRule = positionOptions.some(
     (option) => option.value === REQUEST_REGISTRATION_POSITION_ID,

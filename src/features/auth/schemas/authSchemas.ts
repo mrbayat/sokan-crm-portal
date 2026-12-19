@@ -40,6 +40,7 @@ const rawAuthUserSchema = z.object({
   firstName: z.string().min(1).optional(),
   lastName: z.string().min(1).optional(),
   role: z.string().min(1).optional(),
+  mustChangePassword: z.boolean().optional(),
   personnelCode: z.string().optional(),
   rankAndTitle: z.string().optional(),
   roleCode: sokanRoleCodeSchema.optional(),
@@ -64,6 +65,10 @@ export const authUserSchema = rawAuthUserSchema
       username: u.username,
       name: resolvedName,
       fullName: resolvedName,
+      firstName: u.firstName ?? resolvedName.split(' ')[0] ?? resolvedName,
+      lastName: u.lastName ?? resolvedName.split(' ').slice(1).join(' '),
+      role: (u.role === 'admin' ? 'admin' : 'employee') as 'admin' | 'employee',
+      mustChangePassword: u.mustChangePassword ?? false,
       personnelCode: u.personnelCode ?? '101001',
       rankAndTitle: u.rankAndTitle ?? '',
       roleCode: u.roleCode ?? ('ROLE_APPLICANT_UNIT' as SokanRoleCode),
@@ -74,3 +79,35 @@ export const authUserSchema = rawAuthUserSchema
   });
 
 export type AuthUser = z.infer<typeof authUserSchema>;
+
+export function isAdminUser(user: AuthUser | null | undefined): boolean {
+  return user?.role === 'admin';
+}
+
+export const changePasswordBaseSchema = z.object({
+  currentPassword: z.string().min(1, 'validation.required').max(128),
+  newPassword: z
+    .string()
+    .min(8, 'validation.passwordMin')
+    .max(128)
+    .refine((value) => /[a-zA-Z]/.test(value) && /\d/.test(value), {
+      message: 'users.registration.passwordPolicy',
+    }),
+});
+
+export const changePasswordSchema = changePasswordBaseSchema.refine(
+  (data) => data.newPassword !== data.currentPassword,
+  {
+    path: ['newPassword'],
+    message: 'auth.passwordUnchanged',
+  },
+);
+
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+export const updateProfileSchema = z.object({
+  firstName: z.string().trim().min(1, 'validation.required').max(100),
+  lastName: z.string().trim().min(1, 'validation.required').max(100),
+});
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

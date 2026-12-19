@@ -18,6 +18,30 @@ let clientConfig: HttpClientConfig = {
   baseUrl: '/api/v1',
 };
 
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function tryRefreshSession(): Promise<boolean> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+  refreshInFlight = (async () => {
+    try {
+      const response = await fetch(buildUrl('/auth/refresh'), {
+        method: 'POST',
+        headers: { Accept: 'application/json, application/problem+json' },
+        credentials: 'include',
+        signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
+      });
+      return response.ok;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
 export function configureHttpClient(config: HttpClientConfig): void {
   clientConfig = config;
 }
@@ -95,7 +119,18 @@ export async function httpRequest<TResponse>(
     requestInit.body = serializedBody;
   }
 
-  const response = await fetch(buildUrl(path), requestInit);
+  let response = await fetch(buildUrl(path), requestInit);
+
+  if (response.status === 401 && !skipUnauthorizedHook && !path.startsWith('/auth/refresh')) {
+    const refreshed = await tryRefreshSession();
+    if (refreshed) {
+      response = await fetch(buildUrl(path), {
+        ...requestInit,
+        signal: buildSignal(callerSignal, timeoutMs),
+      });
+    }
+  }
+
   const parsedBody = await parseResponseBody(response);
 
   if (!response.ok) {

@@ -1,9 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { App, Form } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isHttpError } from '@/shared/api/problemDetails';
 import { applyProblemDetailsToAntdForm } from '@/shared/forms/antdZod';
 import { useActiveFocusAreasQuery, useActiveUnitsQuery } from '../api/userRegistrationApi';
+import { usersKeys } from '../api/usersManagementApi';
 import {
   getDomainsForPositions,
   getPositionsForUnit,
@@ -41,9 +43,10 @@ const SELECTION_ERROR_FIELD: Record<RegistrationSelectionError, 'positions' | 'r
     domainInvalid: 'requestDomainIds',
   };
 
-export function useUserRegistrationForm() {
+export function useUserRegistrationForm(onSuccess?: (() => void) | undefined) {
   const { t } = useTranslation('common');
   const { message } = App.useApp();
+  const queryClient = useQueryClient();
   const [form] = Form.useForm<RegistrationFormValues>();
   const [submitting, setSubmitting] = useState(false);
   const requestRegistrationLabel = t('users.registration.requestRegistrationPosition');
@@ -204,12 +207,14 @@ export function useUserRegistrationForm() {
     setSubmitting(true);
     try {
       const record = await registerUser(parsed.data, { unit: selectedApiUnit });
+      await queryClient.invalidateQueries({ queryKey: usersKeys.all });
       message.success(
         t('users.registration.success', {
           name: `${record.firstName} ${record.lastName}`,
         }),
       );
       form.resetFields();
+      onSuccess?.();
     } catch (error) {
       if (isHttpError(error)) {
         const formAlert = applyProblemDetailsToAntdForm(form, error.problem);

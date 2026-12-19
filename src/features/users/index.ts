@@ -1,4 +1,5 @@
 export { UserRegistrationPage } from './pages/UserRegistrationPage';
+export { UsersManagementPage } from './pages/UsersManagementPage';
 export {
   adminRegistrationSchema,
   userRegistrationSchema,

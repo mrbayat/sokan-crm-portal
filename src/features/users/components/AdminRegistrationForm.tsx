@@ -1,17 +1,24 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { App, Button, Form, Input } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isHttpError } from '@/shared/api/problemDetails';
 import { applyProblemDetailsToAntdForm, zodFieldRule } from '@/shared/forms/antdZod';
+import { usersKeys } from '../api/usersManagementApi';
 import {
   adminRegistrationSchema,
   type AdminRegistrationInput,
 } from '../schemas/userRegistrationSchemas';
 import { registerAdminUser } from '../services/userRegistrationService';
 
-export function AdminRegistrationForm() {
+export interface AdminRegistrationFormProps {
+  onSuccess?: (() => void) | undefined;
+}
+
+export function AdminRegistrationForm({ onSuccess }: AdminRegistrationFormProps) {
   const { t } = useTranslation('common');
   const { message } = App.useApp();
+  const queryClient = useQueryClient();
   const [form] = Form.useForm<AdminRegistrationInput>();
   const [submitting, setSubmitting] = useState(false);
   const translate = (key: string) => t(key);
@@ -31,12 +38,14 @@ export function AdminRegistrationForm() {
     setSubmitting(true);
     try {
       const record = await registerAdminUser(parsed.data);
+      await queryClient.invalidateQueries({ queryKey: usersKeys.all });
       message.success(
         t('users.registration.adminSuccess', {
           name: `${record.firstName} ${record.lastName}`,
         }),
       );
       form.resetFields();
+      onSuccess?.();
     } catch (error) {
       if (isHttpError(error)) {
         const formAlert = applyProblemDetailsToAntdForm(form, error.problem);

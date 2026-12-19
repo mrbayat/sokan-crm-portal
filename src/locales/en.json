@@ -105,6 +105,77 @@
       "adminSubtitle": "Admins are registered without a unit, sub-unit, or signature image.",
       "adminSubmit": "Register admin",
       "adminSuccess": "Admin «{{name}}» registered successfully."
+    },
+    "management": {
+      "title": "User Management",
+      "subtitle": "View, filter by role, edit, activate, and manage system users",
+      "addUser": "Add user",
+      "backToList": "Back to users list",
+      "addUserModalTitle": "Register new user",
+      "editTitle": "Edit «{{name}}»",
+      "resetPasswordTitle": "Reset password for «{{name}}»",
+      "resetPasswordHint": "The user will be required to change this temporary password on next login.",
+      "detailTitle": "User details",
+      "youBadge": "You",
+      "adminScope": "Full administrative access",
+      "subUnitsCount": "{{count}} sub-unit(s)",
+      "employeeSection": "Employee organization details",
+      "yes": "Yes",
+      "no": "No",
+      "searchPlaceholder": "Search username or name...",
+      "searchFieldLabel": "Search field",
+      "searchPlaceholders": {
+        "firstName": "Search first name (contains)...",
+        "lastName": "Search last name (contains)...",
+        "username": "Search exact username..."
+      },
+      "totalCount": "Total: {{total}} user(s)",
+      "empty": "No users found matching your filters.",
+      "selfActionDisabled": "You cannot perform this action on your own account.",
+      "confirmDeactivate": "Are you sure you want to deactivate this user?",
+      "confirmDelete": "Are you sure you want to delete this user?",
+      "roles": {
+        "all": "All",
+        "admin": "Admin",
+        "employee": "Employee"
+      },
+      "status": {
+        "all": "All statuses",
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "columns": {
+        "user": "User",
+        "role": "Role",
+        "unit": "Unit / Scope",
+        "status": "Status",
+        "lastLogin": "Last login",
+        "actions": "Actions"
+      },
+      "fields": {
+        "createdAt": "Created at",
+        "lastLoginAt": "Last login",
+        "editedAt": "Last edited",
+        "mustChangePassword": "Must change password",
+        "registrationAccess": "Registration access",
+        "optionalSignature": "Replace signature image (optional)",
+        "newPassword": "New temporary password"
+      },
+      "actions": {
+        "view": "View details",
+        "edit": "Edit",
+        "resetPassword": "Reset password",
+        "activate": "Activate",
+        "deactivate": "Deactivate",
+        "delete": "Delete"
+      },
+      "messages": {
+        "updated": "User «{{name}}» updated successfully.",
+        "passwordReset": "Password reset for «{{name}}».",
+        "activated": "User «{{name}}» activated.",
+        "deactivated": "User «{{name}}» deactivated.",
+        "deleted": "User «{{name}}» deleted."
+      }
     }
   },
   "errors": {
@@ -181,7 +252,19 @@
     "heroFeature3Title": "SoD",
     "heroFeature3Subtitle": "Separation of duties",
     "footerOrg": "Navy Logistics & Support Deputy · Subsystem 1",
-    "footerNetwork": "For use on the secure ICT network"
+    "footerNetwork": "For use on the secure ICT network",
+    "profileMenu": "My profile",
+    "profileTitle": "My profile",
+    "profileUpdated": "Profile updated successfully.",
+    "changePasswordMenu": "Change password",
+    "changePasswordTitle": "Change password",
+    "changePasswordSubmit": "Change password",
+    "changePasswordSuccess": "Your password has been changed.",
+    "mustChangePasswordNotice": "Your password was reset by an administrator; please set a new password before continuing.",
+    "currentPasswordLabel": "Current password",
+    "newPasswordLabel": "New password",
+    "passwordUnchanged": "New password must differ from your current password.",
+    "adminOnlyForbidden": "Access to this section is restricted to system administrators."
   },
   "dashboard": {
     "title": "Dashboard",

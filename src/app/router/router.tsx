@@ -1,5 +1,5 @@
 import { createBrowserRouter } from 'react-router';
-import { AuthGuard } from '@/features/auth';
+import { AdminGuard, AuthGuard } from '@/features/auth';
 import { AppShell } from './AppShell';
 import { NotFoundPage } from './NotFoundPage';
 import { RouteErrorFallback } from './RouteErrorFallback';
@@ -68,17 +68,42 @@ export const router = createBrowserRouter([
         },
       },
       {
+        path: 'users',
+        lazy: async () => {
+          const { UsersManagementPage } = await import('@/features/users');
+          return {
+            Component: () => (
+              <AdminGuard>
+                <UsersManagementPage />
+              </AdminGuard>
+            ),
+          };
+        },
+      },
+      {
         path: 'users/register',
         lazy: async () => {
           const { UserRegistrationPage } = await import('@/features/users');
-          return { Component: UserRegistrationPage };
+          return {
+            Component: () => (
+              <AdminGuard>
+                <UserRegistrationPage />
+              </AdminGuard>
+            ),
+          };
         },
       },
       {
         path: 'master-data',
         lazy: async () => {
           const { MasterDataPage } = await import('@/features/master-data');
-          return { Component: MasterDataPage };
+          return {
+            Component: () => (
+              <AdminGuard>
+                <MasterDataPage />
+              </AdminGuard>
+            ),
+          };
         },
       },
     ],

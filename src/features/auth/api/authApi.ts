@@ -1,7 +1,14 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { purgeClientCaches } from '@/app/providers/queryClient';
 import { httpClient } from '@/shared/api/httpClient';
-import { authUserSchema, type AuthUser, type LoginInput } from '../schemas/authSchemas';
+import {
+  authUserSchema,
+  type AuthUser,
+  type ChangePasswordInput,
+  type LoginInput,
+  type UpdateProfileInput,
+} from '../schemas/authSchemas';
+import { clearStoredAuthUser, saveStoredAuthUser } from '../utils/authStorage';
 
 export const authKeys = {
   all: ['auth'] as const,
@@ -17,8 +24,11 @@ export const sessionQueryOptions = queryOptions({
         signal,
         skipUnauthorizedHook: true,
       });
-      return authUserSchema.parse(raw);
+      const user = authUserSchema.parse(raw);
+      saveStoredAuthUser(user);
+      return user;
     } catch {
+      clearStoredAuthUser();
       return null;
     }
   },
@@ -40,6 +50,7 @@ export function useLoginMutation() {
       return authUserSchema.parse(candidate);
     },
     onSuccess: (user) => {
+      saveStoredAuthUser(user);
       queryClient.setQueryData(authKeys.session(), user);
     },
   });
@@ -56,6 +67,42 @@ export function useLogoutMutation() {
     },
     onSettled: async () => {
       await purgeClientCaches(queryClient);
+    },
+  });
+}
+
+export function useChangePasswordMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: ChangePasswordInput): Promise<AuthUser> => {
+      const raw = await httpClient.post<unknown>('/auth/password', input, {
+        skipUnauthorizedHook: true,
+      });
+      const candidate =
+        typeof raw === 'object' && raw !== null && 'user' in raw
+          ? (raw as { user: unknown }).user
+          : raw;
+      return authUserSchema.parse(candidate);
+    },
+    onSuccess: (user) => {
+      saveStoredAuthUser(user);
+      queryClient.setQueryData(authKeys.session(), user);
+    },
+  });
+}
+
+export function useUpdateProfileMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: UpdateProfileInput): Promise<AuthUser> => {
+      const raw = await httpClient.patch<unknown>('/auth/me', input);
+      return authUserSchema.parse(raw);
+    },
+    onSuccess: (user) => {
+      saveStoredAuthUser(user);
+      queryClient.setQueryData(authKeys.session(), user);
     },
   });
 }

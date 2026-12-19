@@ -3,11 +3,13 @@ import {
   DesktopOutlined,
   DownOutlined,
   GlobalOutlined,
+  KeyOutlined,
   LogoutOutlined,
   MenuOutlined,
   MoonOutlined,
   SearchOutlined,
   SunOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 import { Alert, Avatar, Button, Drawer, Dropdown, Grid, Layout, type MenuProps } from 'antd';
 import type { ReactNode } from 'react';
@@ -58,6 +60,8 @@ export interface MainLayoutProps {
   navItems: TopNavItem[];
   onNavSelect: (key: string) => void;
   onLogout: () => void;
+  onOpenProfile?: (() => void) | undefined;
+  onOpenChangePassword?: (() => void) | undefined;
   isLoggingOut?: boolean | undefined;
   onOpenCommandPalette?: (() => void) | undefined;
   overdueAlerts?: OverdueAlertItem[] | undefined;
@@ -80,6 +84,8 @@ export function MainLayout({
   navItems,
   onNavSelect,
   onLogout,
+  onOpenProfile,
+  onOpenChangePassword,
   isLoggingOut = false,
   onOpenCommandPalette,
   overdueAlerts = [],
@@ -221,6 +227,26 @@ export function MainLayout({
             ),
           },
           { type: 'divider' as const },
+        ]
+      : []),
+    ...(onOpenProfile
+      ? [
+          {
+            key: 'profile',
+            icon: <UserOutlined />,
+            label: t('auth.profileMenu'),
+            onClick: onOpenProfile,
+          },
+        ]
+      : []),
+    ...(onOpenChangePassword
+      ? [
+          {
+            key: 'change-password',
+            icon: <KeyOutlined />,
+            label: t('auth.changePasswordMenu'),
+            onClick: onOpenChangePassword,
+          },
         ]
       : []),
     {

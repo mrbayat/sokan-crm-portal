@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { clearStoredAuthUser } from '@/features/auth/utils/authStorage';
 import { useUiStore } from '@/shared/stores/uiStore';
 
 export async function purgeClientCaches(queryClient: QueryClient): Promise<void> {
@@ -7,6 +8,7 @@ export async function purgeClientCaches(queryClient: QueryClient): Promise<void>
     predicate: (query) => query.queryKey[0] !== 'auth',
   });
   queryClient.setQueryData(['auth', 'session'], null);
+  clearStoredAuthUser();
   useUiStore.getState().resetTransientUi();
   if (typeof window !== 'undefined' && 'caches' in window) {
     const cacheKeys = await window.caches.keys();
