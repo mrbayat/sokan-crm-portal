@@ -3,7 +3,10 @@ import { useUiStore } from '@/shared/stores/uiStore';
 
 export async function purgeClientCaches(queryClient: QueryClient): Promise<void> {
   await queryClient.cancelQueries();
-  queryClient.clear();
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] !== 'auth',
+  });
+  queryClient.setQueryData(['auth', 'session'], null);
   useUiStore.getState().resetTransientUi();
   if (typeof window !== 'undefined' && 'caches' in window) {
     const cacheKeys = await window.caches.keys();

@@ -32,9 +32,11 @@ export function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const sessionQuery = useQuery(sessionQueryOptions);
-  const dossiersQuery = useQuery(needRequestsListQueryOptions);
-
   const user = sessionQuery.data ?? null;
+  const dossiersQuery = useQuery({
+    ...needRequestsListQueryOptions,
+    enabled: Boolean(user),
+  });
   const dossiers = useMemo(() => dossiersQuery.data ?? [], [dossiersQuery.data]);
   const isFa = i18n.language === 'fa';
 
