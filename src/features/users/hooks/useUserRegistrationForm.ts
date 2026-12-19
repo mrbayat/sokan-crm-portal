@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { App, Form } from 'antd';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDeleteFileMutation } from '@/shared/api/filesApi';
 import { isHttpError } from '@/shared/api/problemDetails';
@@ -58,10 +58,12 @@ export function useUserRegistrationForm(
   const deleteFileMutation = useDeleteFileMutation();
   const isEditMode = Boolean(editUser);
   const existingSignatureRemoved = Boolean(editUser && removedSignatureForId === editUser.id);
+  const initializedUserIdRef = useRef<string | null>(null);
   const requestRegistrationLabel = t('users.registration.requestRegistrationPosition');
 
   useEffect(() => {
-    if (!editUser) return;
+    if (!editUser || initializedUserIdRef.current === editUser.id) return;
+    initializedUserIdRef.current = editUser.id;
     const emp = editUser.employee;
     const positions = emp
       ? emp.registrationAccess
