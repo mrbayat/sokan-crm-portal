@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { App, Button, Form, Input } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isHttpError } from '@/shared/api/problemDetails';
 import { applyProblemDetailsToAntdForm, zodFieldRule } from '@/shared/forms/antdZod';
-import { usersKeys } from '../api/usersManagementApi';
+import { useEditUserMutation, usersKeys, type ApiUserDetails } from '../api/usersManagementApi';
 import {
   adminRegistrationSchema,
   type AdminRegistrationInput,
@@ -13,17 +13,69 @@ import { registerAdminUser } from '../services/userRegistrationService';
 
 export interface AdminRegistrationFormProps {
   onSuccess?: (() => void) | undefined;
+  editUser?: ApiUserDetails | undefined;
 }
 
-export function AdminRegistrationForm({ onSuccess }: AdminRegistrationFormProps) {
+export function AdminRegistrationForm({ onSuccess, editUser }: AdminRegistrationFormProps) {
   const { t } = useTranslation('common');
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const [form] = Form.useForm<AdminRegistrationInput>();
   const [submitting, setSubmitting] = useState(false);
+  const editMutation = useEditUserMutation();
+  const isEditMode = Boolean(editUser);
   const translate = (key: string) => t(key);
 
+  useEffect(() => {
+    if (editUser) {
+      form.setFieldsValue({
+        username: editUser.username,
+        firstName: editUser.firstName,
+        lastName: editUser.lastName,
+      });
+    }
+  }, [editUser, form]);
+
   const handleSubmit = async (values: AdminRegistrationInput) => {
+    if (isEditMode && editUser) {
+      const firstName = (values.firstName ?? '').trim();
+      const lastName = (values.lastName ?? '').trim();
+      if (!firstName || !lastName) {
+        form.setFields([
+          ...(!firstName
+            ? [{ name: 'firstName' as const, errors: [t('validation.required')] }]
+            : []),
+          ...(!lastName ? [{ name: 'lastName' as const, errors: [t('validation.required')] }] : []),
+        ]);
+        return;
+      }
+
+      setSubmitting(true);
+      try {
+        const updated = await editMutation.mutateAsync({
+          id: editUser.id,
+          firstName,
+          lastName,
+        });
+        message.success(
+          t('users.management.messages.updated', {
+            name: `${updated.firstName} ${updated.lastName}`,
+          }),
+        );
+        onSuccess?.();
+      } catch (error) {
+        if (isHttpError(error)) {
+          const formAlert = applyProblemDetailsToAntdForm(form, error.problem);
+          message.error(formAlert ?? error.problem.detail ?? t('errors.network'));
+        } else {
+          message.error(t('errors.network'));
+        }
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const parsed = adminRegistrationSchema.safeParse(values);
     if (!parsed.success) {
       form.setFields(
@@ -44,8 +96,11 @@ export function AdminRegistrationForm({ onSuccess }: AdminRegistrationFormProps)
           name: `${record.firstName} ${record.lastName}`,
         }),
       );
-      form.resetFields();
-      onSuccess?.();
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        form.resetFields();
+      }
     } catch (error) {
       if (isHttpError(error)) {
         const formAlert = applyProblemDetailsToAntdForm(form, error.problem);
@@ -74,28 +129,31 @@ export function AdminRegistrationForm({ onSuccess }: AdminRegistrationFormProps)
         <Form.Item
           name="username"
           label={t('users.registration.username')}
-          rules={[zodFieldRule(adminRegistrationSchema, 'username', translate)]}
+          rules={isEditMode ? [] : [zodFieldRule(adminRegistrationSchema, 'username', translate)]}
         >
           <Input
             size="large"
             dir="ltr"
             autoComplete="username"
+            disabled={isEditMode}
             placeholder={t('users.registration.usernamePlaceholder')}
           />
         </Form.Item>
 
-        <Form.Item
-          name="password"
-          label={t('users.registration.password')}
-          rules={[zodFieldRule(adminRegistrationSchema, 'password', translate)]}
-        >
-          <Input.Password
-            size="large"
-            dir="ltr"
-            autoComplete="new-password"
-            placeholder={t('users.registration.passwordPlaceholder')}
-          />
-        </Form.Item>
+        {!isEditMode ? (
+          <Form.Item
+            name="password"
+            label={t('users.registration.password')}
+            rules={[zodFieldRule(adminRegistrationSchema, 'password', translate)]}
+          >
+            <Input.Password
+              size="large"
+              dir="ltr"
+              autoComplete="new-password"
+              placeholder={t('users.registration.passwordPlaceholder')}
+            />
+          </Form.Item>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
@@ -126,7 +184,7 @@ export function AdminRegistrationForm({ onSuccess }: AdminRegistrationFormProps)
 
       <div className="flex justify-end pt-2">
         <Button type="primary" htmlType="submit" size="large" loading={submitting}>
-          {t('users.registration.adminSubmit')}
+          {isEditMode ? t('masterData.actions.saveEdit') : t('users.registration.adminSubmit')}
         </Button>
       </div>
     </Form>

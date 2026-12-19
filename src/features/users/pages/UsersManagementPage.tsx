@@ -41,7 +41,6 @@ import {
   type UserRole,
   type UserStatus,
 } from '../api/usersManagementApi';
-import { EditUserModal } from '../components/EditUserModal';
 import { ResetPasswordModal } from '../components/ResetPasswordModal';
 import { UserDetailDrawer } from '../components/UserDetailDrawer';
 
@@ -68,7 +67,6 @@ export function UsersManagementPage() {
     return () => window.clearTimeout(timer);
   }, [searchText]);
 
-  const [editingUser, setEditingUser] = useState<ApiUserDetails | null>(null);
   const [resettingUser, setResettingUser] = useState<ApiUserDetails | null>(null);
   const [viewingUser, setViewingUser] = useState<ApiUserDetails | null>(null);
 
@@ -299,7 +297,7 @@ export function UsersManagementPage() {
                 icon={<EditOutlined />}
                 aria-label={t('users.management.actions.edit')}
                 disabled={isSelf}
-                onClick={() => setEditingUser(record)}
+                onClick={() => void navigate(`/users/${record.id}/edit`)}
               />
             </Tooltip>
 
@@ -518,12 +516,6 @@ export function UsersManagementPage() {
         />
       </div>
 
-      <EditUserModal
-        user={editingUser}
-        open={Boolean(editingUser)}
-        onClose={() => setEditingUser(null)}
-      />
-
       <ResetPasswordModal
         user={resettingUser}
         open={Boolean(resettingUser)}
@@ -539,7 +531,7 @@ export function UsersManagementPage() {
         onClose={() => setViewingUser(null)}
         onEdit={(u) => {
           setViewingUser(null);
-          setEditingUser(u);
+          void navigate(`/users/${u.id}/edit`);
         }}
         onResetPassword={(u) => {
           setViewingUser(null);

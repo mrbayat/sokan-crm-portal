@@ -1,20 +1,26 @@
 import { Button, Form, Input, Select } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { zodFieldRule } from '@/shared/forms/antdZod';
+import type { ApiUserDetails } from '../api/usersManagementApi';
 import { REQUEST_REGISTRATION_POSITION_ID } from '../data/userRegistrationLookups';
 import { useUserRegistrationForm } from '../hooks/useUserRegistrationForm';
 import { userRegistrationSchema } from '../schemas/userRegistrationSchemas';
+import { EmployeeSignaturePreview } from './EmployeeSignaturePreview';
 import { PositionMultiSelect } from './PositionMultiSelect';
 import { SignatureUploadField } from './SignatureUploadField';
 
 export interface UserRegistrationFormProps {
   onSuccess?: (() => void) | undefined;
+  editUser?: ApiUserDetails | undefined;
 }
 
-export function UserRegistrationForm({ onSuccess }: UserRegistrationFormProps) {
+export function UserRegistrationForm({ onSuccess, editUser }: UserRegistrationFormProps) {
   const { t } = useTranslation('common');
   const {
     form,
+    isEditMode,
+    existingSignatureRemoved,
+    handleRemoveExistingSignature,
     submitting,
     unitsLoading,
     unitOptions,
@@ -24,7 +30,7 @@ export function UserRegistrationForm({ onSuccess }: UserRegistrationFormProps) {
     handleUnitChange,
     pruneDomains,
     handleSubmit,
-  } = useUserRegistrationForm(onSuccess);
+  } = useUserRegistrationForm(onSuccess, editUser);
   const translate = (key: string) => t(key);
   const showPositionRule = positionOptions.some(
     (option) => option.value === REQUEST_REGISTRATION_POSITION_ID,
@@ -42,28 +48,31 @@ export function UserRegistrationForm({ onSuccess }: UserRegistrationFormProps) {
         <Form.Item
           name="username"
           label={t('users.registration.username')}
-          rules={[zodFieldRule(userRegistrationSchema, 'username', translate)]}
+          rules={isEditMode ? [] : [zodFieldRule(userRegistrationSchema, 'username', translate)]}
         >
           <Input
             size="large"
             dir="ltr"
             autoComplete="username"
+            disabled={isEditMode}
             placeholder={t('users.registration.usernamePlaceholder')}
           />
         </Form.Item>
 
-        <Form.Item
-          name="password"
-          label={t('users.registration.password')}
-          rules={[zodFieldRule(userRegistrationSchema, 'password', translate)]}
-        >
-          <Input.Password
-            size="large"
-            dir="ltr"
-            autoComplete="new-password"
-            placeholder={t('users.registration.passwordPlaceholder')}
-          />
-        </Form.Item>
+        {!isEditMode ? (
+          <Form.Item
+            name="password"
+            label={t('users.registration.password')}
+            rules={[zodFieldRule(userRegistrationSchema, 'password', translate)]}
+          >
+            <Input.Password
+              size="large"
+              dir="ltr"
+              autoComplete="new-password"
+              placeholder={t('users.registration.passwordPlaceholder')}
+            />
+          </Form.Item>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
@@ -106,19 +115,19 @@ export function UserRegistrationForm({ onSuccess }: UserRegistrationFormProps) {
           options={unitOptions}
           onChange={handleUnitChange}
           loading={unitsLoading}
-          disabled={submitting || unitsLoading}
+          disabled={isEditMode || submitting || unitsLoading}
         />
       </Form.Item>
 
       <Form.Item
         name="positions"
         label={t('users.registration.position')}
-        rules={[zodFieldRule(userRegistrationSchema, 'positions', translate)]}
+        rules={isEditMode ? [] : [zodFieldRule(userRegistrationSchema, 'positions', translate)]}
         extra={showPositionRule ? t('users.registration.positionSelectionNote') : null}
       >
         <PositionMultiSelect
           options={selectedUnitId ? positionOptions : []}
-          disabled={submitting || !selectedUnitId}
+          disabled={isEditMode || submitting || !selectedUnitId}
           placeholder={
             !selectedUnitId
               ? t('users.registration.positionSelectUnitFirst')
@@ -156,7 +165,7 @@ export function UserRegistrationForm({ onSuccess }: UserRegistrationFormProps) {
             placeholder={t('users.registration.domainPlaceholder')}
             options={domainOptions}
             loading={unitsLoading}
-            disabled={submitting || unitsLoading}
+            disabled={isEditMode || submitting || unitsLoading}
           />
         </Form.Item>
       ) : null}
@@ -167,6 +176,9 @@ export function UserRegistrationForm({ onSuccess }: UserRegistrationFormProps) {
         rules={[
           {
             validator: async (_, value: unknown) => {
+              if (isEditMode && !existingSignatureRemoved && value === undefined) {
+                return;
+              }
               const result = userRegistrationSchema.shape.signatureFile.safeParse(value);
               if (!result.success) {
                 throw new Error(t(result.error.issues[0]?.message ?? 'validation.required'));
@@ -175,12 +187,20 @@ export function UserRegistrationForm({ onSuccess }: UserRegistrationFormProps) {
           },
         ]}
       >
-        <SignatureUploadField disabled={submitting} />
+        {isEditMode && editUser?.employee?.signatureFileId && !existingSignatureRemoved ? (
+          <EmployeeSignaturePreview
+            fileId={editUser.employee.signatureFileId}
+            onRemove={handleRemoveExistingSignature}
+            disabled={submitting}
+          />
+        ) : (
+          <SignatureUploadField disabled={submitting} />
+        )}
       </Form.Item>
 
       <div className="flex justify-end pt-2">
         <Button type="primary" htmlType="submit" size="large" loading={submitting}>
-          {t('users.registration.submit')}
+          {isEditMode ? t('masterData.actions.saveEdit') : t('users.registration.submit')}
         </Button>
       </div>
     </Form>

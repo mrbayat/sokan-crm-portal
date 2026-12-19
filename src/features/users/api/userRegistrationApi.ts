@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { isMocksEnabled } from '@/app/config/env';
+import { uploadFile, type ApiFileMetadata } from '@/shared/api/filesApi';
 import { httpClient } from '@/shared/api/httpClient';
 
 export interface ApiSubUnit {
@@ -100,11 +101,8 @@ export function useActiveFocusAreasQuery() {
   return useQuery(activeFocusAreasQueryOptions);
 }
 
-export async function uploadSignatureFile(file: File): Promise<ApiFileResponse> {
-  const formData = new FormData();
-  formData.append('category', 'signature');
-  formData.append('file', file);
-  return httpClient.post<ApiFileResponse>('/files', formData);
+export async function uploadSignatureFile(file: File): Promise<ApiFileMetadata> {
+  return uploadFile(file, 'signature');
 }
 
 export async function registerEmployee(payload: RegisterEmployeePayload): Promise<ApiUserResponse> {

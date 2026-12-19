@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { App, Form } from 'antd';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDeleteFileMutation } from '@/shared/api/filesApi';
 import { isHttpError } from '@/shared/api/problemDetails';
 import { applyProblemDetailsToAntdForm } from '@/shared/forms/antdZod';
 import { useActiveFocusAreasQuery, useActiveUnitsQuery } from '../api/userRegistrationApi';
-import { usersKeys } from '../api/usersManagementApi';
+import { useEditUserMutation, usersKeys, type ApiUserDetails } from '../api/usersManagementApi';
 import {
   getDomainsForPositions,
   getPositionsForUnit,
@@ -43,13 +44,43 @@ const SELECTION_ERROR_FIELD: Record<RegistrationSelectionError, 'positions' | 'r
     domainInvalid: 'requestDomainIds',
   };
 
-export function useUserRegistrationForm(onSuccess?: (() => void) | undefined) {
+export function useUserRegistrationForm(
+  onSuccess?: (() => void) | undefined,
+  editUser?: ApiUserDetails | undefined,
+) {
   const { t } = useTranslation('common');
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const [form] = Form.useForm<RegistrationFormValues>();
   const [submitting, setSubmitting] = useState(false);
+  const [removedSignatureForId, setRemovedSignatureForId] = useState<string | null>(null);
+  const editMutation = useEditUserMutation();
+  const deleteFileMutation = useDeleteFileMutation();
+  const isEditMode = Boolean(editUser);
+  const existingSignatureRemoved = Boolean(editUser && removedSignatureForId === editUser.id);
   const requestRegistrationLabel = t('users.registration.requestRegistrationPosition');
+
+  useEffect(() => {
+    if (!editUser) return;
+    const emp = editUser.employee;
+    const positions = emp
+      ? emp.registrationAccess
+        ? [REQUEST_REGISTRATION_POSITION_ID]
+        : emp.subUnits.map((su) => su.subUnitId)
+      : [];
+    const focusAreaIds = emp
+      ? Array.from(new Set(emp.subUnits.flatMap((su) => su.focusAreaIds)))
+      : [];
+    form.setFieldsValue({
+      username: editUser.username,
+      firstName: editUser.firstName,
+      lastName: editUser.lastName,
+      ...(emp?.unitId ? { organizationUnit: emp.unitId } : {}),
+      positions,
+      requestDomainIds: focusAreaIds,
+      signatureFile: undefined,
+    });
+  }, [editUser, form]);
 
   const unitsQuery = useActiveUnitsQuery();
   const focusAreasQuery = useActiveFocusAreasQuery();
@@ -153,6 +184,68 @@ export function useUserRegistrationForm(onSuccess?: (() => void) | undefined) {
   };
 
   const handleSubmit = async (values: RegistrationFormValues) => {
+    if (isEditMode && editUser) {
+      const firstName = (values.firstName ?? '').trim();
+      const lastName = (values.lastName ?? '').trim();
+      if (!firstName || !lastName) {
+        form.setFields([
+          ...(!firstName
+            ? [{ name: 'firstName' as const, errors: [t('validation.required')] }]
+            : []),
+          ...(!lastName ? [{ name: 'lastName' as const, errors: [t('validation.required')] }] : []),
+        ]);
+        return;
+      }
+      if (existingSignatureRemoved && !values.signatureFile) {
+        form.setFields([{ name: 'signatureFile', errors: [t('validation.required')] }]);
+        return;
+      }
+      if (values.signatureFile) {
+        const sigResult = userRegistrationSchema.shape.signatureFile.safeParse(
+          values.signatureFile,
+        );
+        if (!sigResult.success) {
+          form.setFields([
+            {
+              name: 'signatureFile',
+              errors: [t(sigResult.error.issues[0]?.message ?? 'validation.required')],
+            },
+          ]);
+          return;
+        }
+      }
+
+      const previousSignatureId = editUser.employee?.signatureFileId;
+      setSubmitting(true);
+      try {
+        const updated = await editMutation.mutateAsync({
+          id: editUser.id,
+          firstName,
+          lastName,
+          signatureFile: values.signatureFile,
+        });
+        if (values.signatureFile && previousSignatureId) {
+          void deleteFileMutation.mutateAsync(previousSignatureId).catch(() => undefined);
+        }
+        message.success(
+          t('users.management.messages.updated', {
+            name: `${updated.firstName} ${updated.lastName}`,
+          }),
+        );
+        onSuccess?.();
+      } catch (error) {
+        if (isHttpError(error)) {
+          const formAlert = applyProblemDetailsToAntdForm(form, error.problem);
+          message.error(formAlert ?? error.problem.detail ?? t('errors.network'));
+        } else {
+          message.error(t('errors.network'));
+        }
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const parsed = userRegistrationSchema.safeParse({
       ...values,
       positions: values.positions ?? [],
@@ -213,8 +306,11 @@ export function useUserRegistrationForm(onSuccess?: (() => void) | undefined) {
           name: `${record.firstName} ${record.lastName}`,
         }),
       );
-      form.resetFields();
-      onSuccess?.();
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        form.resetFields();
+      }
     } catch (error) {
       if (isHttpError(error)) {
         const formAlert = applyProblemDetailsToAntdForm(form, error.problem);
@@ -229,6 +325,9 @@ export function useUserRegistrationForm(onSuccess?: (() => void) | undefined) {
 
   return {
     form,
+    isEditMode,
+    existingSignatureRemoved,
+    handleRemoveExistingSignature: () => setRemovedSignatureForId(editUser?.id ?? null),
     submitting,
     unitsLoading: unitsQuery.isLoading,
     unitOptions,

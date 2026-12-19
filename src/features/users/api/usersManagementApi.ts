@@ -88,6 +88,20 @@ export function useUsersListQuery(params: ListUsersParams) {
   return useQuery(usersListQueryOptions(params));
 }
 
+export function userDetailQueryOptions(id: string | undefined) {
+  return queryOptions({
+    queryKey: usersKeys.detail(id ?? ''),
+    queryFn: async ({ signal }): Promise<ApiUserDetails> => {
+      return httpClient.get<ApiUserDetails>(`/users/${id}`, { signal });
+    },
+    enabled: Boolean(id),
+  });
+}
+
+export function useUserDetailQuery(id: string | undefined) {
+  return useQuery(userDetailQueryOptions(id));
+}
+
 export function useEditUserMutation() {
   const queryClient = useQueryClient();
 

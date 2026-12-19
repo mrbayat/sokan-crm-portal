@@ -49,21 +49,7 @@ export function SignatureUploadField({ value, onChange, disabled }: SignatureUpl
   };
 
   return (
-    <div className="space-y-3">
-      <Upload.Dragger
-        accept={USER_SIGNATURE_ACCEPT}
-        maxCount={1}
-        showUploadList={false}
-        beforeUpload={handleBeforeUpload}
-        disabled={Boolean(disabled)}
-      >
-        <p className="ant-upload-drag-icon">
-          <CloudUploadOutlined />
-        </p>
-        <p className="ant-upload-text">{t('users.registration.signatureUploadText')}</p>
-        <p className="ant-upload-hint">{t('users.registration.signatureUploadHint')}</p>
-      </Upload.Dragger>
-
+    <div>
       {value && previewUrl ? (
         <div className="flex items-center gap-3 rounded-[12px] border border-border-base bg-bg-surface px-3 py-2.5">
           <img
@@ -83,7 +69,21 @@ export function SignatureUploadField({ value, onChange, disabled }: SignatureUpl
             disabled={Boolean(disabled)}
           />
         </div>
-      ) : null}
+      ) : (
+        <Upload.Dragger
+          accept={USER_SIGNATURE_ACCEPT}
+          maxCount={1}
+          showUploadList={false}
+          beforeUpload={handleBeforeUpload}
+          disabled={Boolean(disabled)}
+        >
+          <p className="ant-upload-drag-icon">
+            <CloudUploadOutlined />
+          </p>
+          <p className="ant-upload-text">{t('users.registration.signatureUploadText')}</p>
+          <p className="ant-upload-hint">{t('users.registration.signatureUploadHint')}</p>
+        </Upload.Dragger>
+      )}
     </div>
   );
 }

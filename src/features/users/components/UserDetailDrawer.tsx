@@ -10,6 +10,7 @@ import { Avatar, Button, Descriptions, Drawer, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { ApiFocusArea, ApiUnit } from '../api/userRegistrationApi';
 import type { ApiUserDetails } from '../api/usersManagementApi';
+import { EmployeeSignaturePreview } from './EmployeeSignaturePreview';
 
 export interface UserDetailDrawerProps {
   user: ApiUserDetails | null;
@@ -175,6 +176,15 @@ export function UserDetailDrawer({
                   </Descriptions.Item>
                 ) : null}
               </Descriptions>
+
+              {user.employee.signatureFileId ? (
+                <div className="space-y-1.5">
+                  <div className="text-[12.5px] font-medium text-text-secondary">
+                    {t('users.management.signatureSection')}
+                  </div>
+                  <EmployeeSignaturePreview fileId={user.employee.signatureFileId} />
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>

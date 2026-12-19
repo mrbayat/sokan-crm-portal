@@ -94,6 +94,19 @@ export const router = createBrowserRouter([
         },
       },
       {
+        path: 'users/:id/edit',
+        lazy: async () => {
+          const { UserRegistrationPage } = await import('@/features/users');
+          return {
+            Component: () => (
+              <AdminGuard>
+                <UserRegistrationPage />
+              </AdminGuard>
+            ),
+          };
+        },
+      },
+      {
         path: 'master-data',
         lazy: async () => {
           const { MasterDataPage } = await import('@/features/master-data');
